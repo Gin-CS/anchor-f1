@@ -130,9 +130,19 @@
     ]
   },
   {
+    "step": "Proactive agent: Anchor Morning Watch",
+    "tool": "Qoder Automation",
+    "time": "19:36",
+    "prompt": "Every day at 9:00: scan the Federal Register for F-1/OPT changes, compute every deadline in the next 21 days with the rule engine, flag conflicts as CRITICAL, and write a 2-minute morning brief with a source link for every item.",
+    "result": "First run wrote docs/briefs/morning-brief-2026-12-04.md: flagged the I-20 travel signature expiring 4 days before the return flight, and moved the address report to Friday because Dec 12 is a Saturday.",
+    "files": [
+      "docs/briefs/morning-brief-2026-12-04.md"
+    ]
+  },
+  {
     "step": "Full test run",
     "tool": "Qoder + node:test",
-    "time": "19:30",
+    "time": "19:38",
     "prompt": "node --test tests/*.test.mjs",
     "result": "13/13 tests pass (rule engine 7, extractor 6).",
     "files": [
