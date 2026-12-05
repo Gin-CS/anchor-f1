@@ -1,0 +1,50 @@
+[
+  {
+    "step": "Workspace + parallel agent tasks",
+    "tool": "Qoder desktop",
+    "time": "19:05",
+    "prompt": "Created the Anchor workspace in Qoder with workspace indexing on, then launched three Qoder agent tasks in parallel, each scoped to its own files so they could not collide.",
+    "result": "Three concurrent Qoder tasks: offline extraction engine, agent server + watcher, rule-engine test suite.",
+    "files": ["SPEC.md"]
+  },
+  {
+    "step": "Offline extraction engine",
+    "tool": "Qoder agent task",
+    "time": "19:06",
+    "prompt": "Create web/engine/extract.js: find every date in pasted text, classify each sentence (immigration, tax, money, scholarship, academic, employment), ground it in the official rule library, derive deadlines (moved on D -> report by D + 10 days; internship start -> CPT 30 days before; travel vs. I-20 signature expiry), pull dollar amounts, and write steps. Then write node:test tests for all three samples and fix until they pass.",
+    "result": "686-line extractor with a 5-step trace. 4/4 extractor tests pass (address due 2026-12-12, $4,000 scholarship due 2027-01-09, CPT + offer-signing items).",
+    "files": ["web/engine/extract.js", "tests/extract.test.mjs"]
+  },
+  {
+    "step": "Agent server, Qoder runtime + Federal Register watcher",
+    "tool": "Qoder agent task",
+    "time": "19:06",
+    "prompt": "Create server/server.mjs (Node built-ins only): static hosting, /api/health that probes the Qoder CLI, POST /api/agent that uses the Qoder CLI as the agent's reasoning model with the rule library in the prompt and strict JSON output, and /api/watch that polls the Federal Register API. Create web/engine/agent.js that animates the 5-step pipeline and falls back to the offline extractor.",
+    "result": "729-line server + 137-line browser agent. Endpoints tested with curl; graceful 502 -> offline fallback.",
+    "files": ["server/server.mjs", "web/engine/agent.js", "package.json"]
+  },
+  {
+    "step": "Rule-engine test suite",
+    "tool": "Qoder agent task",
+    "time": "19:07",
+    "prompt": "Write node:test coverage for deriveDeadlines and statusShield: OPT window 2027-02-13 to 2027-07-13 for a 2027-05-14 program end, SEVIS address deadline, the travel-signature conflict, the CPT deadline, the 20-hour rule, month-end date math, and Shield behavior. Fix real bugs, not tests.",
+    "result": "7/7 tests pass; no engine bugs found. Switched package.json to ES modules so engine and tests share code.",
+    "files": ["tests/rules-engine.test.mjs", "package.json"]
+  },
+  {
+    "step": "Qoder as the live agent brain",
+    "tool": "Qoder CLI",
+    "time": "19:15",
+    "prompt": "Runtime: each Agent Inbox run sends the pasted text plus the 14-rule library to `qodercli -p ... -o json` and gets back structured, rule-grounded deadlines and a 5-step reasoning trace.",
+    "result": "Live test on the international-office email: 4 deadlines in 21 s, including the SEVIS address report due 2026-12-12 (sevis-address) and the OPT filing window opening 2027-02-13 (opt-window).",
+    "files": ["server/server.mjs"]
+  },
+  {
+    "step": "Full test run",
+    "tool": "Qoder + node:test",
+    "time": "19:16",
+    "prompt": "node --test tests/*.test.mjs",
+    "result": "11/11 tests pass.",
+    "files": ["tests/"]
+  }
+]
