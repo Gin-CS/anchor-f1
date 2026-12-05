@@ -87,9 +87,52 @@
     ]
   },
   {
+    "step": "Cmd+K command palette",
+    "tool": "Qoder desktop",
+    "time": "19:26",
+    "prompt": "Add a Raycast-style command palette: fuzzy search, keyboard navigation, focus trap, commands to jump to any screen, run the agent on any sample, export .ics, toggle theme and print the plan.",
+    "result": "New palette.js (one script tag, no other files touched). Verified: Cmd+K opens it; typing \"loan\" + Enter ran the live Qoder agent on the loan statement.",
+    "files": [
+      "web/palette.js",
+      "web/index.html"
+    ]
+  },
+  {
+    "step": "Print-ready \"My plan\" export",
+    "tool": "Qoder desktop",
+    "time": "19:27",
+    "prompt": "Add a print stylesheet that turns Today into a clean document: Shield score, compact deadline list with sources and URLs, header and DSO disclaimer.",
+    "result": "New print.css loaded with media=print.",
+    "files": [
+      "web/print.css",
+      "web/index.html"
+    ]
+  },
+  {
+    "step": "Smarter live/offline fallback + watcher snapshot",
+    "tool": "Qoder CLI",
+    "time": "19:27",
+    "prompt": "Cache the health check, never block more than 4 s, explain any fallback to the offline extractor, and serve a Federal Register snapshot on the static site.",
+    "result": "agent.js updated; the public site shows real Federal Register items from a snapshot.",
+    "files": [
+      "web/engine/agent.js",
+      "web/data/watch-snapshot.json"
+    ]
+  },
+  {
+    "step": "Rule engine checks the model",
+    "tool": "Qoder CLI + rule engine",
+    "time": "19:28",
+    "prompt": "From the Qoder demo-readiness review: for every rule-grounded item the model returns, recompute the date with the deterministic engine and keep the code-computed date.",
+    "result": "Live answers now say \"Date confirmed by the rule engine\" or show the corrected date.",
+    "files": [
+      "server/server.mjs"
+    ]
+  },
+  {
     "step": "Full test run",
     "tool": "Qoder + node:test",
-    "time": "19:22",
+    "time": "19:30",
     "prompt": "node --test tests/*.test.mjs",
     "result": "13/13 tests pass (rule engine 7, extractor 6).",
     "files": [
