@@ -3,19 +3,19 @@ import http from "node:http";
 import { spawn } from "node:child_process";
 import { promises as fsp } from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "..");
 const WEB_DIR = path.join(ROOT, "web");
-const QODER_LOG = path.join(ROOT, "docs", "qoder-log.json");
+const QODER_LOG = path.join(ROOT, "web", "qoder-log.json");
 const PORT = Number(process.env.PORT) || 5173;
 
 const PROBE_TTL = 5 * 60 * 1000;
 const PROBE_TIMEOUT = 30 * 1000;
-const AGENT_TIMEOUT = 90 * 1000;
+const AGENT_TIMEOUT = 85 * 1000;
 const WATCH_TTL = 10 * 60 * 1000;
-const MAX_BODY = 256 * 1024;
+const MAX_BODY = 50 * 1024;
 const MAX_TEXT = 20_000;
 
 const MIME = {
@@ -83,6 +83,7 @@ function runCli(args, timeoutMs) {
     });
 
     timer = setTimeout(() => {
+      // Kill the whole process group so `npx`'s qodercli grandchild dies too.
       try {
         if (child.pid) process.kill(-child.pid, "SIGKILL");
         else child.kill("SIGKILL");
@@ -91,10 +92,14 @@ function runCli(args, timeoutMs) {
           child.kill("SIGKILL");
         } catch {}
       }
+      children.delete(child);
       finish({ code: -1, out, err, timedOut: true });
     }, timeoutMs);
 
-    child.on("error", (error) => finish({ code: -1, out, err: String(error && error.message) }));
+    child.on("error", (error) => {
+      children.delete(child);
+      finish({ code: -1, out, err: String(error && error.message) });
+    });
     child.on("close", (code) => {
       children.delete(child);
       finish({ code, out, err });
@@ -174,7 +179,7 @@ function loadRules() {
 // ---------------------------------------------------------------- agent
 
 const CATEGORIES = new Set(["immigration", "tax", "money", "scholarship", "academic", "employment"]);
-const SEVERITIES = new Set(["critical", "high", "medium", "low"]);
+const SEVERITIES = new Set(["critical", "high", "medium"]);
 
 const DEFAULT_TRACE = [
   "Extracted dated obligations from the message.",
@@ -347,16 +352,22 @@ function normalizeItems(rawItems, rulesById) {
     const ruleId = typeof raw.ruleId === "string" ? raw.ruleId.trim() : "";
     const rule = ruleId && rulesById[ruleId] ? rulesById[ruleId] : null;
 
-    const category = CATEGORIES.has(raw.category)
-      ? raw.category
+    const rawCategory = String(raw.category || "").trim().toLowerCase();
+    const category = CATEGORIES.has(rawCategory)
+      ? rawCategory
       : rule && CATEGORIES.has(rule.category)
         ? rule.category
         : "immigration";
-    const severity = SEVERITIES.has(raw.severity)
-      ? raw.severity
-      : rule && SEVERITIES.has(rule.severity)
-        ? rule.severity
-        : "medium";
+
+    const rawSeverity = String(raw.severity || "").trim().toLowerCase();
+    const severity =
+      rawSeverity === "low"
+        ? "medium"
+        : SEVERITIES.has(rawSeverity)
+          ? rawSeverity
+          : rule && SEVERITIES.has(rule.severity)
+            ? rule.severity
+            : "medium";
 
     const item = { id: "", title, date, category, severity };
 
@@ -372,7 +383,11 @@ function normalizeItems(rawItems, rulesById) {
       String(raw.why || "").trim() ||
       (rule ? rule.summary : "This deadline matters for your F-1 status.");
     item.steps = Array.isArray(raw.steps)
-      ? raw.steps.map((step) => String(step || "").trim()).filter(Boolean).slice(0, 4)
+      ? raw.steps
+          .filter((step) => typeof step === "string" || typeof step === "number")
+          .map((step) => String(step).trim())
+          .filter(Boolean)
+          .slice(0, 4)
       : [];
     if (!item.steps.length) item.steps = ["Review this item with your DSO or advisor."];
     item.evidence = String(raw.evidence || "").trim();
@@ -513,7 +528,12 @@ async function getWatch() {
 
 // ---------------------------------------------------------------- HTTP helpers
 
+function canWrite(res) {
+  return !res.writableEnded && !res.destroyed;
+}
+
 function sendJson(res, status, payload) {
+  if (!canWrite(res)) return;
   const body = JSON.stringify(payload);
   res.writeHead(status, {
     "content-type": "application/json; charset=utf-8",
@@ -524,6 +544,7 @@ function sendJson(res, status, payload) {
 }
 
 function sendText(res, status, text) {
+  if (!canWrite(res)) return;
   res.writeHead(status, {
     "content-type": "text/plain; charset=utf-8",
     "content-length": Buffer.byteLength(text),
@@ -535,28 +556,43 @@ function sendText(res, status, text) {
 function readJsonBody(req) {
   return new Promise((resolve, reject) => {
     let size = 0;
+    let settled = false;
     const chunks = [];
-    req.on("data", (chunk) => {
+
+    const finish = (error, value) => {
+      if (settled) return;
+      settled = true;
+      if (error) reject(error);
+      else resolve(value);
+    };
+
+    const onData = (chunk) => {
+      if (settled) return;
       size += chunk.length;
       if (size > MAX_BODY) {
-        const error = new Error("Request body too large");
+        const error = new Error(`Request body too large (max ${Math.round(MAX_BODY / 1024)} KB)`);
         error.status = 413;
-        reject(error);
-        req.destroy();
+        chunks.length = 0;
+        req.removeListener("data", onData);
+        // Drain the rest instead of destroying the socket, so the 413 can be delivered.
+        req.resume();
+        finish(error);
         return;
       }
       chunks.push(chunk);
-    });
+    };
+
+    req.on("data", onData);
     req.on("end", () => {
       try {
-        resolve(JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}"));
+        finish(null, JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}"));
       } catch {
         const error = new Error("Invalid JSON body");
         error.status = 400;
-        reject(error);
+        finish(error);
       }
     });
-    req.on("error", reject);
+    req.on("error", (error) => finish(error));
   });
 }
 
@@ -571,7 +607,10 @@ async function serveStatic(req, res, pathname) {
   if (!rel.startsWith("/")) rel = `/${rel}`;
 
   const filePath = path.resolve(WEB_DIR, `.${rel}`);
-  if (filePath !== WEB_DIR && !filePath.startsWith(WEB_DIR + path.sep)) {
+  const relative = path.relative(WEB_DIR, filePath);
+  const escapes =
+    !relative || relative === ".." || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative);
+  if (escapes) {
     return sendText(res, 404, "Not found");
   }
 
@@ -579,6 +618,7 @@ async function serveStatic(req, res, pathname) {
     const stat = await fsp.stat(filePath);
     if (!stat.isFile()) throw new Error("not a file");
     const body = await fsp.readFile(filePath);
+    if (!canWrite(res)) return;
     res.writeHead(200, {
       "content-type": MIME[path.extname(filePath).toLowerCase()] || "application/octet-stream",
       "content-length": body.length,
@@ -598,6 +638,7 @@ async function serveQoderLog(res) {
   } catch {
     body = "[]";
   }
+  if (!canWrite(res)) return;
   res.writeHead(200, {
     "content-type": "application/json; charset=utf-8",
     "content-length": Buffer.byteLength(body),
@@ -632,7 +673,7 @@ async function handleAgent(req, res) {
   if (!text) return sendJson(res, 400, { error: "Body must include a non-empty text field" });
   const today = /^\d{4}-\d{2}-\d{2}$/.test(String(body.today || ""))
     ? body.today
-    : new Date().toISOString().slice(0, 10);
+    : localISODate();
 
   const started = Date.now();
   try {
@@ -647,7 +688,7 @@ async function handleAgent(req, res) {
     if (code !== 0) {
       throw new Error(
         timedOut
-          ? "Qoder CLI timed out after 90 s"
+          ? "Qoder CLI timed out after 85 s"
           : `Qoder CLI failed (exit ${code}): ${cleanMessage(err || out) || "no output"}`,
       );
     }
@@ -657,7 +698,7 @@ async function handleAgent(req, res) {
       throw new Error("Qoder CLI returned JSON without an items array");
     }
 
-    const items = normalizeItems(answer.items, rulesById);
+    const items = await crossCheckDates(normalizeItems(answer.items, rulesById), text, today);
     const trace = normalizeTrace(answer.trace);
 
     engine = "qoder";
@@ -670,6 +711,35 @@ async function handleAgent(req, res) {
     log(`agent error: ${message}`);
     sendJson(res, 502, { error: message });
   }
+}
+
+// The model reads the text; deterministic code owns the legal date math. For every rule-grounded item, compare the
+// model's date with the offline extractor (which applies the rule engine) and keep the code-computed date.
+function localISODate() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+async function crossCheckDates(items, text, today) {
+  try {
+    const { extractOffline } = await import(pathToFileURL(path.join(ROOT, "web", "engine", "extract.js")).href);
+    const offline = extractOffline(text, { today }).items.filter((it) => it.ruleId);
+    for (const item of items) {
+      if (!item.ruleId) continue;
+      const peers = offline.filter((o) => o.ruleId === item.ruleId);
+      if (!peers.length) continue;
+      if (peers.some((o) => o.date === item.date)) {
+        item.why = `${item.why || ""} Date confirmed by the rule engine.`.trim();
+      } else if (peers.length === 1) {
+        const modelDate = item.date;
+        item.date = peers[0].date;
+        item.why = `${item.why || ""} Rule engine set the date to ${item.date} (model said ${modelDate}).`.trim();
+      }
+    }
+  } catch (error) {
+    log(`cross-check skipped: ${error.message}`);
+  }
+  return items;
 }
 
 async function handleWatch(res) {
@@ -723,7 +793,7 @@ server.on("error", (error) => {
   process.exit(1);
 });
 
-server.listen(PORT, () => {
+server.listen(PORT, "127.0.0.1", () => {
   log(`listening on http://localhost:${PORT} (static: web/, probing Qoder CLI…)`);
   startProbe();
 });

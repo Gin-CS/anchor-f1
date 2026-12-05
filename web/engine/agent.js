@@ -12,6 +12,22 @@ const OFFLINE_TRACE = [
 const noop = () => {};
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+const TOTAL_BUDGET_MS = 95_000;
+const OFFLINE_RESERVE_MS = 5_000;
+const MAX_DETAIL_CHARS = 220;
+
+const remainingMs = (deadline) => Math.max(0, deadline - Date.now());
+
+// Server trace lines can be long; show the first sentence (<= 220 chars) and keep the rest out of the UI.
+function splitDetail(text) {
+  const full = String(text == null ? "" : text);
+  if (full.length <= MAX_DETAIL_CHARS) return { detail: full };
+  const sentence = full.match(/^[\s\S]*?[.!?](?=\s|$)/);
+  let detail = sentence ? sentence[0].trim() : full.trim();
+  if (detail.length > MAX_DETAIL_CHARS) detail = detail.slice(0, MAX_DETAIL_CHARS);
+  return { detail, fullDetail: full };
+}
+
 function todayLocal() {
   const date = new Date();
   const pad = (n) => String(n).padStart(2, "0");
@@ -36,9 +52,9 @@ async function getJson(resource, init = {}, timeoutMs = 8000) {
   return response.json();
 }
 
-export async function agentStatus() {
+export async function agentStatus(timeoutMs = 10000) {
   try {
-    const data = await getJson("api/health", {}, 10000);
+    const data = await getJson("api/health", {}, timeoutMs);
     return { engine: data && data.engine === "qoder" ? "qoder" : "offline" };
   } catch {
     return { engine: "offline" };
@@ -49,16 +65,20 @@ export async function runAgent(text, options = {}) {
   const step = typeof options.onStep === "function" ? options.onStep : noop;
   const today = options.today || todayLocal();
   const input = String(text || "");
+  const deadline = Date.now() + TOTAL_BUDGET_MS;
 
-  const status = await agentStatus();
-  if (status.engine === "qoder") {
-    const live = await runLive(input, today, step);
+  const statusBudget = Math.min(10000, Math.max(1000, remainingMs(deadline) - OFFLINE_RESERVE_MS));
+  const status = await agentStatus(statusBudget);
+  if (status.engine === "qoder" && remainingMs(deadline) > OFFLINE_RESERVE_MS) {
+    const live = await runLive(input, today, step, deadline);
     if (live) return live;
   }
   return runOffline(input, today, step);
 }
 
-async function runLive(text, today, step) {
+async function runLive(text, today, step, deadline) {
+  // Leave room for the offline extractor so a slow Qoder call still falls back under the 95 s budget.
+  const timeoutMs = Math.max(1000, Math.min(90000, remainingMs(deadline) - OFFLINE_RESERVE_MS));
   const request = getJson(
     "api/agent",
     {
@@ -66,7 +86,7 @@ async function runLive(text, today, step) {
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ text, today }),
     },
-    100000,
+    timeoutMs,
   );
   request.catch(() => {});
 
@@ -85,12 +105,10 @@ async function runLive(text, today, step) {
 
   const trace = Array.isArray(data.trace) ? data.trace : [];
   for (let i = 0; i < STEP_NAMES.length; i++) {
-    step({
-      index: i,
-      name: STEP_NAMES[i],
-      status: "done",
-      detail: String(trace[i] || OFFLINE_TRACE[i]),
-    });
+    const { detail, fullDetail } = splitDetail(trace[i] || OFFLINE_TRACE[i]);
+    const update = { index: i, name: STEP_NAMES[i], status: "done", detail };
+    if (fullDetail !== undefined) update.fullDetail = fullDetail;
+    step(update);
     await wait(120);
   }
   return { engine: "qoder", items: data.items };

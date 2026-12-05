@@ -46,6 +46,34 @@ test("offer sample yields a CPT item and the December 18 offer-signing item", ()
   assert.match(signing.title, /offer/i);
 });
 
+test("tax sample grounds the April 15 filing to a tax rule", () => {
+  const { items } = runSample("tax");
+  const filing = items.find((item) => item.date === "2027-04-15");
+  assert.ok(filing, "expected an item dated 2027-04-15");
+  assert.equal(filing.category, "tax");
+  assert.ok(
+    filing.ruleId === "1040nr" || filing.ruleId === "form-8843",
+    `expected a tax rule id, got ${filing.ruleId}`
+  );
+
+  const taxItems = items.filter((item) => item.category === "tax");
+  assert.ok(taxItems.length > 0, "expected tax items");
+  assert.ok(taxItems.every((item) => item.ruleId === "1040nr" || item.ruleId === "form-8843"));
+});
+
+test("loan sample yields the December 15 payment and the $25 late fee", () => {
+  const { items } = runSample("loan");
+  const payment = items.find((item) => item.date === "2026-12-15");
+  assert.ok(payment, "expected an item dated 2026-12-15");
+  assert.equal(payment.amount, 412);
+  assert.equal(payment.category, "money");
+
+  const late = items.find((item) => item.date === "2026-12-25");
+  assert.ok(late, "expected the late-fee item dated 2026-12-25");
+  assert.equal(late.amount, 25);
+  assert.equal(late.category, "money");
+});
+
 test("items are sorted by date and deduplicated", () => {
   const { items } = runSample("dso");
   const dates = items.map((item) => item.date);

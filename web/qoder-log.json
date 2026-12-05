@@ -5,7 +5,9 @@
     "time": "19:05",
     "prompt": "Created the Anchor workspace in Qoder with workspace indexing on, then launched three Qoder agent tasks in parallel, each scoped to its own files so they could not collide.",
     "result": "Three concurrent Qoder tasks: offline extraction engine, agent server + watcher, rule-engine test suite.",
-    "files": ["SPEC.md"]
+    "files": [
+      "SPEC.md"
+    ]
   },
   {
     "step": "Offline extraction engine",
@@ -13,7 +15,10 @@
     "time": "19:06",
     "prompt": "Create web/engine/extract.js: find every date in pasted text, classify each sentence (immigration, tax, money, scholarship, academic, employment), ground it in the official rule library, derive deadlines (moved on D -> report by D + 10 days; internship start -> CPT 30 days before; travel vs. I-20 signature expiry), pull dollar amounts, and write steps. Then write node:test tests for all three samples and fix until they pass.",
     "result": "686-line extractor with a 5-step trace. 4/4 extractor tests pass (address due 2026-12-12, $4,000 scholarship due 2027-01-09, CPT + offer-signing items).",
-    "files": ["web/engine/extract.js", "tests/extract.test.mjs"]
+    "files": [
+      "web/engine/extract.js",
+      "tests/extract.test.mjs"
+    ]
   },
   {
     "step": "Agent server, Qoder runtime + Federal Register watcher",
@@ -21,7 +26,11 @@
     "time": "19:06",
     "prompt": "Create server/server.mjs (Node built-ins only): static hosting, /api/health that probes the Qoder CLI, POST /api/agent that uses the Qoder CLI as the agent's reasoning model with the rule library in the prompt and strict JSON output, and /api/watch that polls the Federal Register API. Create web/engine/agent.js that animates the 5-step pipeline and falls back to the offline extractor.",
     "result": "729-line server + 137-line browser agent. Endpoints tested with curl; graceful 502 -> offline fallback.",
-    "files": ["server/server.mjs", "web/engine/agent.js", "package.json"]
+    "files": [
+      "server/server.mjs",
+      "web/engine/agent.js",
+      "package.json"
+    ]
   },
   {
     "step": "Rule-engine test suite",
@@ -29,7 +38,10 @@
     "time": "19:07",
     "prompt": "Write node:test coverage for deriveDeadlines and statusShield: OPT window 2027-02-13 to 2027-07-13 for a 2027-05-14 program end, SEVIS address deadline, the travel-signature conflict, the CPT deadline, the 20-hour rule, month-end date math, and Shield behavior. Fix real bugs, not tests.",
     "result": "7/7 tests pass; no engine bugs found. Switched package.json to ES modules so engine and tests share code.",
-    "files": ["tests/rules-engine.test.mjs", "package.json"]
+    "files": [
+      "tests/rules-engine.test.mjs",
+      "package.json"
+    ]
   },
   {
     "step": "Qoder as the live agent brain",
@@ -37,14 +49,51 @@
     "time": "19:15",
     "prompt": "Runtime: each Agent Inbox run sends the pasted text plus the 14-rule library to `qodercli -p ... -o json` and gets back structured, rule-grounded deadlines and a 5-step reasoning trace.",
     "result": "Live test on the international-office email: 4 deadlines in 21 s, including the SEVIS address report due 2026-12-12 (sevis-address) and the OPT filing window opening 2027-02-13 (opt-window).",
-    "files": ["server/server.mjs"]
+    "files": [
+      "server/server.mjs"
+    ]
+  },
+  {
+    "step": "Two more real-world samples",
+    "tool": "Qoder CLI",
+    "time": "19:18",
+    "prompt": "Add a tax-season email (Form 8843, 1040-NR by April 15, 2027) and a private loan statement ($412 due Dec 15, $25 late fee) to the demo samples, make the extractor ground them in the tax rules and money category, and add tests.",
+    "result": "Tax sample grounds to rule 1040nr (2027-04-15); loan sample yields $412 due 2026-12-15 and the $25 late fee, both in money. Tests added.",
+    "files": [
+      "web/data/persona.js",
+      "web/engine/extract.js",
+      "tests/extract.test.mjs"
+    ]
+  },
+  {
+    "step": "Demo hardening + security review",
+    "tool": "Qoder CLI",
+    "time": "19:18",
+    "prompt": "Review the server and browser agent for live-demo risks: body size limit, bad JSON, path traversal in static serving, child-process timeouts, validation of model output (valid dates, allowed categories and severities), and guaranteed offline fallback.",
+    "result": "Verified: path traversal blocked (404), malformed JSON rejected (400), 60 KB body rejected (413), model output validated (dates, categories, severities, max 4 steps), offline fallback on any failure.",
+    "files": [
+      "server/server.mjs",
+      "web/engine/agent.js"
+    ]
+  },
+  {
+    "step": "Architecture doc + demo-readiness review",
+    "tool": "Qoder desktop",
+    "time": "19:20",
+    "prompt": "Write docs/ARCHITECTURE.md with Mermaid diagrams of the pipeline and one agent run, the watcher, the rule table, the key design decision, test coverage and a demo-readiness review.",
+    "result": "Architecture and review written by a fourth Qoder desktop task.",
+    "files": [
+      "docs/ARCHITECTURE.md"
+    ]
   },
   {
     "step": "Full test run",
     "tool": "Qoder + node:test",
-    "time": "19:16",
+    "time": "19:22",
     "prompt": "node --test tests/*.test.mjs",
-    "result": "11/11 tests pass.",
-    "files": ["tests/"]
+    "result": "13/13 tests pass (rule engine 7, extractor 6).",
+    "files": [
+      "tests/"
+    ]
   }
 ]

@@ -278,6 +278,7 @@ function titleFor(mention, ctx) {
   }
 
   if (mention.category === "money") {
+    if (/\blate fee\b/.test(lower)) return "Late fee applies";
     if (/\bloan\b/.test(lower)) return "Loan payment due";
     if (/\btuition\b/.test(lower)) return "Tuition payment due";
     if (/\bstipend\b/.test(lower)) return "Stipend payment";
@@ -286,6 +287,8 @@ function titleFor(mention, ctx) {
   }
 
   if (mention.category === "tax") {
+    if (/\bworkshop\b/.test(lower)) return "Tax workshop";
+    if (/\bsoftware\b/.test(lower)) return "Nonresident tax software opens";
     if (/\b8843\b/.test(lower)) return "File Form 8843";
     if (/\b1040/.test(lower)) return "File Form 1040-NR";
     return "Tax filing deadline";
