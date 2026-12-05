@@ -1,0 +1,14 @@
+You are building part of "Anchor", a personal AI agent that keeps F-1 international students in status. Read SPEC.md and web/data/rules.js first. Do not modify existing files except package.json.
+
+Task A: create server/server.mjs (Node 24, only built-in modules: node:http, node:fs, node:path, node:child_process, node:url). It:
+1. Serves the static files in web/ (index, .js, .css, .json, .svg with correct MIME types), and serves docs/qoder-log.json at /qoder-log.json. Port from PORT env or 5173.
+2. GET /api/health -> {"ok":true,"engine":"qoder"} if `npx qodercli --version` succeeds at startup, else engine "offline".
+3. POST /api/agent with JSON {"text": "...", "today": "YYYY-MM-DD"} -> runs the Qoder CLI as the agent's reasoning model: spawn `npx qodercli -p <prompt> --tools "" -o json --no-session-persistence` (no shell, args array, 90 s timeout). The prompt must include the rule library (id, title, summary for each rule from web/data/rules.js, imported dynamically) and ask for STRICT JSON only: {"items":[{title,date,category,severity,amount?,ruleId?,why,steps,evidence}], "trace":[5 strings for Extract, Classify, Ground, Reason, Plan]}. Parse the result robustly (take the text from the CLI JSON output, strip code fences, find the first {...} block). Attach the rule's source to items with a known ruleId, set origin "agent" and id "q-<n>". On any failure, return HTTP 502 with {"error": "..."} so the browser falls back to offline mode.
+4. GET /api/watch -> fetches https://www.federalregister.gov/api/v1/documents.json?conditions[term]=%22Optional+Practical+Training%22&order=newest&per_page=5 and the same with %22F-1%22+student, merges and dedupes them, and maps each document to {id, date: publication_date, title, body: abstract (trim to 280 chars), url: html_url, sourceLabel: "Federal Register", relevance: 0-100 by keyword score (OPT, F-1, student, practical training, SEVIS, duration of status), why: one sentence, tag: type}. Cache for 10 minutes. On failure return [].
+
+Task B: create web/engine/agent.js (browser ES module) exporting:
+- `agentStatus()` -> GET api/health (relative URL), returns {engine:'qoder'} or {engine:'offline'} (offline on any error or on GitHub Pages).
+- `runAgent(text, { onStep, today })` -> calls onStep({index, name, status:'running'|'done', detail}) for the 5 steps (Extract, Classify, Ground, Reason, Plan). If agentStatus is qoder, POST api/agent and animate the steps while waiting (about 600 ms per step), then mark each done with the server's trace text. Otherwise, or if the server call fails, use extractOffline from ./extract.js and animate its trace (350 ms per step). Returns {engine, items}.
+- `fetchWatch()` -> GET api/watch, returns [] on any error.
+
+Add an npm script "start": "node server/server.mjs" to package.json. Start the server, test the endpoints with curl (/api/health, /api/watch, and POST /api/agent with a short sample text), then stop the server. Report the results.

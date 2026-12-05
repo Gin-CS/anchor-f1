@@ -1,0 +1,1084 @@
+// Anchor front end: hash-routed single page, no build step.
+import { RULE_BY_ID, WATCH_SEED } from "./data/rules.js";
+import { PERSONA, SEED_ITEMS, SAMPLES } from "./data/persona.js";
+import { deriveDeadlines, statusShield, riskOf, daysBetween, addDays, todayISO, parseDate } from "./engine/rules-engine.js";
+
+/* ---------- helpers ---------- */
+const $ = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+const esc = (s) =>
+  String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const MONTHS_LONG = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const isISO = (s) => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s);
+const money = (n) => "$" + Math.round(Number(n) || 0).toLocaleString("en-US");
+const TODAY = todayISO();
+
+const store = {
+  get(k, fallback) {
+    try {
+      const v = localStorage.getItem("anchor." + k);
+      return v == null ? fallback : JSON.parse(v);
+    } catch {
+      return fallback;
+    }
+  },
+  set(k, v) {
+    try {
+      localStorage.setItem("anchor." + k, JSON.stringify(v));
+    } catch {}
+  },
+};
+
+function shortDate(iso) {
+  if (!isISO(iso)) return "No date";
+  const d = parseDate(iso);
+  const y = d.getUTCFullYear();
+  const base = `${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}`;
+  return y !== parseDate(TODAY).getUTCFullYear() && Math.abs(daysBetween(TODAY, iso)) > 300 ? `${base}, ${y}` : base;
+}
+function relDays(iso) {
+  if (!isISO(iso)) return "";
+  const d = daysBetween(TODAY, iso);
+  if (d === 0) return "today";
+  if (d === 1) return "tomorrow";
+  if (d === -1) return "yesterday";
+  return d > 0 ? `in ${d} days` : `${-d} days ago`;
+}
+const when = (iso) => (isISO(iso) ? `${shortDate(iso)} · ${relDays(iso)}` : "No date");
+
+/* ---------- icons ---------- */
+const P = {
+  today: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
+  inbox:
+    '<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>',
+  whatif: '<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>',
+  money: '<path d="M20 7H5a2 2 0 0 1 0-4h13v4"/><path d="M3 5v14a2 2 0 0 0 2 2h15V7"/><circle cx="16" cy="14" r="1.5"/>',
+  watch: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="m12 12 6-6"/>',
+  about: '<path d="m12 2 10 5-10 5L2 7z"/><path d="m2 12 10 5 10-5"/><path d="m2 17 10 5 10-5"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  download: '<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  moon: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
+  spark: '<path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 17v4M17 19h4"/>',
+  arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  external: '<path d="M14 4h6v6M20 4 10 14M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/>',
+  chevron: '<path d="m9 6 6 6-6 6"/>',
+  shield: '<path d="M12 3 4 6v6c0 5 3.4 8.3 8 9 4.6-.7 8-4 8-9V6z"/>',
+  alert: '<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/>',
+  refresh: '<path d="M21 12a9 9 0 1 1-2.6-6.4L21 8"/><path d="M21 3v5h-5"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/>',
+  file: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/>',
+  cpu: '<rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 9h6v6H9zM9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/>',
+  scale: '<path d="M12 3v18M7 21h10M5 7h14M5 7l-3 7a3 3 0 0 0 6 0zM19 7l-3 7a3 3 0 0 0 6 0z"/>',
+  tag: '<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
+  offline: '<path d="M2 2l20 20"/><path d="M8.5 16.5a5 5 0 0 1 7 0M5 12.9a10 10 0 0 1 5.2-2.8M19 12.9a10 10 0 0 0-2.3-1.6M2 8.8a15 15 0 0 1 4.2-2.6M22 8.8A15 15 0 0 0 10.7 5M12 20h.01"/>',
+};
+const icon = (name, size = 16) =>
+  `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[name] || ""}</svg>`;
+
+/* ---------- state ---------- */
+const ROUTES = [
+  { id: "today", label: "Today", icon: "today" },
+  { id: "inbox", label: "Agent Inbox", short: "Inbox", icon: "inbox", kbd: "/" },
+  { id: "whatif", label: "What-if", icon: "whatif" },
+  { id: "money", label: "Money", icon: "money" },
+  { id: "watch", label: "Watcher", icon: "watch" },
+  { id: "about", label: "How it's built", short: "Built", icon: "about" },
+];
+const CATS = ["immigration", "tax", "money", "scholarship", "academic", "employment"];
+const RISK_RANK = { overdue: 0, critical: 1, high: 2, medium: 3 };
+const STEP_NAMES = ["Extract", "Classify", "Ground", "Reason", "Plan"];
+const STEP_HINTS = [
+  "Find every dated obligation",
+  "Sort into immigration, tax, money, school, work",
+  "Match the official rule library",
+  "Compute derived deadlines and risk",
+  "Write the next concrete steps",
+];
+
+const state = {
+  done: new Set(store.get("done", [])),
+  added: store.get("added", []),
+  filter: "all",
+  agent: null,
+  agentLoaded: false,
+  engine: "checking",
+  draft: "",
+  running: false,
+  trace: STEP_NAMES.map(() => ({ status: "idle", detail: "" })),
+  results: [],
+  resultAdded: new Set(),
+  watch: [...WATCH_SEED],
+  lastScan: new Date(),
+  scanning: false,
+  log: null,
+  wi: {
+    programEnd: PERSONA.programEnd,
+    moveDate: "2026-12-02",
+    internshipStart: PERSONA.internshipStart,
+    plannedTrip: PERSONA.plannedTrip,
+    cptAuthorized: PERSONA.cptAuthorized,
+    onCampusHours: PERSONA.onCampusHours,
+  },
+  fresh: new Set(),
+};
+let lastRoute = null;
+
+const baseProfile = () => ({ ...PERSONA, moveDate: "2026-12-02", plannedReturn: "2027-01-12" });
+
+function allItems() {
+  const list = [...SEED_ITEMS, ...deriveDeadlines(baseProfile(), TODAY), ...state.added];
+  return list
+    .filter((i) => isISO(i.date))
+    .map((i) => ({ ...i, done: state.done.has(i.id) }))
+    .sort((a, b) => a.date.localeCompare(b.date) || (RISK_RANK[a.severity] ?? 9) - (RISK_RANK[b.severity] ?? 9));
+}
+const openItems = () => allItems().filter((i) => !i.done);
+const risk = (i) => riskOf(i, TODAY);
+
+function saveDone() {
+  store.set("done", [...state.done]);
+}
+function toggleDone(id, on) {
+  if (on) state.done.add(id);
+  else state.done.delete(id);
+  saveDone();
+  if (on) toast("Marked done. Shield updated.");
+  render();
+}
+
+/* ---------- toasts ---------- */
+function toast(msg, kind = "ok") {
+  const host = $("#toasts");
+  const el = document.createElement("div");
+  el.className = "toast" + (kind === "error" ? " error" : "");
+  el.innerHTML = `${icon(kind === "error" ? "alert" : "check")}<span>${esc(msg)}</span>`;
+  host.appendChild(el);
+  setTimeout(() => {
+    el.classList.add("out");
+    setTimeout(() => el.remove(), 220);
+  }, 2800);
+}
+
+/* ---------- shared bits ---------- */
+function sourceChip(src, item) {
+  const s = src || (item?.ruleId && RULE_BY_ID[item.ruleId]?.source) || null;
+  if (!s) return `<span class="src">${icon("info", 13)}Check with DSO</span>`;
+  if (s.status === "verified" && s.url && s.url !== "#")
+    return `<a class="src src-verified" href="${esc(s.url)}" target="_blank" rel="noopener" title="${esc(s.label)}">${icon("shield", 13)}Verified source${icon("external", 12)}</a>`;
+  if (s.status === "check")
+    return s.url && s.url !== "#"
+      ? `<a class="src src-check" href="${esc(s.url)}" target="_blank" rel="noopener" title="${esc(s.label)}">${icon("info", 13)}Check with DSO${icon("external", 12)}</a>`
+      : `<span class="src src-check">${icon("info", 13)}Check with DSO</span>`;
+  if (s.status === "agent") return `<span class="src src-agent" title="${esc(s.label || "")}">${icon("spark", 13)}${esc(s.label || "Agent found")}</span>`;
+  return `<span class="src" title="${esc(s.label || "")}">${icon("file", 13)}Demo data</span>`;
+}
+const riskPill = (r) => `<span class="pill risk-${r}">${r === "overdue" ? "Overdue" : r[0].toUpperCase() + r.slice(1)}</span>`;
+const catPill = (c) => `<span class="pill cat cat-${esc(c)}">${esc(c ? c[0].toUpperCase() + c.slice(1) : "Other")}</span>`;
+function stepsBlock(steps) {
+  if (!steps?.length) return "";
+  return `<details class="steps"><summary>${icon("chevron", 12)}${steps.length} step${steps.length > 1 ? "s" : ""}</summary><ol class="steplist">${steps
+    .map((s) => `<li>${esc(s)}</li>`)
+    .join("")}</ol></details>`;
+}
+function countdown(iso) {
+  const d = daysBetween(TODAY, iso);
+  const cls = d <= 3 ? "urgent" : d <= 10 ? "soon" : "";
+  if (d < 0) return `<div class="countdown urgent"><strong>${-d}</strong><span>days late</span></div>`;
+  if (d === 0) return `<div class="countdown urgent"><strong>Today</strong><span>due</span></div>`;
+  return `<div class="countdown ${cls}"><strong>${d}</strong><span>${d === 1 ? "day" : "days"}</span></div>`;
+}
+function empty(ic, title, body) {
+  return `<div class="empty"><div class="e-icon">${icon(ic, 20)}</div><strong>${esc(title)}</strong><span>${body}</span></div>`;
+}
+
+/* ---------- views ---------- */
+function greeting() {
+  const h = new Date().getHours();
+  return h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
+}
+
+function viewToday() {
+  const items = allItems();
+  const open = items.filter((i) => !i.done);
+  const shield = statusShield(items, TODAY);
+  const score = shield.score;
+  const ringC = score >= 80 ? "var(--accent)" : score >= 60 ? "var(--amber)" : "var(--red)";
+  const stateTxt = score >= 80 ? "Steady" : score >= 60 ? "Needs attention" : "At risk";
+  const C = 2 * Math.PI * 60;
+  const moves = open
+    .filter((i) => (i.severity === "critical" || i.severity === "high") && daysBetween(TODAY, i.date) >= -30)
+    .slice(0, 3);
+  const in14 = open.filter((i) => daysBetween(TODAY, i.date) <= 14);
+  const crit = open.filter((i) => ["overdue", "critical"].includes(risk(i)) && daysBetween(TODAY, i.date) <= 14);
+  const stake = open.filter((i) => i.amount && daysBetween(TODAY, i.date) >= 0 && daysBetween(TODAY, i.date) <= 30).reduce((s, i) => s + Number(i.amount), 0);
+  const counts = Object.fromEntries(CATS.map((c) => [c, items.filter((i) => i.category === c).length]));
+  const shown = state.filter === "all" ? items : items.filter((i) => i.category === state.filter);
+
+  const groups = [];
+  for (const it of shown) {
+    const key = it.date.slice(0, 7);
+    let g = groups.find((x) => x.key === key);
+    if (!g) groups.push((g = { key, items: [] }));
+    g.items.push(it);
+  }
+
+  return `
+  <header class="page-head">
+    <div>
+      <p class="eyebrow">${esc(new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" }))}</p>
+      <h1>${greeting()}, Mei</h1>
+      <p class="sub">${crit.length ? `${crit.length} status-critical deadline${crit.length > 1 ? "s" : ""} need you soon. Everything else is on track.` : "Nothing status-critical in the next two weeks."}</p>
+    </div>
+    <div class="chips">
+      <a class="btn" href="#inbox">${icon("spark")}Paste something</a>
+      <button class="btn btn-primary" type="button" data-act="ics">${icon("calendar")}Export .ics</button>
+    </div>
+  </header>
+
+  <section class="grid g-hero">
+    <div class="card">
+      <div class="card-head"><h2>Status Shield</h2><span class="hint">How safe your F-1 status is</span></div>
+      <div class="shield">
+        <div class="ring" style="--ring-c:${ringC}" role="img" aria-label="Status Shield score ${score} out of 100">
+          <svg width="148" height="148" viewBox="0 0 148 148">
+            <circle class="track" cx="74" cy="74" r="60" fill="none" stroke-width="12"/>
+            <circle class="bar" cx="74" cy="74" r="60" fill="none" stroke="${ringC}" stroke-width="12" stroke-linecap="round"
+              stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${C.toFixed(1)}" data-target="${(C * (1 - score / 100)).toFixed(1)}"/>
+          </svg>
+          <div class="ring-label"><strong>${score}</strong><span>of 100</span></div>
+        </div>
+        <div style="min-width:0;flex:1">
+          <div class="shield-state" style="color:${ringC}">${stateTxt}</div>
+          <div class="muted" style="font-size:13px">${shield.reasons.length ? "What is pulling your score down:" : "No open critical items in the next 60 days."}</div>
+          <ul class="reasons">${shield.reasons
+            .map((r) => `<li><span>${esc(r.title)}</span><span class="pen">−${r.penalty}</span></li>`)
+            .join("")}</ul>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>Next 3 moves</h2><span class="hint">Soonest critical and high items</span></div>
+      <div class="moves">
+        ${
+          moves.length
+            ? moves
+                .map(
+                  (m) => `
+          <div class="move ${m.done ? "done" : ""}">
+            <input type="checkbox" class="check" data-done="${esc(m.id)}" aria-label="Mark ${esc(m.title)} done" ${m.done ? "checked" : ""}/>
+            <div style="min-width:0">
+              <div class="move-title">${esc(m.title)}</div>
+              <div class="move-meta"><span class="tnum">${when(m.date)}</span>${riskPill(risk(m))}</div>
+            </div>
+            ${countdown(m.date)}
+          </div>`,
+                )
+                .join("")
+            : empty("check", "All clear", "No critical or high items are open. Nice work.")
+        }
+      </div>
+    </div>
+  </section>
+
+  <section class="stats">
+    <div class="card stat"><div class="label">Open deadlines</div><div class="value">${open.length}<small> of ${items.length}</small></div></div>
+    <div class="card stat"><div class="label">Due in 14 days</div><div class="value">${in14.length}</div></div>
+    <div class="card stat"><div class="label">Critical in 14 days</div><div class="value" style="color:${crit.length ? "#fb7185" : "inherit"}">${crit.length}</div></div>
+    <div class="card stat"><div class="label">Money due in 30 days</div><div class="value">${money(stake)}</div></div>
+  </section>
+
+  <div class="section-head">
+    <h2>Timeline</h2>
+    <div class="chips" role="group" aria-label="Filter by category">
+      <button class="chip" type="button" data-filter="all" aria-pressed="${state.filter === "all"}">All <span class="n">${items.length}</span></button>
+      ${CATS.filter((c) => counts[c])
+        .map(
+          (c) =>
+            `<button class="chip" type="button" data-filter="${c}" aria-pressed="${state.filter === c}">${c[0].toUpperCase() + c.slice(1)} <span class="n">${counts[c]}</span></button>`,
+        )
+        .join("")}
+    </div>
+  </div>
+  ${
+    groups.length
+      ? groups
+          .map((g) => {
+            const [y, m] = g.key.split("-").map(Number);
+            return `<div class="month"><div class="month-label">${MONTHS_LONG[m - 1]} ${y}</div><div class="tl">${g.items.map(itemCard).join("")}</div></div>`;
+          })
+          .join("")
+      : empty("calendar", "Nothing in this category", "Try another filter, or paste a document in the Agent Inbox.")
+  }`;
+}
+
+function itemCard(it) {
+  const r = risk(it);
+  const d = parseDate(it.date);
+  return `
+  <article class="item r-${r} ${it.done ? "done" : ""} ${state.fresh.has(it.id) ? "fresh" : ""}">
+    <div class="datebox"><div class="m">${MONTHS[d.getUTCMonth()]}</div><div class="d">${d.getUTCDate()}</div></div>
+    <div style="min-width:0">
+      <div class="item-title">${esc(it.title)}</div>
+      <div class="item-meta">
+        <span class="when">${when(it.date)}</span>
+        ${riskPill(r)} ${catPill(it.category)}
+        ${it.origin === "agent" ? `<span class="pill plain src-agent" style="border:1px solid">${icon("spark", 11)}Agent</span>` : ""}
+      </div>
+      ${it.why ? `<p class="item-why">${esc(it.why)}</p>` : ""}
+      <div class="item-foot">${sourceChip(it.source, it)}${stepsBlock(it.steps)}</div>
+    </div>
+    <div class="item-side">
+      ${it.amount ? `<span class="amount">${money(it.amount)}</span>` : "<span></span>"}
+      <label class="done-toggle">
+        <input type="checkbox" class="check" data-done="${esc(it.id)}" ${it.done ? "checked" : ""} aria-label="Mark ${esc(it.title)} done"/>Done
+      </label>
+    </div>
+  </article>`;
+}
+
+function viewInbox() {
+  const missing = !state.agent;
+  const live = state.engine === "qoder";
+  const badge =
+    state.engine === "checking"
+      ? `<span class="engine"><span class="spinner" style="width:10px;height:10px"></span>Checking engine</span>`
+      : live
+        ? `<span class="engine live"><span class="dot"></span>Qoder agent: live</span>`
+        : `<span class="engine"><span class="dot"></span>Offline agent</span>`;
+  return `
+  <header class="page-head">
+    <div>
+      <p class="eyebrow">Agent Inbox</p>
+      <h1>Paste anything. Get a plan.</h1>
+      <p class="sub">The agent extracts every dated obligation, grounds it in official F-1 rules, and turns it into steps on your timeline.</p>
+    </div>
+    ${badge}
+  </header>
+  ${
+    missing && state.agentLoaded
+      ? `<div class="banner">${icon("offline", 18)}<div><strong>Agent offline.</strong> The agent module is not available in this build yet, so runs are paused. Your timeline, What-if and Money screens still work.</div></div>`
+      : ""
+  }
+  <div class="inbox-grid">
+    <div class="card composer">
+      <div class="samples" role="group" aria-label="Sample inputs">
+        ${SAMPLES.map((s) => `<button class="chip" type="button" data-sample="${esc(s.id)}">${icon("file", 13)}${esc(s.label)}</button>`).join("")}
+      </div>
+      <label for="agentInput" class="sr-only">Text for the agent</label>
+      <textarea id="agentInput" placeholder="Paste an email, scholarship page, offer letter...">${esc(state.draft)}</textarea>
+      <div class="composer-foot">
+        <span class="faint" style="font-size:12.5px"><span class="kbd">/</span> to focus · <span class="kbd">⌘</span> <span class="kbd">Enter</span> to run</span>
+        <div class="chips">
+          <button class="btn btn-ghost" type="button" data-act="clear">Clear</button>
+          <button class="btn btn-primary" type="button" data-act="run" ${missing || state.running ? "disabled" : ""}>
+            ${state.running ? `<span class="spinner" style="border-color:rgba(4,47,43,.25);border-top-color:var(--accent-ink)"></span>Running` : `${icon("spark")}Run agent`}
+          </button>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>Pipeline trace</h2><span class="hint">${state.running ? "Working" : state.results.length ? "Finished" : "Waiting for input"}</span></div>
+      <ol class="trace" id="trace">${state.trace.map((t, i) => traceRow(t, i)).join("")}</ol>
+    </div>
+  </div>
+  <div class="section-head">
+    <h2>Results ${state.results.length ? `<span class="faint tnum" style="font-weight:500">· ${state.results.length}</span>` : ""}</h2>
+    ${state.results.length ? `<button class="btn btn-sm" type="button" data-act="addall">${icon("plus", 14)}Add all to timeline</button>` : ""}
+  </div>
+  <div class="tl" id="results">
+    ${
+      state.results.length
+        ? state.results.map(resultCard).join("")
+        : empty(missing ? "offline" : "inbox", missing ? "Agent offline" : "No results yet", missing ? "Results appear here once the agent is connected." : "Pick a sample above or paste your own text, then run the agent.")
+    }
+  </div>`;
+}
+
+function traceRow(t, i) {
+  const node = t.status === "done" ? icon("check", 14) : t.status === "running" ? `<span class="spinner"></span>` : i + 1;
+  return `<li class="${t.status}"><span class="node">${node}</span><div><div class="t-name">${STEP_NAMES[i]}</div><div class="t-detail">${esc(t.detail || STEP_HINTS[i])}</div></div></li>`;
+}
+
+function resultCard(it, idx) {
+  const added = state.resultAdded.has(idx);
+  const valid = isISO(it.date);
+  const r = valid ? risk(it) : it.severity || "medium";
+  return `
+  <article class="item r-${r}">
+    <div class="datebox">${valid ? `<div class="m">${MONTHS[parseDate(it.date).getUTCMonth()]}</div><div class="d">${parseDate(it.date).getUTCDate()}</div>` : `<div class="m">TBD</div><div class="d">·</div>`}</div>
+    <div style="min-width:0">
+      <div class="item-title">${esc(it.title)}</div>
+      <div class="item-meta"><span class="when">${when(it.date)}</span>${riskPill(r)}${catPill(it.category)}</div>
+      ${it.why ? `<p class="item-why">${esc(it.why)}</p>` : ""}
+      ${it.steps?.length ? `<ol class="steplist">${it.steps.map((s) => `<li>${esc(s)}</li>`).join("")}</ol>` : ""}
+      ${it.evidence ? `<blockquote class="evidence">“${esc(it.evidence)}”</blockquote>` : ""}
+      <div class="item-foot">${sourceChip(it.source, it)}${it.ruleId && RULE_BY_ID[it.ruleId] ? `<span class="faint" style="font-size:12px">Rule: ${esc(RULE_BY_ID[it.ruleId].title)}</span>` : ""}</div>
+    </div>
+    <div class="item-side">
+      ${it.amount ? `<span class="amount">${money(it.amount)}</span>` : valid ? countdown(it.date) : "<span></span>"}
+      <button class="btn btn-sm ${added ? "" : "btn-primary"}" type="button" data-add="${idx}" ${added || !valid ? "disabled" : ""}>${added ? `${icon("check", 14)}Added` : `${icon("plus", 14)}Add to timeline`}</button>
+    </div>
+  </article>`;
+}
+
+function viewWhatIf() {
+  const w = state.wi;
+  return `
+  <header class="page-head">
+    <div>
+      <p class="eyebrow">What-if simulator</p>
+      <h1>Change a date. See every rule move.</h1>
+      <p class="sub">The rule engine recomputes your OPT window, grace period, CPT deadline and address report as you edit.</p>
+    </div>
+    <button class="btn" type="button" data-act="wireset">${icon("refresh")}Reset to Mei's plan</button>
+  </header>
+  <div class="grid g-2" style="align-items:start">
+    <div class="card">
+      <div class="card-head"><h2>Your plan</h2></div>
+      <div class="form-grid">
+        ${dateField("programEnd", "Program end date", w.programEnd)}
+        ${dateField("moveDate", "Move date", w.moveDate)}
+        ${dateField("internshipStart", "Internship start", w.internshipStart)}
+        ${dateField("plannedTrip", "Trip date", w.plannedTrip)}
+        <div class="field">
+          <span class="flabel">CPT authorized</span>
+          <label class="switch"><input type="checkbox" id="wi-cpt" ${w.cptAuthorized ? "checked" : ""}/><span id="wi-cpt-l">${w.cptAuthorized ? "Yes, in SEVIS" : "Not yet"}</span></label>
+        </div>
+        <div class="field">
+          <label for="wi-hours">On-campus hours per week</label>
+          <div class="range-row"><input type="range" id="wi-hours" min="0" max="30" step="1" value="${w.onCampusHours}"/><span class="range-val" id="wi-hours-v">${w.onCampusHours} h</span></div>
+        </div>
+      </div>
+      <div id="wi-warn"></div>
+    </div>
+    <div class="card" id="wi-diff"></div>
+  </div>
+  <div class="card" style="margin-top:var(--s4)" id="wi-opt"></div>`;
+}
+const dateField = (k, label, v) =>
+  `<div class="field"><label for="wi-${k}">${label}</label><input type="date" id="wi-${k}" data-wi="${k}" value="${esc(v || "")}"/></div>`;
+
+function updateWhatIf() {
+  const w = state.wi;
+  const prof = { ...baseProfile(), ...w };
+  const next = deriveDeadlines(prof, TODAY);
+  const base = deriveDeadlines(baseProfile(), TODAY);
+  const baseById = Object.fromEntries(base.map((b) => [b.id, b]));
+  const nextIds = new Set(next.map((n) => n.id));
+  const rows = [];
+  for (const n of next) {
+    const b = baseById[n.id];
+    if (!b) rows.push({ kind: "new", it: n });
+    else if (b.date !== n.date || b.title !== n.title || b.severity !== n.severity) rows.push({ kind: "moved", it: n, from: b });
+  }
+  for (const b of base) if (!nextIds.has(b.id)) rows.push({ kind: "gone", it: b });
+
+  const hours = Number(w.onCampusHours);
+  const over = hours > 20;
+  $("#wi-hours")?.classList.toggle("over", over);
+  const hv = $("#wi-hours-v");
+  if (hv) {
+    hv.textContent = `${hours} h`;
+    hv.classList.toggle("over", over);
+  }
+  $("#wi-warn").innerHTML = over
+    ? `<div class="banner warn" style="margin:var(--s4) 0 0">${icon("alert", 18)}<div><strong>${hours} hours breaks the 20-hour limit.</strong> On-campus work may not exceed 20 hours a week while school is in session. Ask your supervisor to cap shifts today.</div></div>`
+    : "";
+
+  $("#wi-diff").innerHTML = `
+    <div class="card-head"><h2>What changed</h2><span class="hint tnum">${rows.length} vs. Mei's plan</span></div>
+    ${
+      rows.length
+        ? `<ul class="diff">${rows
+            .map(
+              (r) => `<li><div style="min-width:0"><span class="tag ${r.kind}">${r.kind === "new" ? "New" : r.kind === "gone" ? "Removed" : "Moved"}</span>${esc(r.it.title)}
+              ${r.kind === "moved" && r.from.title !== r.it.title ? `<div class="from">${esc(r.from.title)}</div>` : ""}</div>
+              <div class="to">${r.kind === "moved" && r.from.date !== r.it.date ? `<div class="from">${shortDate(r.from.date)}</div>` : ""}<span ${r.kind === "gone" ? 'class="faint"' : ""}>${when(r.it.date)}</span></div></li>`,
+            )
+            .join("")}</ul>`
+        : empty("check", "Same as Mei's plan", "Edit a date or the toggles to see deadlines move.")
+    }
+    <div style="margin-top:var(--s4)">
+      <div class="faint" style="font-size:12px;margin-bottom:var(--s2)">All derived deadlines</div>
+      ${next
+        .slice()
+        .sort((a, b) => a.date.localeCompare(b.date))
+        .map((n) => `<div class="kv"><span>${esc(n.title)}</span><b>${shortDate(n.date)}</b></div>`)
+        .join("")}
+    </div>`;
+
+  const end = w.programEnd;
+  if (!isISO(end)) {
+    $("#wi-opt").innerHTML = empty("calendar", "Add a program end date", "The OPT window is computed from it.");
+    return;
+  }
+  const open = addDays(end, -90);
+  const close = addDays(end, 60);
+  const start = addDays([TODAY, open].sort()[0], -20);
+  const finish = addDays([TODAY, close].sort()[1], 20);
+  const span = daysBetween(start, finish);
+  const pos = (x) => Math.min(97, Math.max(3, (daysBetween(start, x) / span) * 100));
+  const toOpen = daysBetween(TODAY, open);
+  $("#wi-opt").innerHTML = `
+    <div class="card-head"><h2>OPT filing window</h2><span class="hint">90 days before to 60 days after program end</span></div>
+    <div class="optbar" role="img" aria-label="OPT window from ${shortDate(open)} to ${shortDate(close)}">
+      <div class="axis"></div>
+      <div class="window" style="left:${pos(open)}%;width:${pos(close) - pos(open)}%"></div>
+      <div class="mark" style="left:${pos(open)}%"><span class="lbl">Window opens</span><span class="dt">${shortDate(open)}</span><span class="tick"></span></div>
+      <div class="mark" style="left:${pos(close)}%"><span class="lbl">Window closes</span><span class="dt">${shortDate(close)}</span><span class="tick"></span></div>
+      <div class="mark bottom end" style="left:${pos(end)}%"><span class="lbl">Program end</span><span class="dt">${shortDate(end)}</span><span class="tick"></span></div>
+      <div class="mark bottom today" style="left:${pos(TODAY)}%"><span class="lbl">Today</span><span class="dt">${shortDate(TODAY)}</span><span class="tick"></span></div>
+    </div>
+    <div class="grid g-3" style="margin-top:var(--s3)">
+      <div><div class="faint" style="font-size:12px">Window opens</div><div class="tnum" style="font-weight:600">${when(open)}</div></div>
+      <div><div class="faint" style="font-size:12px">Last day to file</div><div class="tnum" style="font-weight:600">${when(close)}</div></div>
+      <div><div class="faint" style="font-size:12px">${toOpen > 0 ? "Days until you can file" : daysBetween(TODAY, close) >= 0 ? "Status" : "Status"}</div><div class="tnum" style="font-weight:600">${
+        toOpen > 0 ? `${toOpen} days` : daysBetween(TODAY, close) >= 0 ? `<span style="color:var(--accent-text)">Window is open</span>` : `<span style="color:#fb7185">Window closed</span>`
+      }</div></div>
+    </div>`;
+}
+
+function progressOf(status) {
+  if (!status) return 0;
+  const m = /(\d+)\s*of\s*(\d+)/i.exec(status);
+  if (m) return Math.round((Number(m[1]) / Number(m[2])) * 100);
+  if (/not started/i.test(status)) return 4;
+  if (/submit|done|paid|scheduled/i.test(status)) return 100;
+  return 35;
+}
+
+function viewMoney() {
+  const items = allItems();
+  const open = items.filter((i) => !i.done);
+  const sch = items.filter((i) => i.category === "scholarship");
+  const moneyItems = items.filter((i) => i.category === "money");
+  const loan = moneyItems.find((i) => /loan/i.test(i.title));
+  const tuition = moneyItems.find((i) => /tuition/i.test(i.title));
+  const stake = open.filter((i) => i.amount && daysBetween(TODAY, i.date) >= 0 && daysBetween(TODAY, i.date) <= 30);
+  const stakeTotal = stake.reduce((s, i) => s + Number(i.amount), 0);
+  const schOpen = sch.filter((i) => !i.done);
+  const schTotal = schOpen.reduce((s, i) => s + Number(i.amount || 0), 0);
+  return `
+  <header class="page-head">
+    <div>
+      <p class="eyebrow">Money</p>
+      <h1>Every dollar with a deadline</h1>
+      <p class="sub">F-1 students can't use FAFSA, so scholarships, loans and tuition timing carry more weight.</p>
+    </div>
+  </header>
+  <section class="grid g-2">
+    <div class="card"><div class="faint" style="font-size:12.5px">At stake in the next 30 days</div><div class="big" style="margin-top:4px">${money(stakeTotal)}</div>
+      <div class="muted" style="font-size:13px;margin-top:6px">${stake.length ? stake.map((s) => `${esc(s.title.split(":")[0])} (${money(s.amount)})`).join(" · ") : "Nothing due in 30 days."}</div></div>
+    <div class="card"><div class="faint" style="font-size:12.5px">Scholarships in progress</div><div class="big" style="margin-top:4px;color:var(--accent-text)">${money(schTotal)}</div>
+      <div class="muted" style="font-size:13px;margin-top:6px">${schOpen.length} open application${schOpen.length === 1 ? "" : "s"}</div></div>
+  </section>
+  <div class="section-head"><h2>Scholarships</h2></div>
+  <div class="card">
+    ${
+      sch.length
+        ? `<div class="rows">${sch
+            .map((s) => {
+              const p = progressOf(s.status);
+              return `<div class="row"><div style="min-width:0"><div class="item-title">${esc(s.title)}</div>
+                <div class="item-meta"><span class="when">Due ${when(s.date)}</span>${riskPill(risk(s))}${s.status ? `<span class="pill plain cat">${esc(s.status)}</span>` : ""}</div>
+                <div class="progress"><span style="width:${p}%"></span></div></div>
+                <div style="text-align:right"><div class="amount" style="font-size:18px">${s.amount ? money(s.amount) : "—"}</div><div class="faint tnum" style="font-size:12px">${p}% done</div></div></div>`;
+            })
+            .join("")}</div>`
+        : empty("money", "No scholarships yet", "Paste a scholarship page in the Agent Inbox to add one.")
+    }
+  </div>
+  <section class="grid g-2" style="margin-top:var(--s4)">
+    <div class="card">
+      <div class="card-head"><h2>Private loan</h2>${loan ? riskPill(risk(loan)) : ""}</div>
+      ${
+        loan
+          ? `<div class="big">${money(loan.amount)}</div><div class="muted tnum" style="margin:4px 0 var(--s3)">Next payment ${when(loan.date)}</div>
+        <div class="kv"><span>Autopay</span><b style="color:#fbbf24">${esc(loan.status || "")}</b></div>
+        <div class="kv"><span>Cosigned</span><b>Yes</b></div>
+        <p class="item-why">${esc(loan.why)}</p>`
+          : empty("money", "No loan on file", "")
+      }
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>Tuition</h2>${tuition ? riskPill(risk(tuition)) : ""}</div>
+      ${
+        tuition
+          ? `<div class="big">${money(tuition.amount)}</div><div class="muted tnum" style="margin:4px 0 var(--s3)">Spring installment ${when(tuition.date)}</div>
+        <div class="kv"><span>Status</span><b>${esc(tuition.status || "")}</b></div>
+        <div class="kv"><span>Wire by</span><b>${shortDate(addDays(tuition.date, -7))}</b></div>
+        <p class="item-why">${esc(tuition.why)}</p>`
+          : empty("money", "No tuition on file", "")
+      }
+    </div>
+  </section>`;
+}
+
+function morningBrief() {
+  const open = openItems().filter((i) => daysBetween(TODAY, i.date) >= -14);
+  const week = open.filter((i) => daysBetween(TODAY, i.date) <= 7);
+  const pool = (week.length >= 3 ? week : open).slice();
+  pool.sort((a, b) => (RISK_RANK[risk(a)] ?? 9) - (RISK_RANK[risk(b)] ?? 9) || a.date.localeCompare(b.date));
+  return pool.slice(0, 3);
+}
+
+function viewWatch() {
+  const list = state.watch.slice().sort((a, b) => (b.relevance || 0) - (a.relevance || 0));
+  const brief = morningBrief();
+  return `
+  <header class="page-head">
+    <div>
+      <p class="eyebrow">Watcher</p>
+      <h1>Official updates, filtered for you</h1>
+      <p class="sub">Anchor scans the Federal Register for F-1 and OPT changes and scores each one against your profile.</p>
+    </div>
+    <div class="scanline">
+      <span class="tnum">Last scan: ${state.lastScan.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</span>
+      <button class="btn" type="button" data-act="scan" ${state.scanning ? "disabled" : ""}>${state.scanning ? `<span class="spinner"></span>Scanning` : `${icon("refresh")}Scan now`}</button>
+    </div>
+  </header>
+  <div class="card brief" style="margin-bottom:var(--s4)">
+    <div class="card-head"><h2>${icon("sun")} Morning brief</h2><span class="hint">Top 3 things this week</span></div>
+    ${
+      brief.length
+        ? `<ol>${brief
+            .map(
+              (b) =>
+                `<li><div><div style="font-weight:600">${esc(b.steps?.[0] || b.title)}</div><div class="muted" style="font-size:13px">${esc(b.title)} · <span class="tnum">${when(b.date)}</span></div></div></li>`,
+            )
+            .join("")}</ol>`
+        : `<div class="muted">Nothing urgent this week. Enjoy it.</div>`
+    }
+  </div>
+  <div class="watch">
+    ${
+      list.length
+        ? list
+            .map(
+              (w) => `
+      <article class="card watch-item">
+        <div style="min-width:0">
+          <div class="item-meta" style="margin:0 0 var(--s2)"><span class="pill plain cat">${icon("tag", 11)}${esc(w.tag || "Update")}</span><span class="when">${w.date ? when(w.date) : ""}</span></div>
+          <h3>${esc(w.title)}</h3>
+          ${w.body ? `<p class="item-why">${esc(w.body)}</p>` : ""}
+          ${w.why ? `<div class="why-line">${icon("spark", 14)}<span><strong>Why this matters to you:</strong> ${esc(w.why)}</span></div>` : ""}
+          <div class="item-foot">${w.url ? `<a class="src" href="${esc(w.url)}" target="_blank" rel="noopener">${icon("external", 12)}${esc(w.sourceLabel || "Source")}</a>` : ""}</div>
+        </div>
+        <div class="rel"><strong>${Math.round(w.relevance || 0)}</strong><span>Relevance</span>
+          <div class="progress ${w.relevance >= 85 ? "" : w.relevance >= 60 ? "amber" : "blue"}"><span style="width:${Math.min(100, w.relevance || 0)}%"></span></div></div>
+      </article>`,
+            )
+            .join("")
+        : empty("watch", "No updates", "Scan again later.")
+    }
+  </div>`;
+}
+
+function viewAbout() {
+  const nodes = [
+    ["file", "Input", "Email, scholarship page, offer letter"],
+    ["search", "Extract", "Dated obligations, amounts, who"],
+    ["tag", "Classify", "Immigration, tax, money, school, work"],
+    ["scale", "Ground", "Match official rules + primary source"],
+    ["cpu", "Reason", "Rule engine derives deadlines, risk"],
+    ["list", "Plan", "2-4 concrete next steps"],
+    ["calendar", "Timeline", "Shield, countdowns, .ics"],
+  ];
+  return `
+  <header class="page-head">
+    <div>
+      <p class="eyebrow">How it's built</p>
+      <h1>Input → agent → a plan you can trust</h1>
+      <p class="sub">Every deadline is grounded in a cited rule. The model reads; a deterministic rule engine does the date math, so the dates are never hallucinated.</p>
+    </div>
+  </header>
+  <div class="card">
+    <div class="card-head"><h2>Agent pipeline</h2><span class="hint">Same schema live or offline</span></div>
+    <div class="pipeline">
+      ${nodes
+        .map(
+          (n, i) =>
+            `${i ? `<div class="parrow">${icon("arrow", 16)}</div>` : ""}<div class="pnode ${i > 0 && i < 6 ? "hl" : ""}"><div class="pi">${icon(n[0], 16)}</div><strong>${n[1]}</strong><span>${n[2]}</span></div>`,
+        )
+        .join("")}
+    </div>
+  </div>
+  <section class="grid g-3" style="margin-top:var(--s4)">
+    <div class="card"><h3>Qoder agent (live)</h3><p class="item-why">With the local server running, Extract, Classify and Plan call the Qoder CLI in headless mode and return strict JSON.</p></div>
+    <div class="card"><h3>Offline agent</h3><p class="item-why">On the public static link, a deterministic in-browser extractor produces the same schema, so the demo never breaks.</p></div>
+    <div class="card"><h3>Rule library</h3><p class="item-why">${Object.keys(RULE_BY_ID).length} F-1 rules with source links, each marked verified or check with your DSO.</p></div>
+  </section>
+  <div class="section-head"><h2>Built with Qoder</h2><span class="faint" style="font-size:12.5px">Prompt log from the build</span></div>
+  <div class="card" id="qlog">${renderLog()}</div>`;
+}
+
+function renderLog() {
+  if (state.log === null) return `<div class="muted" style="display:flex;gap:8px;align-items:center"><span class="spinner"></span>Loading build log</div>`;
+  const entries = state.log;
+  if (!entries.length) return empty("about", "Build log not exported yet", "Run the export to write <code>docs/qoder-log.json</code>, and the prompt timeline appears here.");
+  return `<ol class="log">${entries
+    .map((e) => {
+      const title = e.title || e.step || e.name || e.task || "Prompt";
+      const t = e.time || e.timestamp || e.date || e.at || "";
+      const prompt = e.prompt || e.input || e.text || "";
+      const out = e.summary || e.result || e.output || e.outcome || "";
+      const files = Array.isArray(e.files) ? e.files : [];
+      return `<li><div class="lt">${esc(fmtTime(t))}</div><h3>${esc(title)}</h3>${prompt ? `<pre>${esc(String(prompt).slice(0, 900))}</pre>` : ""}${out ? `<p class="item-why">${esc(String(out).slice(0, 400))}</p>` : ""}${
+        files.length ? `<div class="item-foot">${files.slice(0, 6).map((f) => `<span class="src">${icon("file", 12)}${esc(f)}</span>`).join("")}</div>` : ""
+      }</li>`;
+    })
+    .join("")}</ol>`;
+}
+function fmtTime(t) {
+  if (!t) return "";
+  const d = new Date(t);
+  if (isNaN(d)) return String(t);
+  return d.toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+}
+
+async function loadLog() {
+  for (const url of ["../docs/qoder-log.json", "qoder-log.json"]) {
+    try {
+      const res = await fetch(url, { cache: "no-store" });
+      if (!res.ok) continue;
+      const data = await res.json();
+      const arr = Array.isArray(data) ? data : data.entries || data.log || data.prompts || data.steps || [];
+      if (Array.isArray(arr) && arr.length) {
+        state.log = arr;
+        return;
+      }
+    } catch {}
+  }
+  state.log = [];
+}
+
+/* ---------- actions ---------- */
+function exportICS() {
+  const open = openItems();
+  if (!open.length) return toast("Nothing open to export.", "error");
+  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
+  const escI = (s) => String(s || "").replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\n/g, "\\n");
+  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Anchor//Status Timeline//EN", "CALSCALE:GREGORIAN", "X-WR-CALNAME:Anchor deadlines"];
+  for (const it of open) {
+    const desc = [it.why, ...(it.steps || []).map((s, i) => `${i + 1}. ${s}`), it.source?.url && it.source.url !== "#" ? `Source: ${it.source.url}` : ""]
+      .filter(Boolean)
+      .join("\n");
+    lines.push(
+      "BEGIN:VEVENT",
+      `UID:${it.id}@anchor`,
+      `DTSTAMP:${stamp}`,
+      `DTSTART;VALUE=DATE:${it.date.replace(/-/g, "")}`,
+      `DTEND;VALUE=DATE:${addDays(it.date, 1).replace(/-/g, "")}`,
+      `SUMMARY:${escI(it.title)}`,
+      `DESCRIPTION:${escI(desc)}`,
+      `CATEGORIES:${escI(it.category)}`,
+      "BEGIN:VALARM",
+      "TRIGGER:-P2D",
+      "ACTION:DISPLAY",
+      `DESCRIPTION:${escI(it.title)}`,
+      "END:VALARM",
+      "END:VEVENT",
+    );
+  }
+  lines.push("END:VCALENDAR");
+  const blob = new Blob([lines.join("\r\n")], { type: "text/calendar" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "anchor-deadlines.ics";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  toast(`Exported ${open.length} open deadlines to your calendar file.`);
+}
+
+function addResult(idx, quiet = false) {
+  const it = state.results[idx];
+  if (!it || state.resultAdded.has(idx) || !isISO(it.date)) return false;
+  const existing = allItems();
+  if (existing.some((e) => e.title === it.title && e.date === it.date)) {
+    state.resultAdded.add(idx);
+    if (!quiet) toast("Already on your timeline.");
+    return false;
+  }
+  let id = it.id || `agent-${idx}`;
+  if (existing.some((e) => e.id === id)) id = `agent-${Date.now().toString(36)}-${idx}`;
+  const saved = { ...it, id, origin: "agent", steps: it.steps || [] };
+  state.added.push(saved);
+  state.fresh.add(id);
+  state.resultAdded.add(idx);
+  store.set("added", state.added);
+  if (!quiet) toast(`Added “${it.title}” to your timeline.`);
+  return true;
+}
+
+function setTrace(i, patch) {
+  state.trace[i] = { ...state.trace[i], ...patch };
+  const li = $$("#trace li")[i];
+  if (li) li.outerHTML = traceRow(state.trace[i], i);
+}
+
+async function runAgent() {
+  const box = $("#agentInput");
+  const text = (box?.value || state.draft).trim();
+  if (!state.agent) return toast("The agent is offline right now.", "error");
+  if (!text) {
+    toast("Paste some text or pick a sample first.", "error");
+    box?.focus();
+    return;
+  }
+  if (state.running) return;
+  state.draft = text;
+  state.running = true;
+  state.results = [];
+  state.resultAdded = new Set();
+  state.trace = STEP_NAMES.map(() => ({ status: "idle", detail: "" }));
+  render();
+  try {
+    const res = await state.agent.runAgent(text, {
+      today: TODAY,
+      onStep: (s) => {
+        if (typeof s?.index !== "number") return;
+        setTrace(s.index, { status: s.status === "done" ? "done" : "running", detail: s.detail || "" });
+      },
+    });
+    state.engine = res?.engine || state.engine;
+    state.results = Array.isArray(res?.items) ? res.items : [];
+    state.trace = state.trace.map((t) => ({ ...t, status: "done" }));
+    toast(state.results.length ? `Found ${state.results.length} deadline${state.results.length > 1 ? "s" : ""}.` : "No dated obligations found in that text.");
+  } catch (err) {
+    console.warn("Agent run failed", err);
+    state.trace = state.trace.map((t) => (t.status === "running" ? { ...t, status: "idle", detail: "Stopped" } : t));
+    toast("The agent hit an error. Try again.", "error");
+  } finally {
+    state.running = false;
+    if (route() === "inbox") render();
+  }
+}
+
+async function scan() {
+  if (state.scanning) return;
+  state.scanning = true;
+  render();
+  let added = 0;
+  try {
+    const fresh = state.agent?.fetchWatch ? await state.agent.fetchWatch() : [];
+    for (const f of Array.isArray(fresh) ? fresh : []) {
+      if (!f || !f.title) continue;
+      const dup = state.watch.find((w) => (f.id && w.id === f.id) || (f.url && w.url === f.url));
+      if (dup) Object.assign(dup, f);
+      else {
+        state.watch.push(f);
+        added++;
+      }
+    }
+    state.lastScan = new Date();
+    toast(added ? `${added} new update${added > 1 ? "s" : ""} found.` : "Scan complete. No new updates.");
+  } catch (err) {
+    console.warn("Watch scan failed", err);
+    toast("Scan failed. Showing saved updates.", "error");
+  } finally {
+    state.scanning = false;
+    if (route() === "watch") render();
+  }
+}
+
+/* ---------- render ---------- */
+const route = () => {
+  const r = (location.hash || "#today").slice(1);
+  return ROUTES.some((x) => x.id === r) ? r : "today";
+};
+
+function renderNav() {
+  const r = route();
+  const urgent = openItems().filter((i) => ["overdue", "critical"].includes(risk(i)) && daysBetween(TODAY, i.date) <= 14).length;
+  $("#nav").innerHTML = ROUTES.map(
+    (x) =>
+      `<a href="#${x.id}" ${x.id === r ? 'aria-current="page"' : ""}>${icon(x.icon, 18)}<span>${window.innerWidth <= 760 ? x.short || x.label : x.label}</span>${
+        x.id === "today" && urgent ? `<span class="count" aria-label="${urgent} urgent">${urgent}</span>` : x.kbd ? `<span class="kbd">${x.kbd}</span>` : ""
+      }</a>`,
+  ).join("");
+}
+
+function renderTheme() {
+  const t = document.documentElement.dataset.theme;
+  const btns = $$("[data-act='theme'], #themeToggle");
+  for (const b of btns) b.innerHTML = icon(t === "dark" ? "sun" : "moon", 16);
+  document.querySelector('meta[name="theme-color"]').content = t === "dark" ? "#0b1020" : "#f5f7fb";
+}
+
+function render() {
+  const r = route();
+  const main = $("#main");
+  const views = { today: viewToday, inbox: viewInbox, whatif: viewWhatIf, money: viewMoney, watch: viewWatch, about: viewAbout };
+  const changed = r !== lastRoute;
+  const scrollY = window.scrollY;
+  const draft = $("#agentInput")?.value;
+  if (draft !== undefined) state.draft = draft;
+  const mobileTop = `<div class="mobile-top"><div class="brand"><span class="brand-mark" aria-hidden="true">${icon("today", 18).replace(P.today, '<circle cx="12" cy="5" r="2"/><path d="M12 7v14M8 11h8M5 15c0 3.3 3.1 6 7 6s7-2.7 7-6"/>')}</span><div class="brand-text"><strong>Anchor</strong><span>Demo data · fictional student</span></div></div><button class="icon-btn" type="button" data-act="theme" aria-label="Toggle light and dark theme"></button></div>`;
+  main.innerHTML = `${mobileTop}<div class="${changed ? "view" : ""}">${views[r]()}</div>`;
+  renderNav();
+  renderTheme();
+  if (r === "whatif") updateWhatIf();
+  const bar = $(".ring .bar");
+  if (bar) {
+    if (changed) requestAnimationFrame(() => requestAnimationFrame(() => (bar.style.strokeDashoffset = bar.dataset.target)));
+    else {
+      bar.style.transition = "none";
+      bar.style.strokeDashoffset = bar.dataset.target;
+    }
+  }
+  if (changed) {
+    window.scrollTo(0, 0);
+    lastRoute = r;
+  } else window.scrollTo(0, scrollY);
+  state.fresh.clear();
+}
+
+/* ---------- events ---------- */
+document.addEventListener("click", (e) => {
+  const t = e.target.closest("[data-act],[data-filter],[data-sample],[data-add]");
+  if (!t) return;
+  if (t.dataset.filter) {
+    state.filter = t.dataset.filter;
+    render();
+    return;
+  }
+  if (t.dataset.sample) {
+    const s = SAMPLES.find((x) => x.id === t.dataset.sample);
+    if (s) {
+      state.draft = s.text;
+      const box = $("#agentInput");
+      if (box) {
+        box.value = s.text;
+        box.focus();
+        box.setSelectionRange(0, 0);
+        box.scrollTop = 0;
+      }
+    }
+    return;
+  }
+  if (t.dataset.add !== undefined) {
+    if (addResult(Number(t.dataset.add))) render();
+    else render();
+    return;
+  }
+  const act = t.dataset.act;
+  if (act === "ics") exportICS();
+  else if (act === "run") runAgent();
+  else if (act === "clear") {
+    state.draft = "";
+    const box = $("#agentInput");
+    if (box) {
+      box.value = "";
+      box.focus();
+    }
+  } else if (act === "addall") {
+    let n = 0;
+    state.results.forEach((_, i) => (n += addResult(i, true) ? 1 : 0));
+    toast(n ? `Added ${n} item${n > 1 ? "s" : ""} to your timeline.` : "Everything is already on your timeline.");
+    render();
+  } else if (act === "scan") scan();
+  else if (act === "theme") toggleTheme();
+  else if (act === "wireset") {
+    state.wi = { programEnd: PERSONA.programEnd, moveDate: "2026-12-02", internshipStart: PERSONA.internshipStart, plannedTrip: PERSONA.plannedTrip, cptAuthorized: PERSONA.cptAuthorized, onCampusHours: PERSONA.onCampusHours };
+    render();
+    toast("Reset to Mei's plan.");
+  }
+});
+
+document.addEventListener("change", (e) => {
+  const t = e.target;
+  if (t.matches("[data-done]")) toggleDone(t.dataset.done, t.checked);
+  else if (t.matches("[data-wi]")) {
+    state.wi[t.dataset.wi] = t.value;
+    updateWhatIf();
+  } else if (t.id === "wi-cpt") {
+    state.wi.cptAuthorized = t.checked;
+    $("#wi-cpt-l").textContent = t.checked ? "Yes, in SEVIS" : "Not yet";
+    updateWhatIf();
+  }
+});
+document.addEventListener("input", (e) => {
+  const t = e.target;
+  if (t.id === "wi-hours") {
+    state.wi.onCampusHours = Number(t.value);
+    updateWhatIf();
+  } else if (t.matches("[data-wi]") && isISO(t.value)) {
+    state.wi[t.dataset.wi] = t.value;
+    updateWhatIf();
+  } else if (t.id === "agentInput") state.draft = t.value;
+});
+
+document.addEventListener("keydown", (e) => {
+  const tag = (e.target.tagName || "").toLowerCase();
+  const typing = tag === "input" || tag === "textarea" || tag === "select" || e.target.isContentEditable;
+  if (e.key === "/" && !typing && !e.metaKey && !e.ctrlKey) {
+    e.preventDefault();
+    if (route() !== "inbox") location.hash = "#inbox";
+    setTimeout(() => $("#agentInput")?.focus(), route() === "inbox" ? 0 : 30);
+  }
+  if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && e.target.id === "agentInput") {
+    e.preventDefault();
+    runAgent();
+  }
+});
+
+function toggleTheme() {
+  const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  document.documentElement.dataset.theme = next;
+  try {
+    localStorage.setItem("anchor.theme", next);
+  } catch {}
+  renderTheme();
+}
+$("#themeToggle").addEventListener("click", toggleTheme);
+window.addEventListener("hashchange", render);
+let lastNarrow = window.innerWidth <= 760;
+window.addEventListener("resize", () => {
+  const n = window.innerWidth <= 760;
+  if (n !== lastNarrow) {
+    lastNarrow = n;
+    renderNav();
+  }
+});
+
+/* ---------- boot ---------- */
+render();
+
+(async () => {
+  const mod = await import("./engine/agent.js").catch(() => null);
+  state.agent = mod && typeof mod.runAgent === "function" ? mod : null;
+  state.agentLoaded = true;
+  if (state.agent?.agentStatus) {
+    try {
+      const s = await state.agent.agentStatus();
+      state.engine = s?.engine === "qoder" ? "qoder" : "offline";
+    } catch {
+      state.engine = "offline";
+    }
+  } else state.engine = "offline";
+  if (route() === "inbox") render();
+  if (state.agent?.fetchWatch) {
+    try {
+      const fresh = await state.agent.fetchWatch();
+      for (const f of Array.isArray(fresh) ? fresh : []) {
+        if (f?.title && !state.watch.some((w) => (f.id && w.id === f.id) || (f.url && w.url === f.url))) state.watch.push(f);
+      }
+      state.lastScan = new Date();
+      if (route() === "watch") render();
+    } catch {}
+  }
+})();
+
+loadLog().then(() => {
+  const el = $("#qlog");
+  if (el) el.innerHTML = renderLog();
+});
