@@ -132,4 +132,26 @@ We're excited to offer you a Data Science Intern position for Summer 2027 at Nor
 
 Our HR team will need your work authorization documents (CPT) before your first day. Relocation stipend of $2,000 will be paid on your first paycheck.`,
   },
+  {
+    id: "tax",
+    label: "Tax season email",
+    text: `Subject: Tax season reminder for F-1 students
+
+Every F-1 student must file Form 8843, even with little or no U.S. income.
+If you received W-2 wages, file Form 1040-NR by April 15, 2027.
+Free access to nonresident tax software opens February 10, 2027.
+Join our tax workshop on March 3, 2027 to walk through both forms.
+
+Berkeley International Office`,
+  },
+  {
+    id: "loan",
+    label: "Loan statement",
+    text: `Northwind International Student Loan — monthly statement
+
+Your student loan payment of $412 is due December 15, 2026.
+A late fee of $25 applies to the loan payment after December 25, 2026.
+
+This account is cosigned. Missed payments are reported to your cosigner and can affect their credit.`,
+  },
 ];

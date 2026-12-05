@@ -384,7 +384,8 @@ function viewInbox() {
       </div>
     </div>
     <div class="card">
-      <div class="card-head"><h2>Pipeline trace</h2><span class="hint">${state.running ? "Working" : state.results.length ? "Finished" : "Waiting for input"}</span></div>
+      <div class="card-head"><h2>Pipeline trace</h2><span class="hint">${state.running ? `Working <span class="tnum" id="elapsed">${elapsedText()}</span>` : state.results.length ? "Finished" : "Waiting for input"}</span></div>
+      ${state.running ? `<div class="progress" aria-hidden="true"><span></span></div>` : ""}
       <ol class="trace" id="trace">${state.trace.map((t, i) => traceRow(t, i)).join("")}</ol>
     </div>
   </div>
@@ -396,14 +397,27 @@ function viewInbox() {
     ${
       state.results.length
         ? state.results.map(resultCard).join("")
-        : empty(missing ? "offline" : "inbox", missing ? "Agent offline" : "No results yet", missing ? "Results appear here once the agent is connected." : "Pick a sample above or paste your own text, then run the agent.")
+        : state.running
+          ? `<div class="skel-wrap" aria-live="polite"><p class="muted skel-note"><span class="spinner"></span>${live ? "The Qoder agent is reading your text. Live runs take about 20 seconds." : "Reading your text."}</p>${[0, 1].map(() => `<div class="item skel"><div class="datebox"></div><div><div class="sk sk-t"></div><div class="sk sk-m"></div><div class="sk sk-l"></div></div></div>`).join("")}</div>`
+          : empty(missing ? "offline" : "inbox", missing ? "Agent offline" : "No results yet", missing ? "Results appear here once the agent is connected." : "Pick a sample above or paste your own text, then run the agent.")
     }
   </div>`;
 }
 
+function elapsedText() {
+  return state.runStart ? `· ${Math.max(0, Math.round((Date.now() - state.runStart) / 1000))} s` : "";
+}
+
 function traceRow(t, i) {
   const node = t.status === "done" ? icon("check", 14) : t.status === "running" ? `<span class="spinner"></span>` : i + 1;
-  return `<li class="${t.status}"><span class="node">${node}</span><div><div class="t-name">${STEP_NAMES[i]}</div><div class="t-detail">${esc(t.detail || STEP_HINTS[i])}</div></div></li>`;
+  const prefix = STEP_NAMES[i].toLowerCase() + ":";
+  let text = String(t.detail || STEP_HINTS[i]).trim();
+  if (text.toLowerCase().startsWith(prefix)) text = text.slice(prefix.length).trim();
+  const long = text.length > 70;
+  const open = state.traceOpen?.has(i);
+  return `<li class="${t.status}"><span class="node">${node}</span><div style="min-width:0"><div class="t-name">${STEP_NAMES[i]}</div><div class="t-detail${long && !open ? " clamp" : ""}" title="${long ? esc(text) : ""}">${esc(text)}</div>${
+    long ? `<button class="t-more" type="button" data-act="trace-more" data-idx="${i}" aria-expanded="${open ? "true" : "false"}">${open ? "Show less" : "Show more"}</button>` : ""
+  }</div></li>`;
 }
 
 function resultCard(it, idx) {
@@ -722,17 +736,21 @@ function viewAbout() {
 function renderLog() {
   if (state.log === null) return `<div class="muted" style="display:flex;gap:8px;align-items:center"><span class="spinner"></span>Loading build log</div>`;
   const entries = state.log;
-  if (!entries.length) return empty("about", "Build log not exported yet", "Run the export to write <code>docs/qoder-log.json</code>, and the prompt timeline appears here.");
+  if (!entries.length) return empty("about", "Build log not exported yet", "When <code>qoder-log.json</code> is published next to this page, the prompt timeline appears here.");
   return `<ol class="log">${entries
-    .map((e) => {
-      const title = e.title || e.step || e.name || e.task || "Prompt";
+    .map((e, i) => {
+      const title = e.step || e.title || e.name || e.task || `Step ${i + 1}`;
       const t = e.time || e.timestamp || e.date || e.at || "";
-      const prompt = e.prompt || e.input || e.text || "";
-      const out = e.summary || e.result || e.output || e.outcome || "";
-      const files = Array.isArray(e.files) ? e.files : [];
-      return `<li><div class="lt">${esc(fmtTime(t))}</div><h3>${esc(title)}</h3>${prompt ? `<pre>${esc(String(prompt).slice(0, 900))}</pre>` : ""}${out ? `<p class="item-why">${esc(String(out).slice(0, 400))}</p>` : ""}${
-        files.length ? `<div class="item-foot">${files.slice(0, 6).map((f) => `<span class="src">${icon("file", 12)}${esc(f)}</span>`).join("")}</div>` : ""
-      }</li>`;
+      const tool = e.tool || "";
+      const prompt = String(e.prompt || e.input || e.text || "");
+      const out = String(e.result || e.summary || e.output || e.outcome || "");
+      const files = Array.isArray(e.files) ? e.files.filter(Boolean) : [];
+      return `<li>
+        <div class="log-head"><h3>${esc(title)}</h3><div class="log-meta">${tool ? `<span class="tool-badge">${icon("cpu", 12)}${esc(tool)}</span>` : ""}${t ? `<span class="lt tnum">${esc(fmtTime(t))}</span>` : ""}</div></div>
+        ${out ? `<p class="item-why log-result">${esc(out)}</p>` : ""}
+        ${prompt ? `<details class="log-prompt"><summary>Prompt</summary><pre>${esc(prompt)}</pre></details>` : ""}
+        ${files.length ? `<div class="log-files">${files.map((f) => `<span class="src" title="${esc(f)}">${icon("file", 12)}<span>${esc(f)}</span></span>`).join("")}</div>` : ""}
+      </li>`;
     })
     .join("")}</ol>`;
 }
@@ -744,7 +762,7 @@ function fmtTime(t) {
 }
 
 async function loadLog() {
-  for (const url of ["../docs/qoder-log.json", "qoder-log.json"]) {
+  for (const url of ["qoder-log.json"]) {
     try {
       const res = await fetch(url, { cache: "no-store" });
       if (!res.ok) continue;
@@ -803,7 +821,9 @@ function addResult(idx, quiet = false) {
   const it = state.results[idx];
   if (!it || state.resultAdded.has(idx) || !isISO(it.date)) return false;
   const existing = allItems();
-  if (existing.some((e) => e.title === it.title && e.date === it.date)) {
+  const sameDeadline = (e) =>
+    e.date === it.date && (e.title === it.title || (it.ruleId && e.ruleId === it.ruleId));
+  if (existing.some(sameDeadline)) {
     state.resultAdded.add(idx);
     if (!quiet) toast("Already on your timeline.");
     return false;
@@ -819,10 +839,20 @@ function addResult(idx, quiet = false) {
   return true;
 }
 
+function fitTrace() {
+  requestAnimationFrame(() => {
+    for (const d of $$("#trace .t-detail.clamp")) {
+      const btn = d.nextElementSibling;
+      if (btn && btn.classList.contains("t-more")) btn.hidden = d.scrollHeight <= d.clientHeight + 1;
+    }
+  });
+}
+
 function setTrace(i, patch) {
   state.trace[i] = { ...state.trace[i], ...patch };
   const li = $$("#trace li")[i];
   if (li) li.outerHTML = traceRow(state.trace[i], i);
+  fitTrace();
 }
 
 async function runAgent() {
@@ -840,6 +870,13 @@ async function runAgent() {
   state.results = [];
   state.resultAdded = new Set();
   state.trace = STEP_NAMES.map(() => ({ status: "idle", detail: "" }));
+  state.traceOpen = new Set();
+  state.runStart = Date.now();
+  clearInterval(state.runTimer);
+  state.runTimer = setInterval(() => {
+    const el = $("#elapsed");
+    if (el) el.textContent = elapsedText();
+  }, 1000);
   render();
   try {
     const res = await state.agent.runAgent(text, {
@@ -859,6 +896,8 @@ async function runAgent() {
     toast("The agent hit an error. Try again.", "error");
   } finally {
     state.running = false;
+    clearInterval(state.runTimer);
+    state.runStart = 0;
     if (route() === "inbox") render();
   }
 }
@@ -927,6 +966,7 @@ function render() {
   renderNav();
   renderTheme();
   if (r === "whatif") updateWhatIf();
+  if (r === "inbox") fitTrace();
   const bar = $(".ring .bar");
   if (bar) {
     if (changed) requestAnimationFrame(() => requestAnimationFrame(() => (bar.style.strokeDashoffset = bar.dataset.target)));
@@ -946,6 +986,15 @@ function render() {
 document.addEventListener("click", (e) => {
   const t = e.target.closest("[data-act],[data-filter],[data-sample],[data-add]");
   if (!t) return;
+  if (t.dataset.act === "trace-more") {
+    const i = Number(t.dataset.idx);
+    state.traceOpen = state.traceOpen || new Set();
+    if (state.traceOpen.has(i)) state.traceOpen.delete(i);
+    else state.traceOpen.add(i);
+    const li = $$("#trace li")[i];
+    if (li) li.outerHTML = traceRow(state.trace[i], i);
+    return;
+  }
   if (t.dataset.filter) {
     state.filter = t.dataset.filter;
     render();

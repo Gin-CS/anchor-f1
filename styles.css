@@ -1904,3 +1904,181 @@ input[type="range"].over {
 .switch span {
   line-height: 22px;
 }
+
+/* Trace: long server text */
+.trace .t-detail {
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+.trace .t-detail.clamp {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.t-more {
+  background: none;
+  border: 0;
+  padding: 2px 0;
+  margin-top: 2px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent);
+  cursor: pointer;
+  border-radius: 4px;
+}
+.t-more:hover {
+  text-decoration: underline;
+}
+.t-more:focus-visible,
+.log-prompt summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.trace li.running .t-name::after {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-left: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  vertical-align: middle;
+  animation: pulse-dot 1.2s ease-in-out infinite;
+}
+@keyframes pulse-dot {
+  0%, 100% { opacity: 0.25; transform: scale(0.8); }
+  50% { opacity: 1; transform: scale(1.1); }
+}
+.progress {
+  height: 3px;
+  border-radius: 3px;
+  background: var(--border);
+  overflow: hidden;
+  margin: calc(var(--s2) * -1) 0 var(--s4);
+}
+.progress span {
+  display: block;
+  height: 100%;
+  width: 35%;
+  border-radius: 3px;
+  background: var(--accent);
+  animation: progress-slide 1.6s var(--ease) infinite;
+}
+@keyframes progress-slide {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(300%); }
+}
+
+/* Results loading skeleton */
+.skel-wrap {
+  display: grid;
+  gap: var(--s3);
+}
+.skel-note {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  margin: 0;
+  font-size: 13px;
+}
+.item.skel {
+  pointer-events: none;
+}
+.item.skel .datebox {
+  background: var(--panel-2);
+  border-color: var(--border);
+}
+.sk {
+  height: 12px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, var(--panel-2) 0%, var(--border-2) 50%, var(--panel-2) 100%);
+  background-size: 200% 100%;
+  animation: sk-shimmer 1.4s linear infinite;
+  margin-bottom: 10px;
+}
+.sk-t { width: 55%; height: 15px; }
+.sk-m { width: 30%; }
+.sk-l { width: 85%; margin-bottom: 0; }
+@keyframes sk-shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+/* Build log timeline */
+.log li {
+  min-width: 0;
+}
+.log-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s2) var(--s3);
+}
+.log-head h3 {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.log-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  flex-shrink: 0;
+}
+.tool-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  color: var(--accent);
+  background: rgba(45, 212, 191, 0.1);
+  border: 1px solid rgba(45, 212, 191, 0.3);
+  white-space: nowrap;
+}
+.log-result {
+  margin: var(--s2) 0 0;
+  overflow-wrap: anywhere;
+}
+.log-prompt {
+  margin-top: var(--s2);
+}
+.log-prompt summary {
+  cursor: pointer;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted);
+  width: fit-content;
+  border-radius: 4px;
+}
+.log-prompt summary:hover {
+  color: var(--text);
+}
+.log-prompt pre {
+  overflow-wrap: anywhere;
+  max-height: 240px;
+}
+.log-files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: var(--s3);
+}
+.log-files .src {
+  max-width: 100%;
+  min-width: 0;
+}
+.log-files .src > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (prefers-reduced-motion: reduce) {
+  .progress span, .sk, .trace li.running .t-name::after { animation: none; }
+}
