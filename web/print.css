@@ -1,0 +1,469 @@
+/* Anchor print stylesheet: "My plan" export (only applied when printing) */
+
+@page {
+  margin: 16mm 14mm;
+}
+
+html {
+  color-scheme: light !important;
+  font-size: 11pt;
+  background: #fff !important;
+}
+
+body {
+  margin: 0;
+  font-family: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  font-size: 11pt;
+  line-height: 1.45;
+  color: #000 !important;
+  background: #fff !important;
+  background-image: none !important;
+}
+
+/* Black text, flat surfaces, no motion */
+* {
+  color: #000 !important;
+  text-shadow: none !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  animation: none !important;
+  transition: none !important;
+  backdrop-filter: none !important;
+}
+
+*,
+*::before,
+*::after {
+  border-color: #9a9a9a !important;
+}
+
+html,
+body {
+  background-color: #fff !important;
+}
+
+a {
+  color: #000 !important;
+  text-decoration: underline;
+}
+
+/* Print header */
+body::before {
+  content: "Anchor: my status plan";
+  display: block;
+  font-size: 17pt;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  padding-bottom: 6pt;
+  margin-bottom: 10pt;
+  border-bottom: 1pt solid #000;
+}
+
+/* Print footer */
+body::after {
+  content: "Demo data, fictional student. Confirm with your DSO.";
+  display: block;
+  margin-top: 14pt;
+  padding-top: 6pt;
+  border-top: 0.5pt solid #888;
+  font-size: 9pt;
+}
+
+/* ---------- Hide app chrome / interactive UI ---------- */
+.sidebar,
+.mobile-top,
+.skip,
+.toasts,
+.toast,
+.btn,
+.chips,
+.chip,
+.icon-btn,
+#themeToggle,
+.kbd,
+.spinner,
+.engine,
+.progress,
+.t-more,
+.check,
+.done-toggle,
+details.steps,
+.item::before {
+  display: none !important;
+}
+
+/* ---------- Page layout ---------- */
+.app {
+  display: block !important;
+  min-height: 0 !important;
+}
+
+.main {
+  max-width: none !important;
+  width: auto !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+
+.view {
+  animation: none !important;
+}
+
+h1 {
+  font-size: 20pt;
+  line-height: 1.2;
+  margin: 0;
+}
+
+h2 {
+  font-size: 11.5pt;
+  margin: 0;
+}
+
+h3 {
+  font-size: 11pt;
+}
+
+.eyebrow {
+  font-size: 8.5pt;
+  letter-spacing: 0.06em;
+  margin: 0 0 2pt;
+}
+
+.sub {
+  font-size: 10pt;
+  max-width: none;
+  margin: 2pt 0 0;
+}
+
+.page-head {
+  align-items: flex-start;
+  margin-bottom: 8pt;
+}
+
+.section-head {
+  margin: 12pt 0 4pt;
+}
+
+/* ---------- Break control ---------- */
+h1,
+h2,
+h3,
+.page-head,
+.section-head,
+.month-label {
+  break-after: avoid;
+  page-break-after: avoid;
+}
+
+.card,
+.item,
+.move,
+.stat,
+.empty,
+.banner {
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+/* ---------- Cards / grids ---------- */
+.card {
+  border: 0.5pt solid #aaa;
+  border-radius: 0;
+  padding: 8pt 10pt;
+}
+
+.card-head {
+  margin-bottom: 6pt;
+}
+
+.card-head .hint {
+  font-size: 9pt;
+}
+
+.grid {
+  gap: 10pt;
+}
+
+.g-hero {
+  grid-template-columns: 1fr 1fr !important;
+}
+
+.g-2,
+.g-3,
+.inbox-grid,
+.form-grid {
+  grid-template-columns: 1fr 1fr !important;
+}
+
+/* ---------- Status Shield: score as plain text ---------- */
+.shield {
+  display: block;
+}
+
+.ring {
+  width: auto;
+  height: auto;
+}
+
+.ring svg {
+  display: none !important;
+}
+
+.ring-label {
+  position: static;
+  display: block;
+  text-align: left;
+}
+
+.ring-label strong {
+  font-size: 14pt;
+  letter-spacing: 0;
+  font-weight: 700;
+}
+
+.ring-label strong::before {
+  content: "Score ";
+  font-weight: 400;
+}
+
+.ring-label span {
+  font-size: 10pt;
+  margin: 0 0 0 3pt;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.shield-state {
+  display: inline;
+  font-size: 11pt;
+  margin-right: 6pt;
+}
+
+.reasons {
+  margin: 4pt 0 0;
+  gap: 1pt;
+}
+
+.reasons li {
+  font-size: 10pt;
+}
+
+.reasons li span:first-child {
+  display: block;
+  overflow: visible;
+  -webkit-line-clamp: unset;
+}
+
+.reasons .pen {
+  font-weight: 700;
+}
+
+/* ---------- Next moves ---------- */
+.moves {
+  gap: 0;
+}
+
+.move {
+  grid-template-columns: 1fr auto !important;
+  gap: 6pt;
+  padding: 4pt 0;
+  border: 0 !important;
+  border-bottom: 0.5pt solid #ccc !important;
+  border-radius: 0;
+}
+
+.move.done {
+  opacity: 0.7;
+}
+
+.move.done .move-title {
+  text-decoration: line-through;
+}
+
+.move-title {
+  font-size: 10pt;
+}
+
+.move-meta {
+  font-size: 9pt;
+  margin-top: 1pt;
+}
+
+.countdown strong {
+  font-size: 10pt;
+}
+
+.countdown span {
+  font-size: 8.5pt;
+}
+
+/* ---------- Stats ---------- */
+.stats {
+  grid-template-columns: repeat(4, 1fr) !important;
+  gap: 8pt;
+  margin-top: 8pt;
+}
+
+.stat {
+  padding: 6pt 8pt;
+  border: 0.5pt solid #aaa;
+  border-radius: 0;
+}
+
+.stat .label {
+  font-size: 8.5pt;
+}
+
+.stat .value {
+  font-size: 14pt;
+}
+
+/* ---------- Timeline: compact table-like rows ---------- */
+.section-head:has(.chips) h2::after {
+  content: "  Date · Title · Category · Severity · Source · Amount";
+  font-size: 8.5pt;
+  font-weight: 400;
+}
+
+.month {
+  margin-top: 8pt;
+}
+
+.month-label {
+  font-size: 9pt;
+  margin-bottom: 3pt;
+}
+
+.month-label::after {
+  height: 0.5pt;
+  background: #000 !important;
+}
+
+.tl {
+  display: block;
+  gap: 0;
+}
+
+.item {
+  display: grid !important;
+  grid-template-columns: 38pt minmax(0, 1fr) 60pt 56pt 92pt 50pt;
+  column-gap: 6pt;
+  align-items: baseline;
+  padding: 3pt 0;
+  border: 0 !important;
+  border-bottom: 0.5pt solid #ccc !important;
+  border-radius: 0;
+  opacity: 1;
+}
+
+.item.done {
+  opacity: 0.65;
+}
+
+.item.done .item-title {
+  text-decoration: line-through;
+}
+
+.item > div:nth-child(2),
+.item-meta,
+.item-foot,
+.item .item-side {
+  display: contents !important;
+}
+
+.item .datebox {
+  grid-column: 1;
+  grid-row: 1;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  text-align: left;
+  line-height: 1.2;
+}
+
+.item .datebox .m {
+  display: inline;
+  font-size: 8pt;
+}
+
+.item .datebox .d {
+  display: inline;
+  font-size: 10pt;
+  margin-left: 2pt;
+}
+
+.item-title {
+  grid-column: 2;
+  grid-row: 1;
+  font-size: 10pt;
+}
+
+.item-meta .when,
+.item .pill.plain,
+.item .item-side > span:empty {
+  display: none !important;
+}
+
+.item .pill {
+  display: inline;
+  height: auto;
+  padding: 0;
+  border: 0;
+  font-size: 8.5pt;
+  font-weight: 500;
+}
+
+.item .pill::before {
+  display: none;
+}
+
+.item .pill.cat {
+  grid-column: 3;
+  grid-row: 1;
+}
+
+.item .pill[class*="risk-"] {
+  grid-column: 4;
+  grid-row: 1;
+  font-weight: 700;
+}
+
+.item .src {
+  grid-column: 5;
+  grid-row: 1;
+  display: inline;
+  height: auto;
+  padding: 0;
+  border: 0;
+  font-size: 8pt;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+}
+
+.item .src svg {
+  display: none;
+}
+
+.item .amount {
+  grid-column: 6;
+  grid-row: 1;
+  font-size: 9pt;
+  text-align: right;
+}
+
+.item-why {
+  grid-column: 2 / -1;
+  grid-row: 2;
+  font-size: 8.5pt;
+  margin: 1pt 0 0;
+}
+
+/* ---------- Source URLs after links ---------- */
+a[href^="http"]::after {
+  content: " (" attr(href) ")";
+  font-size: 8pt;
+  word-break: break-all;
+}

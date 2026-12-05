@@ -1,0 +1,5 @@
+Improve the live/offline behavior of "Anchor". Hard limit: 6 minutes. Scope: ONLY web/engine/agent.js (do not edit any other file; teammates are editing them).
+1. fetchWatch(): if GET api/watch fails or returns a non-array (e.g. on the static GitHub Pages site), fetch `data/watch-snapshot.json` (relative URL) and return its items, each with `tag` set to "Snapshot" if it has no tag. Return [] only if both fail.
+2. agentStatus(): cache the result for 60 s and never wait more than 4 s for api/health; on the static site (health 404) return offline immediately without retrying on every call.
+3. runAgent(): if the live call fails and you fall back to the offline extractor, include `fallbackReason` (short string, e.g. "Live agent timed out, used offline extractor") in the returned object, and make the final Plan step detail mention it.
+4. Make sure there are no unhandled promise rejections. Keep the existing exported function names and shapes. Run `node --check web/engine/agent.js` and report.

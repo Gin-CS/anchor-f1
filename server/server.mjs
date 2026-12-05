@@ -730,9 +730,14 @@ async function crossCheckDates(items, text, today) {
       if (!peers.length) continue;
       if (peers.some((o) => o.date === item.date)) {
         item.why = `${item.why || ""} Date confirmed by the rule engine.`.trim();
-      } else if (peers.length === 1) {
+      } else {
+        const words = (s) => new Set(String(s).toLowerCase().match(/[a-z0-9-]{3,}/g) || []);
+        const mine = words(item.title);
+        const overlap = (o) => [...words(o.title)].filter((w) => mine.has(w)).length;
+        const best = peers.length === 1 ? peers[0] : peers.reduce((a, b) => (overlap(b) > overlap(a) ? b : a));
+        if (peers.length > 1 && overlap(best) < 1) continue;
         const modelDate = item.date;
-        item.date = peers[0].date;
+        item.date = best.date;
         item.why = `${item.why || ""} Rule engine set the date to ${item.date} (model said ${modelDate}).`.trim();
       }
     }

@@ -15,6 +15,9 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const TOTAL_BUDGET_MS = 95_000;
 const OFFLINE_RESERVE_MS = 5_000;
 const MAX_DETAIL_CHARS = 220;
+const STATUS_CACHE_MS = 60_000;
+const STATUS_MAX_WAIT_MS = 4_000;
+const SNAPSHOT_URL = "data/watch-snapshot.json";
 
 const remainingMs = (deadline) => Math.max(0, deadline - Date.now());
 
@@ -52,13 +55,34 @@ async function getJson(resource, init = {}, timeoutMs = 8000) {
   return response.json();
 }
 
+let statusCacheAt = 0;
+let statusCacheValue = { engine: "offline" };
+let statusInflight = null;
+
 export async function agentStatus(timeoutMs = 10000) {
-  try {
-    const data = await getJson("api/health", {}, timeoutMs);
-    return { engine: data && data.engine === "qoder" ? "qoder" : "offline" };
-  } catch {
-    return { engine: "offline" };
+  // Serve cached status for 60 s so the static site does not re-probe api/health on every call.
+  if (statusCacheAt && Date.now() - statusCacheAt < STATUS_CACHE_MS) return statusCacheValue;
+
+  if (!statusInflight) {
+    const budget = Math.min(STATUS_MAX_WAIT_MS, Math.max(1000, Number(timeoutMs) || STATUS_MAX_WAIT_MS));
+    statusInflight = (async () => {
+      try {
+        const data = await getJson("api/health", {}, budget);
+        return { engine: data && data.engine === "qoder" ? "qoder" : "offline" };
+      } catch {
+        return { engine: "offline" };
+      }
+    })()
+      .then((value) => {
+        statusCacheValue = value;
+        statusCacheAt = Date.now();
+        return value;
+      })
+      .finally(() => {
+        statusInflight = null;
+      });
   }
+  return statusInflight;
 }
 
 export async function runAgent(text, options = {}) {
@@ -71,9 +95,10 @@ export async function runAgent(text, options = {}) {
   const status = await agentStatus(statusBudget);
   if (status.engine === "qoder" && remainingMs(deadline) > OFFLINE_RESERVE_MS) {
     const live = await runLive(input, today, step, deadline);
-    if (live) return live;
+    if (live.result) return live.result;
+    return runOffline(input, today, step, live.fallbackReason);
   }
-  return runOffline(input, today, step);
+  return runOffline(input, today, step, "Live agent unavailable, used offline extractor");
 }
 
 async function runLive(text, today, step, deadline) {
@@ -98,10 +123,16 @@ async function runLive(text, today, step, deadline) {
   let data;
   try {
     data = await request;
-  } catch {
-    return null;
+  } catch (err) {
+    const timedOut = err && (err.name === "TimeoutError" || err.name === "AbortError");
+    return {
+      result: null,
+      fallbackReason: timedOut ? "Live agent timed out, used offline extractor" : "Live agent unreachable, used offline extractor",
+    };
   }
-  if (!data || !Array.isArray(data.items)) return null;
+  if (!data || !Array.isArray(data.items)) {
+    return { result: null, fallbackReason: "Live agent returned no items, used offline extractor" };
+  }
 
   const trace = Array.isArray(data.trace) ? data.trace : [];
   for (let i = 0; i < STEP_NAMES.length; i++) {
@@ -111,10 +142,10 @@ async function runLive(text, today, step, deadline) {
     step(update);
     await wait(120);
   }
-  return { engine: "qoder", items: data.items };
+  return { result: { engine: "qoder", items: data.items }, fallbackReason: "" };
 }
 
-async function runOffline(text, today, step) {
+async function runOffline(text, today, step, fallbackReason = "") {
   let result = null;
   try {
     const mod = await import("./extract.js");
@@ -127,28 +158,45 @@ async function runOffline(text, today, step) {
 
   const trace =
     result && Array.isArray(result.trace) && result.trace.length ? result.trace : OFFLINE_TRACE;
+  const lastStep = STEP_NAMES.length - 1;
 
   for (let i = 0; i < STEP_NAMES.length; i++) {
     step({ index: i, name: STEP_NAMES[i], status: "running" });
     await wait(350);
+    let detail = String(trace[i] || OFFLINE_TRACE[i]);
+    if (i === lastStep && fallbackReason) detail = `${detail} (${fallbackReason})`;
     step({
       index: i,
       name: STEP_NAMES[i],
       status: "done",
-      detail: String(trace[i] || OFFLINE_TRACE[i]),
+      detail,
     });
   }
 
-  return {
+  const final = {
     engine: "offline",
     items: result && Array.isArray(result.items) ? result.items : [],
   };
+  if (fallbackReason) final.fallbackReason = fallbackReason;
+  return final;
 }
 
 export async function fetchWatch() {
   try {
     const data = await getJson("api/watch", {}, 15000);
-    return Array.isArray(data) ? data : [];
+    if (Array.isArray(data)) return data;
+  } catch {}
+
+  // Static hosting (e.g. GitHub Pages) has no API; serve the committed snapshot instead.
+  try {
+    const snapshot = await getJson(SNAPSHOT_URL, {}, 8000);
+    const items = Array.isArray(snapshot) ? snapshot : Array.isArray(snapshot?.items) ? snapshot.items : null;
+    if (!items) return [];
+    return items.map((item) =>
+      item && typeof item === "object" && item.tag
+        ? item
+        : { ...(item && typeof item === "object" ? item : {}), tag: "Snapshot" },
+    );
   } catch {
     return [];
   }
