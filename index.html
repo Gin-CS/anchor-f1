@@ -37,6 +37,7 @@
         </div>
         <nav class="nav" id="nav"></nav>
         <div class="sidebar-foot">
+          <div data-palette-slot></div>
           <div class="profile">
             <span class="avatar" aria-hidden="true">ML</span>
             <div>
@@ -45,13 +46,17 @@
             </div>
           </div>
           <div class="foot-row">
-            <span class="demo-badge" title="Every name, amount and date is invented">Demo data · fictional student</span>
+            <div class="demo-meta">
+              <span class="demo-badge" title="Every name, amount and date is invented">Demo data · fictional student</span>
+              <span class="demo-clock" data-clock></span>
+            </div>
             <button class="icon-btn" id="themeToggle" type="button" aria-label="Toggle light and dark theme"></button>
           </div>
         </div>
       </aside>
       <main id="main" class="main" tabindex="-1"></main>
     </div>
+    <div class="sheet-wrap" id="moreSheet" hidden></div>
     <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
     <script type="module" src="app.js"></script>
     <script type="module" src="palette.js"></script>
