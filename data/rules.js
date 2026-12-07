@@ -6,6 +6,7 @@ const SITS_OPT =
   "https://studyinthestates.dhs.gov/sevis-help-hub/student-records/fm-student-employment/f-1-optional-practical-training-opt";
 const SITS_CPT =
   "https://studyinthestates.dhs.gov/sevis-help-hub/student-records/fm-student-employment/f-1-curricular-practical-training-cpt";
+const ICE_TRAVEL = "https://www.ice.gov/sevis/travel";
 const ECFR = "https://www.ecfr.gov/current/title-8/chapter-I/subchapter-B/part-214/section-214.2";
 
 export const RULES = [
@@ -166,6 +167,46 @@ export const RULES = [
     },
     keywords: ["h-1b", "h1b", "sponsorship", "cap", "lottery"],
   },
+  {
+    id: "passport-validity",
+    title: "Passport valid 6 months past re-entry",
+    category: "immigration",
+    severity: "critical",
+    summary: "To re-enter, your passport must be valid at least six months after the re-entry date, unless your country is on ICE's exemption list (then it only has to be current).",
+    quote: "you must have a passport that is valid for at least six months after the date you enter or re-enter.",
+    source: { label: "ICE SEVP: Travel", url: ICE_TRAVEL, status: "verified" },
+    keywords: ["passport", "expire", "expiration", "renew passport", "six months"],
+  },
+  {
+    id: "visa-stamp",
+    title: "Valid F-1 visa stamp to return from abroad",
+    category: "immigration",
+    severity: "critical",
+    summary: "An expired visa is fine while you stay in the U.S. To come back from a trip home, you need a valid visa (unless automatic revalidation applies).",
+    quote: "You can stay in the United States on an expired F-1 visa as long as you maintain your student status.",
+    source: { label: "ICE SEVP: Travel", url: ICE_TRAVEL, status: "verified" },
+    keywords: ["visa stamp", "visa expired", "consulate", "visa appointment", "renew visa"],
+  },
+  {
+    id: "avr",
+    title: "Automatic visa revalidation (under 30 days, nearby countries)",
+    category: "immigration",
+    severity: "high",
+    summary: "Trips under 30 days to Canada, Mexico or adjacent islands can use an expired visa, with a valid I-20 and an unexpired I-94.",
+    quote: "provided that you have a valid Form I-20 and a valid unexpired Form I-94. This process is known as automatic visa revalidation.",
+    source: { label: "ICE SEVP: Travel", url: ICE_TRAVEL, status: "verified" },
+    keywords: ["canada", "mexico", "automatic revalidation", "bahamas", "short trip"],
+  },
+  {
+    id: "five-month-absence",
+    title: "Abroad 5 months or less",
+    category: "immigration",
+    severity: "high",
+    summary: "F-1 students generally may re-enter after travel of five months or less; longer absences can require a new I-20.",
+    quote: "You have been out of the United States for less than five months",
+    source: { label: "ICE SEVP: Travel", url: ICE_TRAVEL, status: "verified" },
+    keywords: ["five months", "study abroad", "leave of absence", "long trip"],
+  },
 ];
 
 export const RULE_BY_ID = Object.fromEntries(RULES.map((r) => [r.id, r]));
@@ -196,3 +237,11 @@ export const WATCH_SEED = [
     tag: "Fee change",
   },
 ];
+
+// Countries whose passports only need to be valid through the date of entry (ICE "six-month club" list).
+export const SIX_MONTH_EXEMPT = new Set(
+  "Algeria|Antigua and Barbuda|Argentina|Australia|Austria|Bahamas|Bangladesh|Barbados|Belgium|Bolivia|Bosnia-Herzegovina|Brazil|Canada|Chile|Colombia|Costa Rica|Cote D'Ivoire|Cuba|Cyprus|Czech Republic|Denmark|Dominica|Dominican Republic|Ecuador|Egypt|El Salvador|Ethiopia|Finland|France|Germany|Greece|Grenada|Guatemala|Guinea|Guyana|Hong Kong|Hungary|Iceland|India|Ireland|Israel|Italy|Jamaica|Japan|Jordan|Korea|Kuwait|Laos|Latvia|Lebanon|Liechtenstein|Luxembourg|Madagascar|Malaysia|Malta|Mauritius|Mexico|Monaco|Netherlands|New Zealand|Nicaragua|Nigeria|Norway|Oman|Pakistan|Panama|Paraguay|Peru|Philippines|Poland|Portugal|Qatar|Romania|Russia|Senegal|St. Kitts and Nevis|St. Lucia|St. Vincent and the Grenadines|Singapore|Slovak Republic|Slovenia|South Africa|Spain|Sri Lanka|Sudan|Suriname|Sweden|Switzerland|Syria|Taiwan|Thailand|Togo|Trinidad and Tobago|Tunisia|Turkey|United Arab Emirates|United Kingdom|Uruguay|Venezuela|Zimbabwe".split("|"),
+);
+export const SIX_MONTH_SOURCE = { label: "ICE SEVP: Travel (exemption list)", url: ICE_TRAVEL, status: "verified" };
+// Automatic visa revalidation applies to these destinations (plus the adjacent islands listed by ICE).
+export const AVR_DESTINATIONS = ["Canada", "Mexico", "Saint Pierre and Miquelon", "Dominican Republic", "Haiti", "Bermuda", "Bahamas", "Barbados", "Jamaica", "Trinidad and Tobago"];

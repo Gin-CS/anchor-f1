@@ -1,6 +1,7 @@
 // Anchor front end: hash-routed single page, no build step.
 import { RULE_BY_ID, WATCH_SEED } from "./data/rules.js";
-import { PERSONA, SEED_ITEMS, SAMPLES } from "./data/persona.js";
+import { PERSONA, SEED_ITEMS, SAMPLES, DOCUMENTS, DEMO_TODAY } from "./data/persona.js";
+import { FEATURES } from "./features/index.js";
 import { deriveDeadlines, statusShield, riskOf, daysBetween, addDays, todayISO, parseDate } from "./engine/rules-engine.js";
 
 /* ---------- helpers ---------- */
@@ -12,7 +13,8 @@ const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "
 const MONTHS_LONG = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const isISO = (s) => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s);
 const money = (n) => "$" + Math.round(Number(n) || 0).toLocaleString("en-US");
-const TODAY = todayISO();
+// Demo clock: the fictional story is pinned to one day so judges always see the same situation. ?clock=live uses the real date.
+const TODAY = new URLSearchParams(location.search).get("clock") === "live" ? todayISO() : DEMO_TODAY;
 
 const store = {
   get(k, fallback) {
@@ -77,6 +79,9 @@ const P = {
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
   search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
+  docs: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="11" r="2.5"/><path d="M5.5 17c.6-1.8 2-2.8 3.5-2.8s2.9 1 3.5 2.8M15 9h3M15 13h3"/>',
+  travel: '<path d="M10.5 13.5 3 11l1.5-1.5 8 1 4-4a2.1 2.1 0 0 1 3 3l-4 4 1 8L15 23l-2.5-7.5"/><path d="M3 21h7"/>',
+  ask: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M9.5 9.5a2.5 2.5 0 0 1 4.9.7c0 1.6-2.4 2-2.4 3.3M12 16.5h.01"/>',
   offline: '<path d="M2 2l20 20"/><path d="M8.5 16.5a5 5 0 0 1 7 0M5 12.9a10 10 0 0 1 5.2-2.8M19 12.9a10 10 0 0 0-2.3-1.6M2 8.8a15 15 0 0 1 4.2-2.6M22 8.8A15 15 0 0 0 10.7 5M12 20h.01"/>',
 };
 const icon = (name, size = 16) =>
@@ -85,7 +90,10 @@ const icon = (name, size = 16) =>
 /* ---------- state ---------- */
 const ROUTES = [
   { id: "today", label: "Today", icon: "today" },
+  { id: "docs", label: "My Documents", short: "Docs", icon: "docs" },
   { id: "inbox", label: "Agent Inbox", short: "Inbox", icon: "inbox", kbd: "/" },
+  { id: "ask", label: "Ask Anchor", short: "Ask", icon: "ask" },
+  { id: "travel", label: "Travel check", short: "Travel", icon: "travel" },
   { id: "whatif", label: "What-if", icon: "whatif" },
   { id: "money", label: "Money", icon: "money" },
   { id: "watch", label: "Watcher", icon: "watch" },
@@ -132,8 +140,57 @@ let lastRoute = null;
 
 const baseProfile = () => ({ ...PERSONA, moveDate: "2026-12-02", plannedReturn: "2027-01-12" });
 
+/* ---------- feature modules (web/features/*.js) ---------- */
+function loadDocuments() {
+  const saved = store.get("documents", null);
+  return saved && typeof saved === "object" ? saved : structuredClone(DOCUMENTS);
+}
+function featureCtx() {
+  return {
+    today: TODAY,
+    persona: PERSONA,
+    documents: loadDocuments(),
+    saveDocuments(d) {
+      store.set("documents", d);
+    },
+    resetDocuments() {
+      try {
+        localStorage.removeItem("anchor.documents");
+      } catch {}
+    },
+    baseItems: () => baseItems(),
+    engine: state.engine || "offline",
+    agent: state.agent,
+    rules: RULE_BY_ID,
+    h: { esc, icon, shortDate, relDays, when, money, sourceChip, riskPill, catPill, stepsBlock, countdown, empty, isISO, risk },
+    date: { daysBetween, addDays, parseDate },
+    toast,
+    rerender: () => render(),
+    go: (id) => (location.hash = "#" + id),
+    addItems(list) {
+      for (const it of list) if (it?.id && isISO(it.date) && !state.added.some((a) => a.id === it.id)) state.added.push(it);
+      store.set("added", state.added);
+    },
+  };
+}
+function featureItems() {
+  const out = [];
+  for (const f of Object.values(FEATURES)) {
+    try {
+      out.push(...(f.items?.(featureCtx()) || []));
+    } catch (err) {
+      console.warn("feature items failed", f.meta?.id, err);
+    }
+  }
+  return out;
+}
+function baseItems() {
+  return [...SEED_ITEMS, ...deriveDeadlines(baseProfile(), TODAY), ...state.added].filter((i) => isISO(i.date));
+}
+
 function allItems() {
-  const list = [...SEED_ITEMS, ...deriveDeadlines(baseProfile(), TODAY), ...state.added];
+  const seen = new Set();
+  const list = [...baseItems(), ...featureItems()].filter((i) => (seen.has(i.id) ? false : seen.add(i.id)));
   return list
     .filter((i) => isISO(i.date))
     .map((i) => ({ ...i, done: state.done.has(i.id) }))
@@ -957,6 +1014,7 @@ function render() {
   const r = route();
   const main = $("#main");
   const views = { today: viewToday, inbox: viewInbox, whatif: viewWhatIf, money: viewMoney, watch: viewWatch, about: viewAbout };
+  for (const [id, f] of Object.entries(FEATURES)) views[id] = () => f.view(featureCtx());
   const changed = r !== lastRoute;
   const scrollY = window.scrollY;
   const draft = $("#agentInput")?.value;
@@ -967,6 +1025,13 @@ function render() {
   renderTheme();
   if (r === "whatif") updateWhatIf();
   if (r === "inbox") fitTrace();
+  if (FEATURES[r]?.mount) {
+    try {
+      FEATURES[r].mount($("#main"), featureCtx());
+    } catch (err) {
+      console.error("feature mount failed", r, err);
+    }
+  }
   const bar = $(".ring .bar");
   if (bar) {
     if (changed) requestAnimationFrame(() => requestAnimationFrame(() => (bar.style.strokeDashoffset = bar.dataset.target)));
