@@ -16,6 +16,17 @@ export const PERSONA = {
   hasUSWages: true,
 };
 
+// Mei's immigration documents (all fictional; numbers are masked placeholders).
+// My Documents edits a copy of this in localStorage ("anchor.documents"); Travel check reads the same data.
+export const DOCUMENTS = {
+  passport: { country: "Taiwan", number: "•••• 4821", issued: "2018-03-15", expires: "2028-03-14" },
+  visa: { type: "F-1", issuedAt: "AIT Taipei", issued: "2023-08-01", expires: "2026-11-30", entries: "M" },
+  i20: { sevisId: "N00•••• 7730", school: "UC Berkeley", programStart: "2023-08-23", programEnd: "2027-05-14", travelSigned: "2026-01-08" },
+  i94: { classOfAdmission: "F-1", admitUntil: "D/S", lastEntry: "2026-08-12" },
+  ead: null, // no OPT card yet: she is a junior
+  trip: { destination: "Taiwan", depart: "2026-12-19", return: "2027-01-12" },
+};
+
 // Seeded items that are not derived from immigration rules (money, school, scholarships).
 export const SEED_ITEMS = [
   {
@@ -155,3 +166,6 @@ A late fee of $25 applies to the loan payment after December 25, 2026.
 This account is cosigned. Missed payments are reported to your cosigner and can affect their credit.`,
   },
 ];
+
+// The demo story is pinned to this day (see TODAY in app.js; ?clock=live switches to the real date).
+export const DEMO_TODAY = "2026-12-08";
