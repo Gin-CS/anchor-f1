@@ -48,6 +48,17 @@ function relDays(iso) {
   return d > 0 ? `in ${d} days` : `${-d} days ago`;
 }
 const when = (iso) => (isISO(iso) ? `${shortDate(iso)} · ${relDays(iso)}` : "No date");
+// Engine and agent text embeds ISO dates ("You moved on 2026-12-02"); show them the way the rest of the UI does.
+const humanDates = (s) =>
+  String(s ?? "").replace(/\b\d{4}-\d{2}-\d{2}\b/g, (m) => (Number.isNaN(parseDate(m).getTime()) ? m : shortDate(m)));
+const txt = (s) => esc(humanDates(s));
+const LIVE_CLOCK = new URLSearchParams(location.search).get("clock") === "live";
+const utcDate = (iso, opts) => parseDate(iso).toLocaleDateString("en-US", { ...opts, timeZone: "UTC" });
+const clockLabel = () =>
+  `${LIVE_CLOCK ? "Live clock" : "Demo clock"} · ${utcDate(TODAY, { weekday: "short", month: "short", day: "numeric", year: "numeric" })}`;
+const motion = () => (window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth");
+const isNarrow = () => window.innerWidth <= 760;
+const MOD_KEY = /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl";
 
 /* ---------- icons ---------- */
 const P = {
@@ -82,23 +93,28 @@ const P = {
   docs: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="11" r="2.5"/><path d="M5.5 17c.6-1.8 2-2.8 3.5-2.8s2.9 1 3.5 2.8M15 9h3M15 13h3"/>',
   travel: '<path d="M10.5 13.5 3 11l1.5-1.5 8 1 4-4a2.1 2.1 0 0 1 3 3l-4 4 1 8L15 23l-2.5-7.5"/><path d="M3 21h7"/>',
   ask: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M9.5 9.5a2.5 2.5 0 0 1 4.9.7c0 1.6-2.4 2-2.4 3.3M12 16.5h.01"/>',
+  more: '<circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/>',
+  x: '<path d="M6 6l12 12M18 6 6 18"/>',
+  down: '<path d="M12 5v14M6 13l6 6 6-6"/>',
   offline: '<path d="M2 2l20 20"/><path d="M8.5 16.5a5 5 0 0 1 7 0M5 12.9a10 10 0 0 1 5.2-2.8M19 12.9a10 10 0 0 0-2.3-1.6M2 8.8a15 15 0 0 1 4.2-2.6M22 8.8A15 15 0 0 0 10.7 5M12 20h.01"/>',
 };
 const icon = (name, size = 16) =>
   `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[name] || ""}</svg>`;
 
 /* ---------- state ---------- */
+// `primary` routes sit in the phone bottom bar; the rest live in the "More" sheet.
 const ROUTES = [
-  { id: "today", label: "Today", icon: "today" },
-  { id: "docs", label: "My Documents", short: "Docs", icon: "docs" },
-  { id: "inbox", label: "Agent Inbox", short: "Inbox", icon: "inbox", kbd: "/" },
-  { id: "ask", label: "Ask Anchor", short: "Ask", icon: "ask" },
-  { id: "travel", label: "Travel check", short: "Travel", icon: "travel" },
-  { id: "whatif", label: "What-if", icon: "whatif" },
-  { id: "money", label: "Money", icon: "money" },
-  { id: "watch", label: "Watcher", icon: "watch" },
-  { id: "about", label: "How it's built", short: "Built", icon: "about" },
+  { id: "today", label: "Today", icon: "today", group: "Your status", primary: true },
+  { id: "docs", label: "My Documents", short: "Docs", icon: "docs", group: "Your status", primary: true },
+  { id: "travel", label: "Travel check", icon: "travel", group: "Your status", desc: "Can you leave and come back safely?" },
+  { id: "inbox", label: "Agent Inbox", short: "Inbox", icon: "inbox", kbd: "/", group: "Agent", primary: true },
+  { id: "ask", label: "Ask Anchor", short: "Ask", icon: "ask", group: "Agent", primary: true },
+  { id: "watch", label: "Watcher", icon: "watch", group: "Agent", desc: "Official updates, filtered for you" },
+  { id: "whatif", label: "What-if", icon: "whatif", group: "Plan", desc: "Change a date and see every rule move" },
+  { id: "money", label: "Money", icon: "money", group: "Plan", desc: "Scholarships, loan and tuition" },
+  { id: "about", label: "How it's built", icon: "about", group: "About", desc: "The agent pipeline and build log" },
 ];
+const ROUTE_ALIAS = { timeline: "today" };
 const CATS = ["immigration", "tax", "money", "scholarship", "academic", "employment"];
 const RISK_RANK = { overdue: 0, critical: 1, high: 2, medium: 3 };
 const STEP_NAMES = ["Extract", "Classify", "Ground", "Reason", "Plan"];
@@ -211,17 +227,23 @@ function toggleDone(id, on) {
 }
 
 /* ---------- toasts ---------- */
-function toast(msg, kind = "ok") {
+function toast(msg, kind = "ok", action = null) {
   const host = $("#toasts");
   const el = document.createElement("div");
   el.className = "toast" + (kind === "error" ? " error" : "");
-  el.innerHTML = `${icon(kind === "error" ? "alert" : "check")}<span>${esc(msg)}</span>`;
+  el.innerHTML = `${icon(kind === "error" ? "alert" : "check")}<span>${esc(msg)}</span>${
+    action ? `<a class="toast-link" href="${esc(action.href)}" data-act="${esc(action.act)}">${esc(action.label)}</a>` : ""
+  }`;
   host.appendChild(el);
-  setTimeout(() => {
-    el.classList.add("out");
-    setTimeout(() => el.remove(), 220);
-  }, 2800);
+  setTimeout(
+    () => {
+      el.classList.add("out");
+      setTimeout(() => el.remove(), 220);
+    },
+    action ? 6500 : 2800,
+  );
 }
+const VIEW_FRESH = { href: "#today", act: "view-fresh", label: "View on Today" };
 
 /* ---------- shared bits ---------- */
 function sourceChip(src, item) {
@@ -234,14 +256,14 @@ function sourceChip(src, item) {
       ? `<a class="src src-check" href="${esc(s.url)}" target="_blank" rel="noopener" title="${esc(s.label)}">${icon("info", 13)}Check with DSO${icon("external", 12)}</a>`
       : `<span class="src src-check">${icon("info", 13)}Check with DSO</span>`;
   if (s.status === "agent") return `<span class="src src-agent" title="${esc(s.label || "")}">${icon("spark", 13)}${esc(s.label || "Agent found")}</span>`;
-  return `<span class="src" title="${esc(s.label || "")}">${icon("file", 13)}Demo data</span>`;
+  return `<span class="src src-demo" title="${esc(s.label || "")}">Demo data</span>`;
 }
 const riskPill = (r) => `<span class="pill risk-${r}">${r === "overdue" ? "Overdue" : r[0].toUpperCase() + r.slice(1)}</span>`;
 const catPill = (c) => `<span class="pill cat cat-${esc(c)}">${esc(c ? c[0].toUpperCase() + c.slice(1) : "Other")}</span>`;
 function stepsBlock(steps) {
   if (!steps?.length) return "";
   return `<details class="steps"><summary>${icon("chevron", 12)}${steps.length} step${steps.length > 1 ? "s" : ""}</summary><ol class="steplist">${steps
-    .map((s) => `<li>${esc(s)}</li>`)
+    .map((s) => `<li>${txt(s)}</li>`)
     .join("")}</ol></details>`;
 }
 function countdown(iso) {
@@ -289,12 +311,12 @@ function viewToday() {
   return `
   <header class="page-head">
     <div>
-      <p class="eyebrow">${esc(new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" }))}</p>
+      <p class="eyebrow">${esc(utcDate(TODAY, { weekday: "long", month: "long", day: "numeric" }))}</p>
       <h1>${greeting()}, Mei</h1>
       <p class="sub">${crit.length ? `${crit.length} status-critical deadline${crit.length > 1 ? "s" : ""} need you soon. Everything else is on track.` : "Nothing status-critical in the next two weeks."}</p>
     </div>
     <div class="chips">
-      <a class="btn" href="#inbox">${icon("spark")}Paste something</a>
+      <a class="btn" href="#inbox">${icon("spark")}Add from email</a>
       <button class="btn btn-primary" type="button" data-act="ics">${icon("calendar")}Export .ics</button>
     </div>
   </header>
@@ -311,11 +333,11 @@ function viewToday() {
           </svg>
           <div class="ring-label"><strong>${score}</strong><span>of 100</span></div>
         </div>
-        <div style="min-width:0;flex:1">
+        <div class="shield-body">
           <div class="shield-state" style="color:${ringC}">${stateTxt}</div>
-          <div class="muted" style="font-size:13px">${shield.reasons.length ? "What is pulling your score down:" : "No open critical items in the next 60 days."}</div>
+          <div class="shield-note">${shield.reasons.length ? "What is pulling your score down:" : "No open critical items in the next 60 days."}</div>
           <ul class="reasons">${shield.reasons
-            .map((r) => `<li><span>${esc(r.title)}</span><span class="pen">−${r.penalty}</span></li>`)
+            .map((r) => `<li><span>${txt(r.title)}</span><span class="pen">−${r.penalty}</span></li>`)
             .join("")}</ul>
         </div>
       </div>
@@ -329,9 +351,9 @@ function viewToday() {
                 .map(
                   (m) => `
           <div class="move ${m.done ? "done" : ""}">
-            <input type="checkbox" class="check" data-done="${esc(m.id)}" aria-label="Mark ${esc(m.title)} done" ${m.done ? "checked" : ""}/>
+            <label class="check-hit"><input type="checkbox" class="check" data-done="${esc(m.id)}" aria-label="Mark ${txt(m.title)} done" ${m.done ? "checked" : ""}/></label>
             <div style="min-width:0">
-              <div class="move-title">${esc(m.title)}</div>
+              <div class="move-title">${txt(m.title)}</div>
               <div class="move-meta"><span class="tnum">${when(m.date)}</span>${riskPill(risk(m))}</div>
             </div>
             ${countdown(m.date)}
@@ -345,13 +367,13 @@ function viewToday() {
   </section>
 
   <section class="stats">
-    <div class="card stat"><div class="label">Open deadlines</div><div class="value">${open.length}<small> of ${items.length}</small></div></div>
+    <div class="card stat"><div class="label">Deadlines</div><div class="value">${open.length}<small> open</small></div></div>
     <div class="card stat"><div class="label">Due in 14 days</div><div class="value">${in14.length}</div></div>
-    <div class="card stat"><div class="label">Critical in 14 days</div><div class="value" style="color:${crit.length ? "#fb7185" : "inherit"}">${crit.length}</div></div>
+    <div class="card stat"><div class="label">Critical in 14 days</div><div class="value" style="color:${crit.length ? "var(--red-text)" : "inherit"}">${crit.length}</div></div>
     <div class="card stat"><div class="label">Money due in 30 days</div><div class="value">${money(stake)}</div></div>
   </section>
 
-  <div class="section-head">
+  <div class="section-head" id="timeline-head">
     <h2>Timeline</h2>
     <div class="chips" role="group" aria-label="Filter by category">
       <button class="chip" type="button" data-filter="all" aria-pressed="${state.filter === "all"}">All <span class="n">${items.length}</span></button>
@@ -382,19 +404,19 @@ function itemCard(it) {
   <article class="item r-${r} ${it.done ? "done" : ""} ${state.fresh.has(it.id) ? "fresh" : ""}">
     <div class="datebox"><div class="m">${MONTHS[d.getUTCMonth()]}</div><div class="d">${d.getUTCDate()}</div></div>
     <div style="min-width:0">
-      <div class="item-title">${esc(it.title)}</div>
+      <div class="item-title">${txt(it.title)}</div>
       <div class="item-meta">
         <span class="when">${when(it.date)}</span>
         ${riskPill(r)} ${catPill(it.category)}
         ${it.origin === "agent" ? `<span class="pill plain src-agent" style="border:1px solid">${icon("spark", 11)}Agent</span>` : ""}
       </div>
-      ${it.why ? `<p class="item-why">${esc(it.why)}</p>` : ""}
+      ${it.why ? `<p class="item-why">${txt(it.why)}</p>` : ""}
       <div class="item-foot">${sourceChip(it.source, it)}${stepsBlock(it.steps)}</div>
     </div>
     <div class="item-side">
       ${it.amount ? `<span class="amount">${money(it.amount)}</span>` : "<span></span>"}
       <label class="done-toggle">
-        <input type="checkbox" class="check" data-done="${esc(it.id)}" ${it.done ? "checked" : ""} aria-label="Mark ${esc(it.title)} done"/>Done
+        <input type="checkbox" class="check" data-done="${esc(it.id)}" ${it.done ? "checked" : ""} aria-label="Mark ${txt(it.title)} done"/>Done
       </label>
     </div>
   </article>`;
@@ -403,6 +425,8 @@ function itemCard(it) {
 function viewInbox() {
   const missing = !state.agent;
   const live = state.engine === "qoder";
+  const timeline = allItems();
+  const pending = state.results.some((it, i) => isISO(it.date) && !state.resultAdded.has(i) && !timelineMatch(it, timeline));
   const badge =
     state.engine === "checking"
       ? `<span class="engine"><span class="spinner" style="width:10px;height:10px"></span>Checking engine</span>`
@@ -426,12 +450,15 @@ function viewInbox() {
   <div class="inbox-grid">
     <div class="card composer">
       <div class="samples" role="group" aria-label="Sample inputs">
-        ${SAMPLES.map((s) => `<button class="chip" type="button" data-sample="${esc(s.id)}">${icon("file", 13)}${esc(s.label)}</button>`).join("")}
+        ${SAMPLES.map(
+          (s) =>
+            `<button class="chip" type="button" data-sample="${esc(s.id)}" aria-pressed="${state.sample === s.id}"${state.running ? ' aria-disabled="true"' : ""}>${icon("file", 13)}${esc(s.label)}</button>`,
+        ).join("")}
       </div>
       <label for="agentInput" class="sr-only">Text for the agent</label>
       <textarea id="agentInput" placeholder="Paste an email, scholarship page, offer letter...">${esc(state.draft)}</textarea>
       <div class="composer-foot">
-        <span class="faint" style="font-size:12.5px"><span class="kbd">/</span> to focus · <span class="kbd">⌘</span> <span class="kbd">Enter</span> to run</span>
+        <span class="kbd-hint"><span class="kbd">/</span> to focus · <span class="kbd">${MOD_KEY}</span> <span class="kbd">Enter</span> to run</span>
         <div class="chips">
           <button class="btn btn-ghost" type="button" data-act="clear">Clear</button>
           <button class="btn btn-primary" type="button" data-act="run" ${missing || state.running ? "disabled" : ""}>
@@ -442,18 +469,24 @@ function viewInbox() {
     </div>
     <div class="card">
       <div class="card-head"><h2>Pipeline trace</h2><span class="hint">${state.running ? `Working <span class="tnum" id="elapsed">${elapsedText()}</span>` : state.results.length ? "Finished" : "Waiting for input"}</span></div>
-      ${state.running ? `<div class="progress" aria-hidden="true"><span></span></div>` : ""}
+      ${state.running ? `<div class="run-progress" aria-hidden="true"><span></span></div>` : ""}
       <ol class="trace" id="trace">${state.trace.map((t, i) => traceRow(t, i)).join("")}</ol>
     </div>
   </div>
-  <div class="section-head">
-    <h2>Results ${state.results.length ? `<span class="faint tnum" style="font-weight:500">· ${state.results.length}</span>` : ""}</h2>
-    ${state.results.length ? `<button class="btn btn-sm" type="button" data-act="addall">${icon("plus", 14)}Add all to timeline</button>` : ""}
+  <div class="section-head" id="results-head">
+    <h2 tabindex="-1">Results ${state.results.length ? `<span class="faint tnum" style="font-weight:500">· ${state.results.length}</span>` : ""}</h2>
+    ${
+      state.results.length
+        ? pending
+          ? `<button class="btn btn-sm btn-primary" type="button" data-act="addall">${icon("plus", 14)}Add all to timeline</button>`
+          : `<button class="btn btn-sm" type="button" disabled>${icon("check", 14)}All on your timeline</button>`
+        : ""
+    }
   </div>
   <div class="tl" id="results">
     ${
       state.results.length
-        ? state.results.map(resultCard).join("")
+        ? state.results.map((it, idx) => resultCard(it, idx, timeline)).join("")
         : state.running
           ? `<div class="skel-wrap" aria-live="polite"><p class="muted skel-note"><span class="spinner"></span>${live ? "The Qoder agent is reading your text. Live runs take about 20 seconds." : "Reading your text."}</p>${[0, 1].map(() => `<div class="item skel"><div class="datebox"></div><div><div class="sk sk-t"></div><div class="sk sk-m"></div><div class="sk sk-l"></div></div></div>`).join("")}</div>`
           : empty(missing ? "offline" : "inbox", missing ? "Agent offline" : "No results yet", missing ? "Results appear here once the agent is connected." : "Pick a sample above or paste your own text, then run the agent.")
@@ -468,7 +501,7 @@ function elapsedText() {
 function traceRow(t, i) {
   const node = t.status === "done" ? icon("check", 14) : t.status === "running" ? `<span class="spinner"></span>` : i + 1;
   const prefix = STEP_NAMES[i].toLowerCase() + ":";
-  let text = String(t.detail || STEP_HINTS[i]).trim();
+  let text = humanDates(t.detail || STEP_HINTS[i]).trim();
   if (text.toLowerCase().startsWith(prefix)) text = text.slice(prefix.length).trim();
   const long = text.length > 70;
   const open = state.traceOpen?.has(i);
@@ -477,24 +510,32 @@ function traceRow(t, i) {
   }</div></li>`;
 }
 
-function resultCard(it, idx) {
-  const added = state.resultAdded.has(idx);
+// An agent result and a timeline item are the same deadline when the date matches and so does the title or the rule.
+const timelineMatch = (it, timeline) =>
+  isISO(it.date) ? timeline.find((e) => e.date === it.date && (e.title === it.title || (it.ruleId && e.ruleId === it.ruleId))) : undefined;
+
+function resultCard(it, idx, timeline) {
   const valid = isISO(it.date);
-  const r = valid ? risk(it) : it.severity || "medium";
+  const onTimeline = timelineMatch(it, timeline);
+  const added = state.resultAdded.has(idx);
+  // Once a deadline is on the timeline, show the timeline's risk so the two screens never disagree.
+  const r = onTimeline ? risk(onTimeline) : valid ? risk(it) : it.severity || "medium";
   return `
   <article class="item r-${r}">
     <div class="datebox">${valid ? `<div class="m">${MONTHS[parseDate(it.date).getUTCMonth()]}</div><div class="d">${parseDate(it.date).getUTCDate()}</div>` : `<div class="m">TBD</div><div class="d">·</div>`}</div>
     <div style="min-width:0">
-      <div class="item-title">${esc(it.title)}</div>
+      <div class="item-title">${txt(it.title)}</div>
       <div class="item-meta"><span class="when">${when(it.date)}</span>${riskPill(r)}${catPill(it.category)}</div>
-      ${it.why ? `<p class="item-why">${esc(it.why)}</p>` : ""}
-      ${it.steps?.length ? `<ol class="steplist">${it.steps.map((s) => `<li>${esc(s)}</li>`).join("")}</ol>` : ""}
+      ${it.why ? `<p class="item-why">${txt(it.why)}</p>` : ""}
+      ${it.steps?.length ? `<ol class="steplist">${it.steps.map((s) => `<li>${txt(s)}</li>`).join("")}</ol>` : ""}
       ${it.evidence ? `<blockquote class="evidence">“${esc(it.evidence)}”</blockquote>` : ""}
       <div class="item-foot">${sourceChip(it.source, it)}${it.ruleId && RULE_BY_ID[it.ruleId] ? `<span class="faint" style="font-size:12px">Rule: ${esc(RULE_BY_ID[it.ruleId].title)}</span>` : ""}</div>
     </div>
     <div class="item-side">
       ${it.amount ? `<span class="amount">${money(it.amount)}</span>` : valid ? countdown(it.date) : "<span></span>"}
-      <button class="btn btn-sm ${added ? "" : "btn-primary"}" type="button" data-add="${idx}" ${added || !valid ? "disabled" : ""}>${added ? `${icon("check", 14)}Added` : `${icon("plus", 14)}Add to timeline`}</button>
+      <button class="btn btn-sm" type="button" data-add="${idx}" ${added || onTimeline || !valid ? "disabled" : ""}>${
+        added ? `${icon("check", 14)}Added` : onTimeline ? `${icon("check", 14)}On timeline` : `${icon("plus", 14)}Add to timeline`
+      }</button>
     </div>
   </article>`;
 }
@@ -510,6 +551,7 @@ function viewWhatIf() {
     </div>
     <button class="btn" type="button" data-act="wireset">${icon("refresh")}Reset to Mei's plan</button>
   </header>
+  <button class="wi-sum" id="wi-sum" type="button" data-act="wi-jump" aria-label="Jump to what changed">${icon("whatif", 15)}<span id="wi-sum-t" aria-live="polite"></span>${icon("down", 14)}</button>
   <div class="grid g-2" style="align-items:start">
     <div class="card">
       <div class="card-head"><h2>Your plan</h2></div>
@@ -519,8 +561,8 @@ function viewWhatIf() {
         ${dateField("internshipStart", "Internship start", w.internshipStart)}
         ${dateField("plannedTrip", "Trip date", w.plannedTrip)}
         <div class="field">
-          <span class="flabel">CPT authorized</span>
-          <label class="switch"><input type="checkbox" id="wi-cpt" ${w.cptAuthorized ? "checked" : ""}/><span id="wi-cpt-l">${w.cptAuthorized ? "Yes, in SEVIS" : "Not yet"}</span></label>
+          <span class="flabel" id="wi-cpt-t">CPT authorized</span>
+          <label class="switch"><input type="checkbox" role="switch" id="wi-cpt" aria-labelledby="wi-cpt-t" aria-describedby="wi-cpt-l" ${w.cptAuthorized ? "checked" : ""}/><span id="wi-cpt-l">${w.cptAuthorized ? "Yes, in SEVIS" : "Not yet"}</span></label>
         </div>
         <div class="field">
           <label for="wi-hours">On-campus hours per week</label>
@@ -536,7 +578,7 @@ function viewWhatIf() {
 const dateField = (k, label, v) =>
   `<div class="field"><label for="wi-${k}">${label}</label><input type="date" id="wi-${k}" data-wi="${k}" value="${esc(v || "")}"/></div>`;
 
-function updateWhatIf() {
+function updateWhatIf(pulse = false) {
   const w = state.wi;
   const prof = { ...baseProfile(), ...w };
   const next = deriveDeadlines(prof, TODAY);
@@ -563,14 +605,32 @@ function updateWhatIf() {
     ? `<div class="banner warn" style="margin:var(--s4) 0 0">${icon("alert", 18)}<div><strong>${hours} hours breaks the 20-hour limit.</strong> On-campus work may not exceed 20 hours a week while school is in session. Ask your supervisor to cap shifts today.</div></div>`
     : "";
 
+  const sum = $("#wi-sum");
+  if (sum) {
+    const n = rows.length;
+    const verb = rows.every((r) => r.kind === "moved") ? "moved" : "changed";
+    const parts = [
+      n ? `${n} deadline${n > 1 ? "s" : ""} ${verb}` : "Same as Mei's plan",
+      over ? `${hours} h is over the 20 h limit` : "",
+      isISO(w.programEnd) ? `OPT window ${shortDate(addDays(w.programEnd, -90))} – ${shortDate(addDays(w.programEnd, 60))}` : "No program end date",
+    ];
+    $("#wi-sum-t").textContent = parts.filter(Boolean).join(" · ");
+    sum.classList.toggle("warn", over);
+    if (pulse) {
+      sum.classList.remove("pulse");
+      void sum.offsetWidth;
+      sum.classList.add("pulse");
+    }
+  }
+
   $("#wi-diff").innerHTML = `
     <div class="card-head"><h2>What changed</h2><span class="hint tnum">${rows.length} vs. Mei's plan</span></div>
     ${
       rows.length
         ? `<ul class="diff">${rows
             .map(
-              (r) => `<li><div style="min-width:0"><span class="tag ${r.kind}">${r.kind === "new" ? "New" : r.kind === "gone" ? "Removed" : "Moved"}</span>${esc(r.it.title)}
-              ${r.kind === "moved" && r.from.title !== r.it.title ? `<div class="from">${esc(r.from.title)}</div>` : ""}</div>
+              (r) => `<li><div style="min-width:0"><span class="tag ${r.kind}">${r.kind === "new" ? "New" : r.kind === "gone" ? "Removed" : "Moved"}</span>${txt(r.it.title)}
+              ${r.kind === "moved" && r.from.title !== r.it.title ? `<div class="from">${txt(r.from.title)}</div>` : ""}</div>
               <div class="to">${r.kind === "moved" && r.from.date !== r.it.date ? `<div class="from">${shortDate(r.from.date)}</div>` : ""}<span ${r.kind === "gone" ? 'class="faint"' : ""}>${when(r.it.date)}</span></div></li>`,
             )
             .join("")}</ul>`
@@ -581,7 +641,7 @@ function updateWhatIf() {
       ${next
         .slice()
         .sort((a, b) => a.date.localeCompare(b.date))
-        .map((n) => `<div class="kv"><span>${esc(n.title)}</span><b>${shortDate(n.date)}</b></div>`)
+        .map((n) => `<div class="kv"><span>${txt(n.title)}</span><b>${shortDate(n.date)}</b></div>`)
         .join("")}
     </div>`;
 
@@ -611,7 +671,7 @@ function updateWhatIf() {
       <div><div class="faint" style="font-size:12px">Window opens</div><div class="tnum" style="font-weight:600">${when(open)}</div></div>
       <div><div class="faint" style="font-size:12px">Last day to file</div><div class="tnum" style="font-weight:600">${when(close)}</div></div>
       <div><div class="faint" style="font-size:12px">${toOpen > 0 ? "Days until you can file" : daysBetween(TODAY, close) >= 0 ? "Status" : "Status"}</div><div class="tnum" style="font-weight:600">${
-        toOpen > 0 ? `${toOpen} days` : daysBetween(TODAY, close) >= 0 ? `<span style="color:var(--accent-text)">Window is open</span>` : `<span style="color:#fb7185">Window closed</span>`
+        toOpen > 0 ? `${toOpen} days` : daysBetween(TODAY, close) >= 0 ? `<span style="color:var(--accent-text)">Window is open</span>` : `<span style="color:var(--red-text)">Window closed</span>`
       }</div></div>
     </div>`;
 }
@@ -657,10 +717,10 @@ function viewMoney() {
         ? `<div class="rows">${sch
             .map((s) => {
               const p = progressOf(s.status);
-              return `<div class="row"><div style="min-width:0"><div class="item-title">${esc(s.title)}</div>
-                <div class="item-meta"><span class="when">Due ${when(s.date)}</span>${riskPill(risk(s))}${s.status ? `<span class="pill plain cat">${esc(s.status)}</span>` : ""}</div>
-                <div class="progress"><span style="width:${p}%"></span></div></div>
-                <div style="text-align:right"><div class="amount" style="font-size:18px">${s.amount ? money(s.amount) : "—"}</div><div class="faint tnum" style="font-size:12px">${p}% done</div></div></div>`;
+              return `<div class="row"><div style="min-width:0"><div class="item-title">${txt(s.title)}</div>
+                <div class="item-meta"><span class="when">Due ${when(s.date)}</span>${riskPill(risk(s))}</div>
+                <div class="prog-line"><div class="progress" aria-hidden="true"><span style="width:${p}%"></span></div><span class="prog-txt tnum"><b>${p}%</b>${s.status ? ` · ${txt(s.status)}` : ""}</span></div></div>
+                <div style="text-align:right"><div class="amount" style="font-size:18px">${s.amount ? money(s.amount) : "—"}</div></div></div>`;
             })
             .join("")}</div>`
         : empty("money", "No scholarships yet", "Paste a scholarship page in the Agent Inbox to add one.")
@@ -672,9 +732,9 @@ function viewMoney() {
       ${
         loan
           ? `<div class="big">${money(loan.amount)}</div><div class="muted tnum" style="margin:4px 0 var(--s3)">Next payment ${when(loan.date)}</div>
-        <div class="kv"><span>Autopay</span><b style="color:#fbbf24">${esc(loan.status || "")}</b></div>
+        <div class="kv"><span>Autopay</span><b style="color:${/off/i.test(loan.status || "") ? "var(--amber-text)" : "inherit"}">${esc(loan.status || "")}</b></div>
         <div class="kv"><span>Cosigned</span><b>Yes</b></div>
-        <p class="item-why">${esc(loan.why)}</p>`
+        <p class="item-why">${txt(loan.why)}</p>`
           : empty("money", "No loan on file", "")
       }
     </div>
@@ -685,7 +745,7 @@ function viewMoney() {
           ? `<div class="big">${money(tuition.amount)}</div><div class="muted tnum" style="margin:4px 0 var(--s3)">Spring installment ${when(tuition.date)}</div>
         <div class="kv"><span>Status</span><b>${esc(tuition.status || "")}</b></div>
         <div class="kv"><span>Wire by</span><b>${shortDate(addDays(tuition.date, -7))}</b></div>
-        <p class="item-why">${esc(tuition.why)}</p>`
+        <p class="item-why">${txt(tuition.why)}</p>`
           : empty("money", "No tuition on file", "")
       }
     </div>
@@ -722,7 +782,7 @@ function viewWatch() {
         ? `<ol>${brief
             .map(
               (b) =>
-                `<li><div><div style="font-weight:600">${esc(b.steps?.[0] || b.title)}</div><div class="muted" style="font-size:13px">${esc(b.title)} · <span class="tnum">${when(b.date)}</span></div></div></li>`,
+                `<li><div><div style="font-weight:600">${txt(b.steps?.[0] || b.title)}</div><div class="muted" style="font-size:13px">${txt(b.title)} · <span class="tnum">${when(b.date)}</span></div></div></li>`,
             )
             .join("")}</ol>`
         : `<div class="muted">Nothing urgent this week. Enjoy it.</div>`
@@ -738,8 +798,8 @@ function viewWatch() {
         <div style="min-width:0">
           <div class="item-meta" style="margin:0 0 var(--s2)"><span class="pill plain cat">${icon("tag", 11)}${esc(w.tag || "Update")}</span><span class="when">${w.date ? when(w.date) : ""}</span></div>
           <h3>${esc(w.title)}</h3>
-          ${w.body ? `<p class="item-why">${esc(w.body)}</p>` : ""}
-          ${w.why ? `<div class="why-line">${icon("spark", 14)}<span><strong>Why this matters to you:</strong> ${esc(w.why)}</span></div>` : ""}
+          ${w.body ? `<p class="item-why">${txt(w.body)}</p>` : ""}
+          ${w.why ? `<div class="why-line">${icon("spark", 14)}<span><strong>Why this matters to you:</strong> ${txt(w.why)}</span></div>` : ""}
           <div class="item-foot">${w.url ? `<a class="src" href="${esc(w.url)}" target="_blank" rel="noopener">${icon("external", 12)}${esc(w.sourceLabel || "Source")}</a>` : ""}</div>
         </div>
         <div class="rel"><strong>${Math.round(w.relevance || 0)}</strong><span>Relevance</span>
@@ -804,7 +864,7 @@ function renderLog() {
       const files = Array.isArray(e.files) ? e.files.filter(Boolean) : [];
       return `<li>
         <div class="log-head"><h3>${esc(title)}</h3><div class="log-meta">${tool ? `<span class="tool-badge">${icon("cpu", 12)}${esc(tool)}</span>` : ""}${t ? `<span class="lt tnum">${esc(fmtTime(t))}</span>` : ""}</div></div>
-        ${out ? `<p class="item-why log-result">${esc(out)}</p>` : ""}
+        ${out ? `<p class="item-why log-result">${txt(out)}</p>` : ""}
         ${prompt ? `<details class="log-prompt"><summary>Prompt</summary><pre>${esc(prompt)}</pre></details>` : ""}
         ${files.length ? `<div class="log-files">${files.map((f) => `<span class="src" title="${esc(f)}">${icon("file", 12)}<span>${esc(f)}</span></span>`).join("")}</div>` : ""}
       </li>`;
@@ -842,7 +902,11 @@ function exportICS() {
   const escI = (s) => String(s || "").replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\n/g, "\\n");
   const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Anchor//Status Timeline//EN", "CALSCALE:GREGORIAN", "X-WR-CALNAME:Anchor deadlines"];
   for (const it of open) {
-    const desc = [it.why, ...(it.steps || []).map((s, i) => `${i + 1}. ${s}`), it.source?.url && it.source.url !== "#" ? `Source: ${it.source.url}` : ""]
+    const desc = [
+      humanDates(it.why),
+      ...(it.steps || []).map((s, i) => `${i + 1}. ${humanDates(s)}`),
+      it.source?.url && it.source.url !== "#" ? `Source: ${it.source.url}` : "",
+    ]
       .filter(Boolean)
       .join("\n");
     lines.push(
@@ -892,8 +956,17 @@ function addResult(idx, quiet = false) {
   state.fresh.add(id);
   state.resultAdded.add(idx);
   store.set("added", state.added);
-  if (!quiet) toast(`Added “${it.title}” to your timeline.`);
+  if (!quiet) toast(`Added “${humanDates(it.title)}” to your timeline.`, "ok", VIEW_FRESH);
   return true;
+}
+
+function revealResults() {
+  requestAnimationFrame(() => {
+    const head = $("#results-head");
+    if (!head) return;
+    head.scrollIntoView({ behavior: motion(), block: "start" });
+    if (!document.activeElement || document.activeElement === document.body) head.querySelector("h2")?.focus({ preventScroll: true });
+  });
 }
 
 function fitTrace() {
@@ -955,7 +1028,10 @@ async function runAgent() {
     state.running = false;
     clearInterval(state.runTimer);
     state.runStart = 0;
-    if (route() === "inbox") render();
+    if (route() === "inbox") {
+      render();
+      if (state.results.length) revealResults();
+    }
   }
 }
 
@@ -988,19 +1064,82 @@ async function scan() {
 
 /* ---------- render ---------- */
 const route = () => {
-  const r = (location.hash || "#today").slice(1);
+  const h = (location.hash || "#today").slice(1);
+  const r = ROUTE_ALIAS[h] || h;
   return ROUTES.some((x) => x.id === r) ? r : "today";
 };
 
+function navLink(x, r, urgent, narrow) {
+  const badge =
+    x.id === "today" && urgent
+      ? `<span class="count" aria-label="${urgent} urgent">${urgent}</span>`
+      : x.kbd && !narrow
+        ? `<kbd aria-hidden="true">${x.kbd}</kbd>`
+        : "";
+  return `<a href="#${x.id}"${x.id === r ? ' aria-current="page"' : ""}${x.kbd ? ` aria-keyshortcuts="${x.kbd}"` : ""}>${icon(x.icon, 18)}<span>${narrow ? x.short || x.label : x.label}</span>${badge}</a>`;
+}
+
 function renderNav() {
   const r = route();
+  const nav = $("#nav");
+  const narrow = isNarrow();
   const urgent = openItems().filter((i) => ["overdue", "critical"].includes(risk(i)) && daysBetween(TODAY, i.date) <= 14).length;
-  $("#nav").innerHTML = ROUTES.map(
-    (x) =>
-      `<a href="#${x.id}" ${x.id === r ? 'aria-current="page"' : ""}>${icon(x.icon, 18)}<span>${window.innerWidth <= 760 ? x.short || x.label : x.label}</span>${
-        x.id === "today" && urgent ? `<span class="count" aria-label="${urgent} urgent">${urgent}</span>` : x.kbd ? `<span class="kbd">${x.kbd}</span>` : ""
-      }</a>`,
-  ).join("");
+  const active = document.activeElement;
+  const focused = nav.contains(active) ? active.getAttribute("href") || "more" : null;
+
+  if (narrow) {
+    const rest = ROUTES.filter((x) => !x.primary);
+    nav.innerHTML =
+      ROUTES.filter((x) => x.primary)
+        .map((x) => navLink(x, r, urgent, true))
+        .join("") +
+      `<button class="nav-more${rest.some((x) => x.id === r) ? " active" : ""}" type="button" data-act="more" aria-haspopup="dialog" aria-expanded="${sheetOpen()}" aria-controls="moreSheet">${icon("more", 18)}<span>More</span></button>`;
+    if (!sheetOpen())
+      $("#moreSheet").innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="moreTitle">
+        <div class="sheet-head"><h2 id="moreTitle">More</h2><button class="icon-btn" type="button" data-act="more-close" aria-label="Close menu">${icon("x", 16)}</button></div>
+        <nav class="sheet-nav" aria-label="More pages">${rest
+          .map(
+            (x) =>
+              `<a href="#${x.id}"${x.id === r ? ' aria-current="page"' : ""}><span class="s-ic">${icon(x.icon, 18)}</span><span><strong>${esc(x.label)}</strong><small>${esc(x.desc || "")}</small></span>${icon("chevron", 16)}</a>`,
+          )
+          .join("")}</nav>
+      </div>`;
+  } else {
+    closeSheet(false);
+    const groups = [...new Set(ROUTES.map((x) => x.group))];
+    nav.innerHTML = groups
+      .map(
+        (g, gi) =>
+          `<div class="nav-group" role="group" aria-labelledby="navg-${gi}"><div class="nav-label" id="navg-${gi}">${esc(g)}</div>${ROUTES.filter((x) => x.group === g)
+            .map((x) => navLink(x, r, urgent, false))
+            .join("")}</div>`,
+      )
+      .join("");
+  }
+
+  if (focused) (focused === "more" ? $(".nav-more") : nav.querySelector(`a[href="${focused}"]`))?.focus({ preventScroll: true });
+}
+
+/* ---------- phone "More" sheet ---------- */
+const sheetOpen = () => !$("#moreSheet").hidden;
+function openSheet() {
+  const wrap = $("#moreSheet");
+  if (!wrap.hidden) return;
+  wrap.hidden = false;
+  document.documentElement.classList.add("sheet-open");
+  $(".app").inert = true;
+  $(".nav-more")?.setAttribute("aria-expanded", "true");
+  (wrap.querySelector('[aria-current="page"]') || wrap.querySelector("a"))?.focus();
+}
+function closeSheet(refocus = true) {
+  const wrap = $("#moreSheet");
+  if (wrap.hidden) return;
+  wrap.hidden = true;
+  document.documentElement.classList.remove("sheet-open");
+  $(".app").inert = false;
+  const more = $(".nav-more");
+  more?.setAttribute("aria-expanded", "false");
+  if (refocus) more?.focus({ preventScroll: true });
 }
 
 function renderTheme() {
@@ -1010,21 +1149,44 @@ function renderTheme() {
   document.querySelector('meta[name="theme-color"]').content = t === "dark" ? "#0b1020" : "#f5f7fb";
 }
 
+// A re-render replaces #main, so remember which control had focus and hand it back afterwards.
+function focusMemo(main) {
+  const el = document.activeElement;
+  if (!el || !main.contains(el)) return null;
+  let sel = el.id ? `#${CSS.escape(el.id)}` : null;
+  for (const k of ["filter", "sample", "done", "add", "act", "wi"])
+    if (!sel && el.dataset[k] !== undefined) sel = `[data-${k}="${CSS.escape(el.dataset[k])}"]`;
+  if (!sel) return null;
+  const text = el.matches("textarea, input[type='text'], input:not([type])");
+  return { sel, idx: $$(sel, main).indexOf(el), range: text ? [el.selectionStart, el.selectionEnd] : null };
+}
+function restoreFocus(main, memo) {
+  const el = memo && $$(memo.sel, main)[memo.idx];
+  if (!el || el.disabled) return;
+  el.focus({ preventScroll: true });
+  if (memo.range) el.setSelectionRange(...memo.range);
+}
+
+let lastHash = null;
 function render() {
   const r = route();
   const main = $("#main");
   const views = { today: viewToday, inbox: viewInbox, whatif: viewWhatIf, money: viewMoney, watch: viewWatch, about: viewAbout };
   for (const [id, f] of Object.entries(FEATURES)) views[id] = () => f.view(featureCtx());
   const changed = r !== lastRoute;
+  const hashChanged = location.hash !== lastHash;
+  lastHash = location.hash;
   const scrollY = window.scrollY;
   const draft = $("#agentInput")?.value;
   if (draft !== undefined) state.draft = draft;
-  const mobileTop = `<div class="mobile-top"><div class="brand"><span class="brand-mark" aria-hidden="true">${icon("today", 18).replace(P.today, '<circle cx="12" cy="5" r="2"/><path d="M12 7v14M8 11h8M5 15c0 3.3 3.1 6 7 6s7-2.7 7-6"/>')}</span><div class="brand-text"><strong>Anchor</strong><span>Demo data · fictional student</span></div></div><button class="icon-btn" type="button" data-act="theme" aria-label="Toggle light and dark theme"></button></div>`;
+  const memo = changed ? null : focusMemo(main);
+  const mobileTop = `<div class="mobile-top"><div class="brand"><span class="brand-mark" aria-hidden="true">${icon("today", 18).replace(P.today, '<circle cx="12" cy="5" r="2"/><path d="M12 7v14M8 11h8M5 15c0 3.3 3.1 6 7 6s7-2.7 7-6"/>')}</span><div class="brand-text"><strong>Anchor</strong><span>Demo data · ${LIVE_CLOCK ? "live clock" : "clock set to"} ${esc(utcDate(TODAY, { weekday: "short", month: "short", day: "numeric", year: "numeric" }))}</span></div></div><button class="icon-btn" type="button" data-act="theme" aria-label="Toggle light and dark theme"></button></div>`;
   main.innerHTML = `${mobileTop}<div class="${changed ? "view" : ""}">${views[r]()}</div>`;
   renderNav();
   renderTheme();
   if (r === "whatif") updateWhatIf();
   if (r === "inbox") fitTrace();
+  restoreFocus(main, memo);
   if (FEATURES[r]?.mount) {
     try {
       FEATURES[r].mount($("#main"), featureCtx());
@@ -1044,11 +1206,34 @@ function render() {
     window.scrollTo(0, 0);
     lastRoute = r;
   } else window.scrollTo(0, scrollY);
-  state.fresh.clear();
+  if (r === "today") {
+    const jump = state.jumpFresh;
+    const target = jump ? $(".item.fresh") : hashChanged && location.hash === "#timeline" ? $("#timeline-head") : null;
+    if (target) requestAnimationFrame(() => target.scrollIntoView({ behavior: motion(), block: jump ? "center" : "start" }));
+    // Fresh markers survive until Today has actually shown them.
+    state.fresh.clear();
+    state.jumpFresh = false;
+  }
 }
 
 /* ---------- events ---------- */
+function markSample(id) {
+  state.sample = id;
+  for (const b of $$("[data-sample]")) b.setAttribute("aria-pressed", String(b.dataset.sample === id));
+}
+
 document.addEventListener("click", (e) => {
+  if (e.target.closest("a.skip")) {
+    // The hash router would treat #main as an unknown route and jump to Today.
+    e.preventDefault();
+    $("#main").focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+    return;
+  }
+  if (sheetOpen() && (e.target.id === "moreSheet" || e.target.closest("#moreSheet a"))) {
+    closeSheet();
+    return;
+  }
   const t = e.target.closest("[data-act],[data-filter],[data-sample],[data-add]");
   if (!t) return;
   if (t.dataset.act === "trace-more") {
@@ -1058,6 +1243,7 @@ document.addEventListener("click", (e) => {
     else state.traceOpen.add(i);
     const li = $$("#trace li")[i];
     if (li) li.outerHTML = traceRow(state.trace[i], i);
+    $(`[data-act="trace-more"][data-idx="${i}"]`)?.focus();
     return;
   }
   if (t.dataset.filter) {
@@ -1067,21 +1253,20 @@ document.addEventListener("click", (e) => {
   }
   if (t.dataset.sample) {
     const s = SAMPLES.find((x) => x.id === t.dataset.sample);
-    if (s) {
-      state.draft = s.text;
-      const box = $("#agentInput");
-      if (box) {
-        box.value = s.text;
-        box.focus();
-        box.setSelectionRange(0, 0);
-        box.scrollTop = 0;
-      }
+    if (!s || state.running) return;
+    state.draft = s.text;
+    const box = $("#agentInput");
+    if (box) {
+      box.value = s.text;
+      box.scrollTop = 0;
     }
+    markSample(s.id);
+    runAgent();
     return;
   }
   if (t.dataset.add !== undefined) {
-    if (addResult(Number(t.dataset.add))) render();
-    else render();
+    addResult(Number(t.dataset.add));
+    render();
     return;
   }
   const act = t.dataset.act;
@@ -1089,6 +1274,7 @@ document.addEventListener("click", (e) => {
   else if (act === "run") runAgent();
   else if (act === "clear") {
     state.draft = "";
+    markSample(null);
     const box = $("#agentInput");
     if (box) {
       box.value = "";
@@ -1097,9 +1283,22 @@ document.addEventListener("click", (e) => {
   } else if (act === "addall") {
     let n = 0;
     state.results.forEach((_, i) => (n += addResult(i, true) ? 1 : 0));
-    toast(n ? `Added ${n} item${n > 1 ? "s" : ""} to your timeline.` : "Everything is already on your timeline.");
+    if (n) toast(`Added ${n} item${n > 1 ? "s" : ""} to your timeline.`, "ok", VIEW_FRESH);
+    else toast("Everything is already on your timeline.");
     render();
-  } else if (act === "scan") scan();
+    if (!document.activeElement || document.activeElement === document.body) $("#results-head h2")?.focus({ preventScroll: true });
+  } else if (act === "view-fresh") {
+    state.jumpFresh = true;
+    state.filter = "all";
+    t.closest(".toast")?.remove();
+    if (location.hash === "#today") {
+      e.preventDefault();
+      render();
+    }
+  } else if (act === "more") openSheet();
+  else if (act === "more-close") closeSheet();
+  else if (act === "wi-jump") $("#wi-diff")?.scrollIntoView({ behavior: motion(), block: "start" });
+  else if (act === "scan") scan();
   else if (act === "theme") toggleTheme();
   else if (act === "wireset") {
     state.wi = { programEnd: PERSONA.programEnd, moveDate: "2026-12-02", internshipStart: PERSONA.internshipStart, plannedTrip: PERSONA.plannedTrip, cptAuthorized: PERSONA.cptAuthorized, onCampusHours: PERSONA.onCampusHours };
@@ -1113,25 +1312,46 @@ document.addEventListener("change", (e) => {
   if (t.matches("[data-done]")) toggleDone(t.dataset.done, t.checked);
   else if (t.matches("[data-wi]")) {
     state.wi[t.dataset.wi] = t.value;
-    updateWhatIf();
+    updateWhatIf(true);
   } else if (t.id === "wi-cpt") {
     state.wi.cptAuthorized = t.checked;
     $("#wi-cpt-l").textContent = t.checked ? "Yes, in SEVIS" : "Not yet";
-    updateWhatIf();
+    updateWhatIf(true);
   }
 });
 document.addEventListener("input", (e) => {
   const t = e.target;
   if (t.id === "wi-hours") {
     state.wi.onCampusHours = Number(t.value);
-    updateWhatIf();
+    updateWhatIf(true);
   } else if (t.matches("[data-wi]") && isISO(t.value)) {
     state.wi[t.dataset.wi] = t.value;
-    updateWhatIf();
-  } else if (t.id === "agentInput") state.draft = t.value;
+    updateWhatIf(true);
+  } else if (t.id === "agentInput") {
+    state.draft = t.value;
+    if (state.sample && SAMPLES.find((x) => x.id === state.sample)?.text !== t.value) markSample(null);
+  }
 });
 
 document.addEventListener("keydown", (e) => {
+  if (sheetOpen()) {
+    if (e.key === "Escape") {
+      e.preventDefault();
+      closeSheet();
+    } else if (e.key === "Tab") {
+      const stops = $$("#moreSheet a, #moreSheet button");
+      const first = stops[0];
+      const last = stops[stops.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    }
+    return;
+  }
   const tag = (e.target.tagName || "").toLowerCase();
   const typing = tag === "input" || tag === "textarea" || tag === "select" || e.target.isContentEditable;
   if (e.key === "/" && !typing && !e.metaKey && !e.ctrlKey) {
@@ -1154,10 +1374,13 @@ function toggleTheme() {
   renderTheme();
 }
 $("#themeToggle").addEventListener("click", toggleTheme);
-window.addEventListener("hashchange", render);
-let lastNarrow = window.innerWidth <= 760;
+window.addEventListener("hashchange", () => {
+  closeSheet();
+  render();
+});
+let lastNarrow = isNarrow();
 window.addEventListener("resize", () => {
-  const n = window.innerWidth <= 760;
+  const n = isNarrow();
   if (n !== lastNarrow) {
     lastNarrow = n;
     renderNav();
@@ -1165,6 +1388,7 @@ window.addEventListener("resize", () => {
 });
 
 /* ---------- boot ---------- */
+for (const el of $$("[data-clock]")) el.textContent = clockLabel();
 render();
 
 (async () => {

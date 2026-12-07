@@ -1,4 +1,6 @@
 // Browser pipeline for Anchor: live Qoder agent when the local server answers, offline extractor otherwise.
+import { answerOffline, sanitizeAskResult } from "./ask-offline.js";
+
 const STEP_NAMES = ["Extract", "Classify", "Ground", "Reason", "Plan"];
 
 const OFFLINE_TRACE = [
@@ -199,5 +201,66 @@ export async function fetchWatch() {
     );
   } catch {
     return [];
+  }
+}
+
+const ASK_TIMEOUT_MS = 70_000;
+const ASK_MAX_ITEMS = 30;
+// Static hosting has no /api/ask; after the first miss, answer offline without touching the network again.
+let askEndpointMissing = false;
+
+/**
+ * Ask Anchor: live answer from the Qoder CLI via the local server, offline retrieval engine otherwise.
+ * context: { today, profile, items, documents, rules }. Resolves to
+ * { answer, citations, related, confidence, engine, ms?, reason? } and never rejects.
+ */
+export async function askAnchor(question, context = {}) {
+  const text = String(question || "").trim();
+  const today = context.today || todayLocal();
+  const items = (Array.isArray(context.items) ? context.items : []).slice(0, ASK_MAX_ITEMS);
+  const rules = context.rules || (await import("../data/rules.js")).RULE_BY_ID;
+  const rulesById = Array.isArray(rules) ? Object.fromEntries(rules.map((rule) => [rule.id, rule])) : rules;
+  const started = Date.now();
+
+  const offline = (reason) => {
+    const result = answerOffline(text, { rules, items, documents: context.documents, profile: context.profile, today });
+    return { ...result, ms: Date.now() - started, ...(reason ? { reason } : {}) };
+  };
+  if (!text || askEndpointMissing) return offline("");
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), ASK_TIMEOUT_MS);
+  try {
+    const response = await fetch("api/ask", {
+      method: "POST",
+      cache: "no-store",
+      headers: { accept: "application/json", "content-type": "application/json" },
+      body: JSON.stringify({
+        question: text.slice(0, 500),
+        today,
+        profile: context.profile || {},
+        items: items.map(({ id, title, date, ruleId }) => ({ id, title, date, ...(ruleId ? { ruleId } : {}) })),
+      }),
+      signal: controller.signal,
+    });
+    if (!response.ok) {
+      if ([404, 405, 501].includes(response.status)) {
+        askEndpointMissing = true;
+        return offline("");
+      }
+      return offline(`Live answer failed (HTTP ${response.status})`);
+    }
+    const data = await response.json();
+    const clean = sanitizeAskResult(data, rulesById, items.map((item) => item.id));
+    if (!clean.answer) return offline("Live answer was empty");
+    return {
+      ...clean,
+      ms: Number.isFinite(data.ms) ? data.ms : Date.now() - started,
+      ...(clean.engine === "offline" && typeof data.reason === "string" ? { reason: data.reason.slice(0, 160) } : {}),
+    };
+  } catch (err) {
+    return offline(err && err.name === "AbortError" ? "Live answer timed out" : "Live server unreachable");
+  } finally {
+    clearTimeout(timer);
   }
 }

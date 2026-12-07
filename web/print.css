@@ -85,8 +85,12 @@ body::after {
 .spinner,
 .engine,
 .progress,
+.run-progress,
+.sheet-wrap,
+.wi-sum,
 .t-more,
 .check,
+.check-hit,
 .done-toggle,
 details.steps,
 .item::before {

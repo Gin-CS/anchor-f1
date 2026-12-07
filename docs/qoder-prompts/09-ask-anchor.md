@@ -1,0 +1,30 @@
+Build "Ask Anchor" for Anchor (route #ask): a chat where an F-1 student asks questions in plain words and gets short answers grounded ONLY in Anchor's official rule library and their own deadlines, with a citation on every answer. Live answers come from the Qoder CLI through our Node server; the public static site (GitHub Pages, no server) and any failure use an offline retrieval engine with the same output shape. This is a hackathon finalist judged by Qoder's engineers: it must feel fast, honest and polished.
+
+FIRST: write your plan and acceptance criteria to .qoder/specs/ask-anchor.md, then implement it.
+
+Read first: web/features/index.js (module contract), featureCtx() in web/app.js (ctx: today, persona, documents, baseItems(), engine "qoder"|"offline", agent (the web/engine/agent.js module or null), rules (RULE_BY_ID), h.* helpers incl. sourceChip/esc/icon/shortDate/relDays, toast, go), web/data/rules.js (RULES with title/summary/quote/keywords/source), web/engine/agent.js (how runAgent calls /api/agent with timeouts and falls back), and in server/server.mjs: runCli, handleAgent, buildPrompt, extractCliText, parseModelJson, sendJson, MAX_BODY, the /api/agent route, and how the CLI is called with tools disabled.
+
+YOU OWN ONLY these files (do not edit any other file; other agents are editing app.js, styles.css, index.html and the docs/travel features in parallel):
+- web/features/ask.js (replace the placeholder; keep exports meta, view, mount, items)
+- web/features/ask.css
+- web/engine/ask-offline.js (new, pure, no DOM; also imported by the server)
+- web/engine/agent.js (ADD an exported askAnchor function only; do not change existing exports)
+- server/server.mjs (ADD the /api/ask route and its handler only; reuse existing helpers; do not change /api/agent behavior)
+- tests/ask.test.mjs (new)
+
+1. web/engine/ask-offline.js:
+   - answerOffline(question, { rules, items, documents, today }) -> { answer, citations: [ruleId], related: [itemId], confidence: "high"|"check-with-DSO", engine: "offline" }. Score rules by keyword/title/summary overlap with the question (normalize case, simple stemming of plurals, synonyms like "work"/"job"/"hours", "travel"/"trip"/"fly"/"home", "visa expired"); answer = 2-3 short sentences built from the top rule summaries plus any matching personal fact (e.g. her visa stamp expired, her I-20 signature date, her planned trip) and the next related deadline with its date. If nothing scores, say so honestly and suggest asking the DSO; never invent a rule.
+   - sanitizeAskResult(raw, rulesById, itemIds) -> same shape: trims answer to ~120 words, drops citations not in rulesById and related ids not in itemIds, confidence defaults to "check-with-DSO". Used by the server on model output.
+2. server/server.mjs: POST /api/ask with JSON { question (max 500 chars), today, profile, items (max 30 of {id,title,date,ruleId}) }; reject bad input with 400. Build a prompt that includes the rule library (id, title, summary, quote) and the student's facts, and instructs the model to answer ONLY from them, in <=120 words of plain English, returning strict JSON { answer, citations, related, confidence }. Call the Qoder CLI through runCli exactly like the agent route (tools disabled, no session persistence, a ~60s timeout, process-group kill already handled by runCli), parse with existing helpers, sanitize with sanitizeAskResult, add engine: "qoder" and ms. On any failure return the offline answer with engine "offline" and a short reason (HTTP 200).
+3. web/engine/agent.js: export async function askAnchor(question, context) that POSTs /api/ask with an AbortController timeout (~70s) and falls back to answerOffline on network error/non-200/no server (static site).
+4. UI (web/features/ask.js + ask.css):
+   - Empty state: a friendly intro and 5 suggested question chips: "Can I fly home to Taiwan for winter break?", "How many hours can I work on campus?", "When can I apply for OPT?", "My visa stamp expired. Am I out of status?", "Do I have to file taxes with no income?". Clicking a chip asks it.
+   - Conversation: user bubbles and Anchor answers. Each answer shows the text, citation chips (rule title + ctx.h.sourceChip(rule.source)), related deadlines as small rows with date and a link to #today, a confidence tag ("Grounded in 2 official rules" / "Check with your DSO"), and an engine badge ("Qoder · live · 18s" or "Offline engine").
+   - While waiting: a typing indicator with elapsed seconds and "Thinking with Qoder…" (or instant when offline). Disable the input while a question runs; Enter sends, Shift+Enter newline.
+   - Keep the conversation in a module-level array so it survives re-renders and route changes during the session (no localStorage needed). A "Clear" button.
+   - Footer line: "Answers come only from the cited official rules. Not legal advice."
+   - Use ctx.agent?.askAnchor when available, else import answerOffline directly. Pass ctx.baseItems() (open ones, max 30) and a small profile from ctx.persona/ctx.documents.
+   - mount(root, ctx) binds events inside root with delegation; after an answer arrives, update only the conversation area if possible and scroll it into view. Light/dark theme, 390px phone width, accessible labels and aria-live for new answers.
+5. Tests (tests/ask.test.mjs, node:test): offline top citation for at least 6 questions (work hours -> on-campus-20, travel home with expired visa -> visa-stamp, OPT -> opt-window, address -> sevis-address, taxes no income -> form-8843, passport -> passport-validity); sanitizeAskResult drops unknown ids and trims long answers; an unknown question returns an honest no-match answer with no citations.
+
+Done when: `npm test` passes (run it), `curl -s -X POST localhost:5173/api/ask -H 'content-type: application/json' -d '{"question":"Can I work 25 hours on campus?","today":"2026-12-08","items":[]}'` returns a valid answer after you restart the server (stop the process on port 5173 and start it again with `npm start` in the background; leave it running), the #ask page works with no console errors, and you reply with the files you changed, the test output and one sample live answer.

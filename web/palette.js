@@ -1,24 +1,24 @@
-// Anchor command palette — Cmd/Ctrl+K. Self-contained: styles are injected.
+// Anchor command palette — Cmd/Ctrl+K. Styles are injected; the opener button mounts into [data-palette-slot].
 import { SAMPLES } from "./data/persona.js";
 
 const STYLE = `
 .ak-hint {
-  position: fixed; right: 16px; bottom: 16px; z-index: 900;
-  display: inline-flex; align-items: center; gap: 6px;
-  padding: 7px 10px; border-radius: 10px;
-  border: 1px solid var(--border); background: color-mix(in srgb, var(--panel-solid) 78%, transparent);
-  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
-  color: var(--muted); font: 500 12px/1 var(--font);
-  cursor: pointer; box-shadow: var(--shadow);
+  display: flex; align-items: center; gap: 8px; width: 100%; height: 34px;
+  padding: 0 7px 0 10px; border-radius: var(--r-sm);
+  border: 1px solid var(--border); background: var(--panel);
+  color: var(--muted); font: 500 13px/1 var(--font);
+  cursor: pointer;
   transition: border-color var(--t), color var(--t), transform var(--t);
 }
 .ak-hint:hover { color: var(--text); border-color: var(--border-2); }
 .ak-hint:active { transform: translateY(1px); }
+.ak-hint svg { flex: none; color: var(--faint); }
+.ak-hint span { flex: 1; min-width: 0; text-align: left; }
 .ak-hint kbd {
   font: 600 11px/1 var(--font); padding: 3px 5px; border-radius: 5px;
   background: var(--panel-2); border: 1px solid var(--border); color: var(--accent-text);
 }
-@media (max-width: 760px) { .ak-hint { display: none; } }
+@media (hover: none), (max-width: 760px) { .ak-hint { display: none; } }
 
 .ak-overlay {
   position: fixed; inset: 0; z-index: 1000;
@@ -138,12 +138,19 @@ function goTo(hash) {
   location.hash = hash;
 }
 
+// Clicking a sample chip fills the textarea and starts the run.
 function runSample(id) {
   location.hash = "#inbox";
-  waitFor(`[data-sample="${CSS.escape(id)}"]`, (sampleBtn) => {
-    sampleBtn.click();
-    waitFor('[data-act="run"]', (runBtn) => runBtn.click(), 800);
-  });
+  waitFor(`[data-sample="${CSS.escape(id)}"]`, (sampleBtn) => sampleBtn.click());
+}
+
+function askAnchor() {
+  const focusField = () =>
+    waitFor('#main :is(textarea, input[type="text"], input[type="search"], input:not([type]))', (el) => el.focus(), 1200);
+  if (location.hash === "#ask") return focusField();
+  // Registered after the app's own hashchange listener, so the Ask view is rendered before we look for its field.
+  window.addEventListener("hashchange", focusField, { once: true });
+  location.hash = "#ask";
 }
 
 function exportICS() {
@@ -159,11 +166,15 @@ function toggleTheme() {
 
 const COMMANDS = [
   { label: "Go to Today", hint: "↵", group: "Navigate", run: () => goTo("#today") },
+  { label: "Go to My Documents", hint: "↵", group: "Navigate", run: () => goTo("#docs") },
+  { label: "Go to Travel check", hint: "↵", group: "Navigate", run: () => goTo("#travel") },
   { label: "Go to Agent Inbox", hint: "↵", group: "Navigate", run: () => goTo("#inbox") },
+  { label: "Go to Ask Anchor", hint: "↵", group: "Navigate", run: () => goTo("#ask") },
+  { label: "Go to Watcher", hint: "↵", group: "Navigate", run: () => goTo("#watch") },
   { label: "Go to What-if", hint: "↵", group: "Navigate", run: () => goTo("#whatif") },
   { label: "Go to Money", hint: "↵", group: "Navigate", run: () => goTo("#money") },
-  { label: "Go to Watcher", hint: "↵", group: "Navigate", run: () => goTo("#watch") },
   { label: "Go to How it's built", hint: "↵", group: "Navigate", run: () => goTo("#about") },
+  { label: "Ask Anchor a question", hint: "↵", group: "Agent", run: askAnchor },
   ...SAMPLES.map((s) => ({
     label: `Run agent on: ${s.label}`,
     hint: "↵",
@@ -242,13 +253,15 @@ function build() {
 
   document.body.appendChild(overlay);
 
+  const mac = /Mac|iPhone|iPad/.test(navigator.platform);
   const hint = document.createElement("button");
   hint.type = "button";
   hint.className = "ak-hint";
-  hint.setAttribute("aria-label", "Open command palette (Command K)");
-  hint.innerHTML = `<kbd>⌘K</kbd><span>Commands</span>`;
+  hint.setAttribute("aria-label", `Search commands (${mac ? "Command" : "Control"} K)`);
+  hint.setAttribute("aria-keyshortcuts", mac ? "Meta+K" : "Control+K");
+  hint.innerHTML = `${SEARCH_ICON.replace(/"17"/g, '"15"')}<span>Search commands</span><kbd>${mac ? "⌘K" : "Ctrl K"}</kbd>`;
   hint.addEventListener("click", open);
-  document.body.appendChild(hint);
+  document.querySelector("[data-palette-slot]")?.appendChild(hint);
 }
 
 function renderList(query) {
