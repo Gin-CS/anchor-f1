@@ -10,7 +10,7 @@ trap 'devtools stop >/dev/null 2>&1' EXIT
 
 ev() { devtools evaluate_script "$1" --pageId 2 2>&1 | grep -v '^```' | grep -v '^#' | grep -v '^$' | head -3; }
 cover='() => { const d = document.createElement("div"); d.id = "blk"; d.style.cssText = "position:fixed;inset:0;background:#000;z-index:2147483647"; document.body.appendChild(d); return 1 }'
-reset() { ev "() => { localStorage.clear(); localStorage.setItem('anchor.theme','dark'); localStorage.setItem('anchor.lang','en'); location.hash='$1'; location.reload(); return 1 }" >/dev/null; sleep 3.5; }
+reset() { ev "() => { localStorage.clear(); localStorage.setItem('anchor.theme','light'); localStorage.setItem('anchor.lang','en'); location.hash='$1'; location.reload(); return 1 }" >/dev/null; sleep 3.5; }
 uncover() { sed 's/t0 = performance.now();/t0 = performance.now(); document.getElementById("blk")?.remove();/' "$1"; }
 
 devtools start >/dev/null 2>&1
@@ -29,6 +29,8 @@ rec() { # name, script-text
 
 reset "#today"
 rec part-a "$(uncover build/v3/drive-a.built.js)"
+reset "#calendar"
+rec part-c "$(uncover build/v3/drive-c.built.js)"
 reset "#ask"
 rec part-b "$(uncover build/v3/drive-b.built.js)"
 

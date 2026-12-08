@@ -15,7 +15,7 @@ const center = (el) => el && el.scrollIntoView({ behavior: "smooth", block: "cen
 const pulse = (el, ms = 2600) => {
   if (!el) return;
   el.style.transition = "box-shadow .3s";
-  el.style.boxShadow = "0 0 0 3px #2dd4bf, 0 0 28px rgba(45,212,191,.75)";
+  el.style.boxShadow = "0 0 0 3px #1f4ba5, 0 0 0 8px rgba(31,75,165,.16)";
   setTimeout(() => (el.style.boxShadow = ""), ms);
 };
 const byText = (sel, re) => $$(sel).find((e) => re.test(e.textContent));

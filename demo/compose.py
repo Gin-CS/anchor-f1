@@ -48,7 +48,7 @@ def text_png(text, kind):
     w, h = r - l + 2 * pad_x, b - t_ + 2 * pad_y
     img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    fill = (15, 118, 110, 235) if kind == "chip" else (0, 0, 0, 165)
+    fill = (31, 75, 165, 235) if kind == "chip" else (0, 0, 0, 165)
     d.rounded_rectangle([0, 0, w - 1, h - 1], radius=12, fill=fill)
     d.text((pad_x - l, pad_y - t_), text, font=font, fill=(255, 255, 255, 255))
     _n[0] += 1
@@ -97,15 +97,17 @@ def add(paths, length, lines):
     t += length
 
 # 1. Story (black cover ends at 1.19 s in the recording)
-add(clip("01-story", B / "story.mp4", 1.19, 30.6), 30.6, [("n01", 0.6), ("n02", 6.8), ("n03", 14.2), ("n04", 25.0)])
-# 2. Part A: Today, My Documents, Travel check, DSO email, Vietnam flip
-add(clip("02-part-a", B / "part-a.mp4", 1.185, 56.5), 56.5, [("n05", 0.6), ("n06", 11.3), ("n07", 25.7), ("n08", 40.2), ("n09", 46.3)])
+add(clip("01-story", B / "story.mp4", 1.183, 30.6), 30.6, [("n01", 0.6), ("n02", 6.8), ("n03", 14.2), ("n04", 25.0)])
+# 2. Part A, split after Today so the Calendar scene sits between Today and My Documents
+add(clip("02-part-a1", B / "part-a.mp4", 1.173, 11.0), 11.0, [("n05", 0.6)])
+add(clip("02-part-c", B / "part-c.mp4", 1.189, 12.0), 12.0, [("n05b", 0.5)])
+add(clip("02-part-a2", B / "part-a.mp4", 1.173 + 11.0, 45.5), 45.5, [("n06", 0.3), ("n07", 14.7), ("n08", 29.2), ("n09", 35.3)])
 # 3. Hackathon live run (old video 38-70 s), sped up 1.63x, old captions covered
 live_chip = text_png("● Recorded live at the hackathon · Dec 4 · Qoder agent: live · sped up 1.6×", "chip")
 add(clip("03-live", DEMO / "anchor-demo-2min.mp4", 38.0, 19.6, "drawbox=x=300:y=770:w=840:h=118:color=0x0b1020@1:t=fill",
          [(live_chip, 56)], speed=32.0 / 19.6), 19.6, [("n10", 0.6)])
 # 4. Part B: Ask Anchor, 中文, What-if, Watcher, How it's built
-add(clip("04-part-b", B / "part-b.mp4", 1.20, 35.5), 35.5, [("n11", 0.6), ("n12", 11.8), ("n13", 21.5), ("n14", 31.0)])
+add(clip("04-part-b", B / "part-b.mp4", 1.196, 35.5), 35.5, [("n11", 0.6), ("n12", 11.8), ("n13", 21.5), ("n14", 31.0)])
 # 5. Qoder desktop screenshots
 Q = B / "qoder"
 # Tight crops (retina pixels) so the text stays readable; the right panel is left out.
@@ -119,7 +121,7 @@ qp = still("05-qoder", [
 ])
 add(qp, 21.5, [("n15", 0.6)])
 # 6. Closing card
-add(clip("06-close", B / "close.mp4", 1.18, 7.4), 7.4, [("n16", 0.5)])
+add(clip("06-close", B / "close.mp4", 1.175, 7.4), 7.4, [("n16", 0.5)])
 total = t
 
 # Video: concatenate the pieces
