@@ -1,4 +1,5 @@
-// Part D1 (live): Agent Inbox on the internship offer. Returns when the click happened and when results landed.
+// Part D1 (live): Agent Inbox on the internship offer. Step 1 of 3: paste and click Run; helpers stay on window for
+// the later steps, because one live run can outlast a single browser evaluation.
 async () => {
   /*COMMON*/
   t0 = performance.now();
@@ -9,14 +10,6 @@ async () => {
   pulse($("textarea"), 1800);
   await at(3.6);
   $('[data-act="run"]')?.click();
-  const c = now();
-  for (let i = 0; i < 200 && !(document.querySelectorAll("article.item").length && !$(".skel-wrap")); i++) await sleep(500);
-  const d = now();
-  await sleep(300);
-  const opt = $$("article.item").find((a) => /OPT, not CPT/.test(a.innerText));
-  center(opt);
-  await sleep(700);
-  pulse(opt, 6000);
-  await sleep(11000);
-  return JSON.stringify({ c, d, opt: !!opt });
+  window.__d1 = { t0, c: now(), center, pulse, $$, sleep };
+  return JSON.stringify({ c: window.__d1.c });
 };

@@ -72,7 +72,7 @@ also the runtime brain." → close line.
 
 ## Finalist round: video and live path
 
-The video `web/anchor-demo.mp4` (3:34, also at https://gin-cs.github.io/anchor-f1/anchor-demo.mp4) tells the whole
+The video `web/anchor-demo.mp4` (3:35, also at https://gin-cs.github.io/anchor-f1/anchor-demo.mp4) tells the whole
 story on its own, in this order:
 
 1. **Mei's story** (0:01, after a short Anchor title card): six thousand miles from home, a 10-day address rule nobody told her about, a flight home
@@ -82,13 +82,13 @@ story on its own, in this order:
    date can cost her status, her place at school and her plans to work here.
 3. **The app** (0:48): Today and the Status Shield, Calendar, My Documents, Travel check with the DSO email and the
    Vietnam flip.
-4. **Three live Qoder runs on MiniMax-M4** (1:51), recorded Dec 7, with the wait sped up and labeled:
+4. **Three live Qoder runs on MiniMax-M4** (1:52), recorded Dec 7, with the wait sped up and labeled:
    - Agent Inbox reads the internship offer and says "file for OPT, not CPT".
    - The Money plan catches "Autopay off".
    - The Watcher explains the proposed $70,000 OPT fee as a proposal, with her real filing date (Feb 13, 2027).
-5. **Ask Anchor, 中文, What-if, How it's built** (2:32).
-6. **How Qoder built it** (3:05): the task list, plan-first specs, the Morning Watch automation.
-7. **Close** (3:27).
+5. **Ask Anchor, 中文, What-if, How it's built** (2:33).
+6. **How Qoder built it** (3:06): the task list, plan-first specs, the Morning Watch automation.
+7. **Close** (3:28).
 
 ### The story in your own words (30 seconds, if you tell it live)
 

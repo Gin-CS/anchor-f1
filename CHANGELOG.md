@@ -105,7 +105,7 @@ Three rounds of independent review (a harsh "Qoder CTO" grading plus code review
   (Feb 13 to Jul 13, 2027) was rejected because the window dates were not on the allowed list. The window's two
   dates are now allowed, the prompt gives the model her actual window, and it is told never to suggest filing
   after graduation. New regression test from the real rejected reply.
-- **New demo video (3:34):** a short problem scene (five systems, why it matters) and three live MiniMax-M4 runs
+- **New demo video (3:35):** a short problem scene (five systems, why it matters) and three live MiniMax-M4 runs
   recorded Dec 7, with the wait sped up and labeled.
 - **Final review fixes (independent code and UI reviews, Dec 7 night):**
   - Ask Anchor (offline) answered "How many hours can I work during winter break?" with the travel verdict. Work questions now get the work-hours rule.
@@ -117,3 +117,4 @@ Three rounds of independent review (a harsh "Qoder CTO" grading plus code review
   - "I-20" is no longer read as the 20th.
   - "Do nothing about the $412" on an autopay-off loan is caught.
 - **Smoother demo video:** recorded at about 29 frames per second (was about 5), with an on-screen cursor, a slightly faster voice, and a title card instead of a black first frame.
+- **Demo video, final cut:** recorded at 1920x1200 (the page drawn at full resolution, not upscaled), smooth camera push-ins drawn by the browser instead of a pixel-stepping zoom filter, a problem card that builds as the narration names each system, Siri narration, and fresh live Qoder runs for Agent Inbox, Money and Watcher.
