@@ -79,8 +79,8 @@ const countryHint = (c) =>
   !c
     ? ""
     : isSixMonthExempt(c)
-      ? `${c} is on ICE's six-month exemption list: the passport only has to be valid on the day you re-enter.`
-      : `${c} is not on ICE's exemption list: the passport must be valid six months past re-entry.`;
+      ? `${c} is on the U.S. six-month exemption list: the passport only has to be valid on the day you re-enter.`
+      : `${c} is not on the U.S. exemption list: the passport must be valid six months past re-entry.`;
 
 /* ---------- summary strip ---------- */
 function summary(statuses, docs, ctx) {

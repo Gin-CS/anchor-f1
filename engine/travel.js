@@ -135,7 +135,7 @@ export function travelCheck({ documents, trip, today, programEnd } = {}) {
     const ok = passport.expires >= needed;
     const exp = medDate(passport.expires);
     let detail;
-    if (exempt && ok) detail = `${country} is on ICE's six-month exemption list, so your passport only has to be valid through your return on ${medDate(ret)}. It expires ${exp}.`;
+    if (exempt && ok) detail = `${country} is on the U.S. six-month exemption list, so your passport only has to be valid through your return on ${medDate(ret)}. It expires ${exp}.`;
     else if (exempt) detail = `${country} is exempt from the six-month rule, but your passport expires ${exp}, before your return on ${medDate(ret)}.`;
     else if (ok) detail = `Six-month rule: it must be valid through ${medDate(needed)}, six months after your return. It expires ${exp}.`;
     else
