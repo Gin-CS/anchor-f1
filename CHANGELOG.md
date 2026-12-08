@@ -228,6 +228,7 @@ section is drawn from the real Qoder sidebar, a real spec file and the real test
 - **Intro on Today** for a first-time visitor: one sentence on what Anchor is, a button that runs the agent on the job-offer email, and a link to How it's built. It can be closed.
 - **Offline extractor:** reads relative deadlines ("two weeks before you leave", "within 60 days of your program end") and gives specific titles for CPT, OPT/Form I-765 and tuition emails.
 - **Ask Anchor:** its five sample answers were recorded again live on MiniMax-M4 against the new profile.
+- **Demo video re-recorded (1:39):** the live Qoder run now shows the OPT card as a new catch with its "Checked by code" line; the live clip's window shows the local server's address (localhost:5173), since that run used the local Qoder server; the narration no longer gives a deadline count and the test card shows 235.
 - **Docs:** test counts, the effort table, the architecture risks list and a scope comparison with the hackathon build (above) brought up to date.
 
 Tests: 235, all passing (`npm test`).
