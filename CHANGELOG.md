@@ -107,6 +107,11 @@ Three rounds of independent review (a harsh "Qoder CTO" grading plus code review
   after graduation. New regression test from the real rejected reply.
 - **New demo video (3:35):** a short problem scene (five systems, why it matters) and three live MiniMax-M4 runs
   recorded Dec 7, with the wait sped up and labeled.
+- **Two-minute final cut (Dec 8):** the demo video is now 1:50. It opens with an animated cold open (15 deadlines, 5
+  systems, 1 red immigration card), says what Anchor is over real app footage by 0:10, then tells Mei's story and
+  walks through the app, the live Qoder runs and how Qoder built it. Sections cross-fade, the "Live on Qoder" labels
+  fade in, and captions now actually appear: the earlier cuts built them but never showed them, because a
+  single-frame caption image dropped out after its first frame.
 - **Final review fixes (independent code and UI reviews, Dec 7 night):**
   - Ask Anchor (offline) answered "How many hours can I work during winter break?" with the travel verdict. Work questions now get the work-hours rule.
   - Agent Inbox's step and item counts now come from the same list the result cards show.

@@ -3,7 +3,7 @@
 **A personal AI agent that keeps international students in status.**
 Built at the Berkeley AI Builders Hackathon (Qoder x BCSSA), December 4, 2026. Top-10 finalist.
 
-**Live demo:** https://gin-cs.github.io/anchor-f1/ · **Video (3:35):** https://gin-cs.github.io/anchor-f1/anchor-demo.mp4 · **What changed since the hackathon:** [CHANGELOG.md](CHANGELOG.md)
+**Live demo:** https://gin-cs.github.io/anchor-f1/ · **Video (1:50):** https://gin-cs.github.io/anchor-f1/anchor-demo.mp4 · **What changed since the hackathon:** [CHANGELOG.md](CHANGELOG.md)
 
 F-1 students juggle deadlines from five systems that never talk to each other: immigration (OPT window, the 10-day
 SEVIS address rule, I-20 travel signatures, the 90-day unemployment clock), taxes (Form 8843, 1040-NR), money
@@ -20,9 +20,9 @@ Anchor reads those paragraphs and turns them into a plan with a source for every
 | --- | --- |
 | **Functionality & Completion** | All 10 pages work on the [live site](https://gin-cs.github.io/anchor-f1/) with no sign-in (the AI runs offline in your browser there). 151 automated tests (`npm test`) cover the rule engine, every AI answer check and the server gateway. |
 | **Practical Value** | The problem in under a minute: [video 0:00](https://gin-cs.github.io/anchor-f1/anchor-demo.mp4#t=0). Twenty real rules, each linked to DHS, ICE, eCFR, IRS or USCIS. On the site, open **Travel check**: Mei's trip home fails two re-entry checks, with a dated fix plan and a drafted email to her advisor. |
-| **AI / Qoder Integration** | *Built in Qoder:* 10 agent tasks in the Qoder desktop ([screenshot](#how-qoder-built-it)), each finalist feature planned first in `.qoder/specs/`, prompts in `docs/qoder-prompts/`, and a daily Qoder Automation. *Runs on Qoder:* seven features call MiniMax-M4 through the Qoder CLI; three live runs at [video 1:52](https://gin-cs.github.io/anchor-f1/anchor-demo.mp4#t=112). |
+| **AI / Qoder Integration** | *Built in Qoder:* 10 agent tasks in the Qoder desktop ([screenshot](#how-qoder-built-it)), each finalist feature planned first in `.qoder/specs/`, prompts in `docs/qoder-prompts/`, and a daily Qoder Automation. *Runs on Qoder:* seven features call MiniMax-M4 through the Qoder CLI; three live runs at [video 1:01](https://gin-cs.github.io/anchor-f1/anchor-demo.mp4#t=61). |
 | **Creativity & Innovation** | AI reads, code checks: the rule engine re-dates every deadline the model returns and blocks unsafe advice (CPT for a job that starts after graduation becomes OPT). Plus the Status Shield score, a go / no-go Travel check, a What-if simulator and a Chinese interface that keeps official terms in English. |
-| **Presentation & Demo** | The [3:35 video](https://gin-cs.github.io/anchor-f1/anchor-demo.mp4) (story 0:00, the app 0:48, live Qoder 1:52, how Qoder built it 3:06) and the app's **How it's built** page with the full build log. |
+| **Presentation & Demo** | The [1:50 video](https://gin-cs.github.io/anchor-f1/anchor-demo.mp4) (the hook 0:00, what Anchor is 0:08, Mei's story 0:15, the app 0:37, live Qoder 1:01, how Qoder built it 1:30) and the app's **How it's built** page with the full build log. |
 
 ## The AI workflow: input → AI process → output
 

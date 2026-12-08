@@ -72,23 +72,21 @@ also the runtime brain." → close line.
 
 ## Finalist round: video and live path
 
-The video `web/anchor-demo.mp4` (3:35, also at https://gin-cs.github.io/anchor-f1/anchor-demo.mp4) tells the whole
-story on its own, in this order:
+The video `web/anchor-demo.mp4` (1:50, also at https://gin-cs.github.io/anchor-f1/anchor-demo.mp4) tells the whole story on its own, in this order:
 
-1. **Mei's story** (0:01, after a short Anchor title card): six thousand miles from home, a 10-day address rule nobody told her about, a flight home
+1. **The hook** (0:00): an animated cold open. Fifteen of Mei's real deadlines burst onto the screen, sort into the
+   five systems that never talk to each other (immigration, taxes, scholarships, loans, jobs), and one immigration
+   card turns red: one missed date can cost her F-1 status.
+2. **What Anchor is** (0:08): one sentence over three real moments from the app (Today, the Travel check verdict and
+   the live "file for OPT, not CPT" result), so judges see the product before 0:10.
+3. **Mei's story** (0:15): six thousand miles from home, a 10-day address rule nobody told her about, a flight home
    with an expired visa stamp.
-2. **The problem and why it matters** (0:30): one student, five systems that never talk to each other (immigration,
-   taxes, scholarships, loans, jobs). A to-do app doesn't know the rules behind them, and one missed immigration
-   date can cost her status, her place at school and her plans to work here.
-3. **The app** (0:48): Today and the Status Shield, Calendar, My Documents, Travel check with the DSO email and the
-   Vietnam flip.
-4. **Three live Qoder runs on MiniMax-M4** (1:52), recorded Dec 7, with the wait sped up and labeled:
-   - Agent Inbox reads the internship offer and says "file for OPT, not CPT".
-   - The Money plan catches "Autopay off".
-   - The Watcher explains the proposed $70,000 OPT fee as a proposal, with her real filing date (Feb 13, 2027).
-5. **Ask Anchor, 中文, What-if, How it's built** (2:33).
-6. **How Qoder built it** (3:06): the task list, plan-first specs, the Morning Watch automation.
-7. **Close** (3:28).
+4. **The app** (0:37): Today and the Status Shield, Travel check with its ICE sources and fix plan, the DSO email.
+5. **Live on Qoder's MiniMax-M4** (1:01), recorded Dec 7, with the wait sped up and labeled: Agent Inbox reads the
+   internship offer and says "file for OPT, not CPT".
+6. **More of what runs on Qoder** (1:15): the Money plan, the Watcher, Ask Anchor, then the Calendar, What-if and 中文.
+7. **How Qoder built it** (1:30): the task list, plan-first specs, the Morning Watch automation, 151 tests.
+8. **Close** (1:42).
 
 ### The story in your own words (30 seconds, if you tell it live)
 

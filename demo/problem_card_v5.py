@@ -29,7 +29,8 @@ def _centered(d, w, y, s, font, fill):
     d.text(((w - (r - l)) / 2 - l, y), s, font=font, fill=fill)
 
 
-def render(out, length, start, voice_len, text, W=1920, H=1200, FPS=30, push=0.035):
+def render(out, length, start, voice_len, text, W=1920, H=1200, FPS=30, push=0.035, dy=0):
+    """dy moves the whole card up (negative) to leave room for captions."""
     OW, OH = W, H
     W, H = round(W * 1.1), round(H * 1.1)
     k = W / 1440
@@ -40,10 +41,10 @@ def render(out, length, start, voice_len, text, W=1920, H=1200, FPS=30, push=0.0
         return start + voice_len * (i / len(low)) if i >= 0 else start
 
     title, d = _layer(W, H)
-    _centered(d, W, 150 * k, "One student. Five systems that never talk to each other.", ImageFont.truetype(BOLD, round(44 * k)), TXT)
+    _centered(d, W, (150 + dy) * k, "One student. Five systems that never talk to each other.", ImageFont.truetype(BOLD, round(44 * k)), TXT)
     layers = [(title, 0.15)]
 
-    cw, gap, top, ch = 262 * k, 14 * k, 290 * k, 268 * k
+    cw, gap, top, ch = 262 * k, 14 * k, (290 + dy) * k, 268 * k
     x0 = (W - (5 * cw + 4 * gap)) / 2
     hf, bf = ImageFont.truetype(BOLD, round(28 * k)), ImageFont.truetype(REG, round(20 * k))
     first = low.find("immigration")
@@ -60,10 +61,10 @@ def render(out, length, start, voice_len, text, W=1920, H=1200, FPS=30, push=0.0
         layers.append((col, when(word, max(first, 0))))
 
     todo, d = _layer(W, H)
-    _centered(d, W, 742 * k, "A to-do app doesn't know these rules. Anchor does.", ImageFont.truetype(REG, round(30 * k)), TXT)
+    _centered(d, W, (742 + dy) * k, "A to-do app doesn't know these rules. Anchor does.", ImageFont.truetype(REG, round(30 * k)), TXT)
     layers.append((todo, when("a to-do app")))
     warn, d = _layer(W, H)
-    _centered(d, W, 680 * k, "Miss one immigration date, and she can lose her status.", ImageFont.truetype(BOLD, round(36 * k)), RED)
+    _centered(d, W, (680 + dy) * k, "Miss one immigration date, and she can lose her status.", ImageFont.truetype(BOLD, round(36 * k)), RED)
     layers.append((warn, when("one missed")))
 
     proc = subprocess.Popen(
