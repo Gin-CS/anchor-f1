@@ -409,7 +409,7 @@ caps[-1][1] += 0.5
 ins, g = ["-i", str(B / "video.mp4"), "-i", str(B / "audio.wav")], "[0:v]null[c0]"
 for i, (a, b, c) in enumerate(caps):
     ins += ["-loop", "1", "-i", str(text_png(c, "cap"))]  # looped: a single-frame image input drops out after frame one
-    g += f";[c{i}][{i + 2}:v]overlay=x=(W-w)/2:y=H-h-8:shortest=1:enable='between(t,{a:.2f},{b:.2f})'[c{i + 1}]"
+    g += f";[c{i}][{i + 2}:v]overlay=x=(W-w)/2:y=H-h-8:shortest=1:enable='gte(t,{a:.3f})*lt(t,{b:.3f})'[c{i + 1}]"
 g += f";[c{len(caps)}]fade=t=out:st={total - 1.2:.2f}:d=1.2[vout]"
 (SEG / "vf.txt").write_text(g)
 out = B / "anchor-demo-v10.mp4"  # copied to web/anchor-demo.mp4 after it passes its checks

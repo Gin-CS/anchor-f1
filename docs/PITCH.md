@@ -72,15 +72,15 @@ also the runtime brain." → close line.
 
 ## Finalist round: video and live path
 
-The video `web/anchor-demo.mp4` (1:41, also at https://gin-cs.github.io/anchor-f1/anchor-demo.mp4) tells one story from start to end, with no part repeated:
+The video `web/anchor-demo.mp4` (1:39, also at https://gin-cs.github.io/anchor-f1/anchor-demo.mp4) tells one story from start to end, with no part repeated:
 
 1. **The problem** (0:00): Mei's internship offer asks for CPT paperwork, but the job starts after she graduates. File the wrong form and she can lose her status.
 2. **What Anchor is** (0:09), over Today: fifteen deadlines across immigration, taxes, scholarships, loans and jobs, each checked against official rules.
-3. **The catch, live on Qoder's MiniMax-M4** (0:22): Mei pastes the offer into Agent Inbox. The real run is sped up and labeled with its length. The rule engine checks each date (0:32), quotes the email, and gives the verdict: file for OPT, not CPT (0:40). One click adds the plan and the Status Shield updates (0:46).
-4. **The rest of the app** (0:53): Travel check and the drafted advisor email, then the Money plan, the Watcher and Ask Anchor (recorded live runs), and the whole app in Chinese.
-5. **The idea** (1:13): AI reads, code checks. The model never gets the last word on a legal date.
-6. **How Qoder built it** (1:19): 10 agent tasks, four in parallel for the finals, plan-first specs, the Morning Watch automation, 215 tests.
-7. **Close** (1:35).
+3. **The catch, live on Qoder's MiniMax-M4** (0:22): Mei pastes the offer into Agent Inbox. The real run is sped up and labeled with its length. On the verdict card, the camera moves from the rule engine's "Date checked" mark (0:32) to the quoted email line that asked for CPT, then to the verdict: file for OPT, not CPT (0:38). One click adds the plan and the Status Shield updates (0:44).
+4. **The rest of the app** (0:50): Travel check and the drafted advisor email, then the Money plan, the Watcher and Ask Anchor (recorded live runs), and the whole app in Chinese.
+5. **The idea** (1:11): AI reads, code checks. The model never gets the last word on a legal date.
+6. **How Qoder built it** (1:17): 10 agent tasks, four in parallel for the finals, plan-first specs, the Morning Watch automation, 215 tests.
+7. **Close** (1:33).
 
 ### The story in your own words (30 seconds, if you tell it live)
 

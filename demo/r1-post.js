@@ -2,26 +2,21 @@ async () => {
   const { t0, pulse, $, $$, sleep, go } = window.__r1;
   const now = () => +((performance.now() - t0) / 1000).toFixed(2);
   const m = { post: now() };
-  // Scroll first and let it settle, then zoom: the camera measures the element, so it must not be moving.
-  const settle = async (el, block) => { el?.scrollIntoView({ behavior: "smooth", block }); await sleep(1300); };
-  // The rule-engine beat: the first card that carries a "Date checked" mark, zoomed to that row.
-  const checkedEl = $(".src-checked");
-  const checkedCard = checkedEl?.closest("article.item");
-  await settle(checkedCard, "center");
+  // All three beats sit on the OPT verdict card: scroll to it once, then the camera pans between the beats without
+  // zooming out (each pulse starts before the last one's hold ends) and without scrolling while zoomed.
+  const opt = $$("article.item").find((a) => /OPT, not CPT/.test(a.innerText)) || $$("article.item")[0];
+  opt?.scrollIntoView({ behavior: "smooth", block: "center" });
+  await sleep(1400);
+  const checkedEl = opt?.querySelector(".src-checked") || $(".src-checked");
   m.checked = now();
-  pulse(checkedEl?.parentElement || checkedEl, 2300);
+  pulse(checkedEl?.parentElement || checkedEl, 2400);
   await sleep(2600);
-  // The quote beat: the first card whose quote states its date.
-  const quoteEl = $$(".prov").find((q) => /From the email/.test(q.innerText)) || $(".prov");
-  await settle(quoteEl?.closest("article.item"), "center");
+  const quoteEl = opt?.querySelector(".prov") || $(".prov");
   m.quote = now();
-  pulse(quoteEl, 2400);
-  await sleep(2900);
-  m.hasChecked = !!checkedEl;
-  const opt = $$("article.item").find((a) => /OPT, not CPT/.test(a.innerText));
-  await settle(opt, "center");
+  pulse(quoteEl, 2900);
+  await sleep(3100);
   m.opt = now();
-  pulse(opt?.children[1] || opt, 4800);  // the title, explanation and steps column: narrow enough for the camera to zoom
+  pulse(opt?.children[1] || opt, 4800);
   await sleep(5400);
   window.scrollTo({ top: 0, behavior: "smooth" });
   await sleep(900);
@@ -34,6 +29,8 @@ async () => {
   pulse(document.querySelector(".ring")?.closest(".card"), 3200);
   await sleep(4000);
   m.end = now();
-  m.optFound = !!opt;
+  m.optFound = !!opt && /OPT, not CPT/.test(opt.innerText);
+  m.hasChecked = !!opt?.querySelector(".src-checked");
+  m.hasQuote = !!opt?.querySelector(".prov");
   return JSON.stringify(m);
 }
