@@ -1,5 +1,8 @@
 # Anchor: presentation script (3 minutes)
 
+Sections 1 to 7 are the 3-minute script from the hackathon on Dec 4, 2026, and their numbers (six Qoder agent tasks,
+13 tests) are as of that day. The finalist-round video and live path are further down.
+
 Setup before you go up: Chrome on `http://localhost:5173/#today` (live Qoder mode), the Qoder app open on the
 Automations page in a second window, and the public link `https://gin-cs.github.io/anchor-f1/` ready to share.
 If the venue Wi-Fi is bad, use the public link: same app; the built-in samples replay recorded live Qoder runs, and anything typed runs offline, instantly.
@@ -26,10 +29,10 @@ If the venue Wi-Fi is bad, use the public link: same app; the built-in samples r
 > Watch the five steps: Extract every dated obligation. Classify it. Ground it in our library of official rules.
 > Reason about the dates. Plan the next steps."
 
-While it runs (usually 20 to 60 seconds), keep talking:
+While it runs (the five recorded Agent Inbox runs took 17 to 81 seconds), keep talking:
 > "Here's the key design decision. The language model reads messy human text, but it never gets the final say on a
-> federal deadline. Our deterministic rule engine recomputes every date the model returns, and it confirms or
-> corrects it. AI for understanding, code for the law."
+> federal deadline. Our deterministic rule engine checks the dates the model returns against the official rules,
+> and it confirms or corrects them. AI for understanding, code for the law."
 
 **When the cards appear:**
 > "It found that she moved on December 2nd, so she must report her new address by December 12th: 8 CFR 214.2,
@@ -79,7 +82,7 @@ The video `web/anchor-demo.mp4` (1:39, also at https://gin-cs.github.io/anchor-f
 3. **The catch, live on Qoder's MiniMax-M4** (0:22): Mei pastes the offer into Agent Inbox. The real run is sped up and labeled with its length. On the verdict card, the camera moves from the rule engine's "Date checked" mark (0:32) to the quoted email line that asked for CPT, then to the verdict: file for OPT, not CPT (0:38). One click adds the plan and the Status Shield updates (0:44).
 4. **The rest of the app** (0:50): Travel check and the drafted advisor email, then the Money plan, the Watcher and Ask Anchor (recorded live runs), and the whole app in Chinese.
 5. **The idea** (1:11): AI reads, code checks. The model never gets the last word on a legal date.
-6. **How Qoder built it** (1:17): 10 agent tasks, four in parallel for the finals, plan-first specs, the Morning Watch automation, 215 tests.
+6. **How Qoder built it** (1:17): 10 agent tasks, four in parallel for the finals, plan-first specs, the Morning Watch automation, 215 tests (the count when the video was made; 235 today).
 7. **Close** (1:33).
 
 ### The story in your own words (30 seconds, if you tell it live)
@@ -97,7 +100,7 @@ How it maps to the rubric:
   features) and watches for rule changes every morning (Automation).
 - **Creativity:** "AI for understanding, code for the law": every AI answer is checked against her data before
   it is shown, and the video shows those checks working.
-- **Functionality:** 215 tests, the full flow works live and offline.
+- **Functionality:** 235 tests, the full flow works live and offline.
 - **Presentation:** the story first, then the product, then the proof.
 
 Live path if you demo by hand (about 2 minutes, `http://localhost:5173/#today`):
@@ -113,12 +116,13 @@ Live path if you demo by hand (about 2 minutes, `http://localhost:5173/#today`):
 Reset the demo data before presenting: My Documents → **Reset to demo data**.
 
 ## Judge Q&A
-- **How do you know the legal info is right?** Every rule cites a primary source (DHS Study in the States, eCFR, IRS,
-  USCIS) and is labeled Verified or "Check with DSO". The model can't invent a rule, and code recomputes its dates.
+- **How do you know the legal info is right?** Every rule cites a primary source (DHS Study in the States, ICE, eCFR, IRS,
+  USCIS, Federal Student Aid) and is labeled Verified or "Check with DSO". The model can't invent a rule, and code checks its dates.
 - **What's AI and what's code?** Qoder extracts, classifies and plans from messy text. The rule engine owns the date
-  math and cross-checks every model date. That split is deliberate.
-- **What if Qoder is down or slow?** The server validates the model output and falls back to an offline extractor with
-  the same schema. The public link replays recorded live runs for the samples and runs typed text offline, so the demo can't break.
+  math and cross-checks every model date: it confirms or corrects a rule date, keeps a date the email states and
+  drops the rest. That split is deliberate.
+- **What if Qoder is down or slow?** The server validates the model output; if the live call fails, the browser falls
+  back to an offline extractor with the same schema. The public link replays recorded live runs for the samples and runs typed text offline, so the demo can't break.
 - **Privacy?** Everything stays in the browser (localStorage). No accounts. The demo student is fictional.
 - **What's next?** Gmail/Outlook ingestion, push reminders from the morning brief, school-specific rules from each
   international office, and a DSO dashboard to spot at-risk students early.

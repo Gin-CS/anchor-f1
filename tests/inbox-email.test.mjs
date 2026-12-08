@@ -150,18 +150,19 @@ for (const [name, text] of [
 
 /* ---------- 4. Add all ---------- */
 
-test("Add all keeps timeline items as 'on timeline' and counts only what it adds", () => {
+test("Add all: the offer email's OPT card is new, items already tracked stay 'on timeline', counts match", () => {
   const results = extract.uniqueShown(run(OFFER), TIMELINE);
   const plan = extract.addAllPlan(results, TIMELINE);
   const optIndex = results.findIndex((item) => /OPT, not CPT/.test(item.title));
   assert.ok(optIndex >= 0);
-  assert.deepEqual(plan.present, [optIndex], "the OPT card is already on the timeline");
-  assert.equal(plan.add.length, results.length - 1);
+  assert.ok(plan.add.includes(optIndex), "the profile has no internship, so the email's OPT card is a new catch");
+  assert.equal(plan.add.length + plan.present.length, results.length);
 
   const added = new Set(plan.add);
   const timeline = [...TIMELINE, ...plan.add.map((i) => results[i])];
   const status = results.map((item, i) => extract.resultStatus(item, i, timeline, added));
-  assert.equal(status[optIndex], "on-timeline");
+  assert.equal(status[optIndex], "added");
+  for (const i of plan.present) assert.equal(status[i], "on-timeline");
   assert.equal(status.filter((s) => s === "added").length, plan.add.length, "the toast count matches the cards marked Added");
 
   const again = extract.addAllPlan(results, timeline, added);

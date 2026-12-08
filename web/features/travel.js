@@ -155,7 +155,7 @@ function resultsHTML(ctx, documents, trip, { pop = false } = {}) {
       <p class="tc-checked">Official links checked ${esc(longDate(LINKS_CHECKED))}</p>
     </section>
     <section class="card tc-card" aria-labelledby="tcPlanTitle">
-      <div class="card-head"><h2 id="tcPlanTitle">${hasFixes ? "Fix plan" : "Before you fly"}</h2><span class="hint">${result.fixPlan.length} ${result.fixPlan.length === 1 ? "step" : "steps"}, in date order</span></div>
+      <div class="card-head"><h2 id="tcPlanTitle">${hasFixes ? "Fix plan" : "Before you fly"}</h2><span class="hint">${result.fixPlan.length} ${result.fixPlan.length === 1 ? "step" : "steps"}${hasFixes ? " to fix them" : ""}, in date order</span></div>
       <ol class="tc-plan">${plan}</ol>
       <div class="tc-plan-foot">
         ${

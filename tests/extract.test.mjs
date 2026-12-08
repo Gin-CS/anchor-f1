@@ -158,3 +158,143 @@ test("inbox trace: the offline run on the DSO email counts the items and steps t
   const raw = extractOffline(sample.text, { today });
   assert.match(raw.trace[1], new RegExp(`^Classified ${raw.items.length} dated obligations`));
 });
+
+/* ---------- relative deadlines and specific titles ---------- */
+
+const D = "2026-12-08";
+const itemsOf = (text, options = {}) => extractOffline(text, { today: D, ...options }).items;
+
+test("relative: 'two weeks before you leave on <date>' gives the departure minus 14 days, not the departure", () => {
+  const items = itemsOf("Get your I-20 travel signature at least two weeks before you leave on Mar 23, 2027.");
+  const sign = items.find((i) => i.date === "2027-03-09");
+  assert.ok(sign, JSON.stringify(items.map((i) => [i.date, i.title])));
+  assert.match(sign.title, /I-20 travel signature/);
+  assert.equal(sign.category, "immigration");
+  assert.equal(sign.ruleId, "i20-travel");
+  assert.notEqual(sign.stated, true, "the email does not state this date itself");
+  assert.match(sign.why, /2027-03-23/);
+  assert.ok(!items.some((i) => i.date === "2027-03-23"), "the departure itself is not the deadline");
+});
+
+test("relative: the departure can come from another sentence of the email", () => {
+  const items = itemsOf("Your flight to Taipei is on March 23, 2027. Get your I-20 travel signature at least ten days before you leave.");
+  assert.ok(items.some((i) => i.date === "2027-03-13" && /I-20 travel signature/.test(i.title)), JSON.stringify(items.map((i) => [i.date, i.title])));
+  assert.ok(!items.some((i) => i.date === "2027-03-23"), "the flight date is the anchor, not a deadline");
+});
+
+test("relative: the departure can come from the profile (option or the demo student's trip)", () => {
+  const text = "Get your I-20 travel signature at least three weeks before your trip.";
+  assert.deepEqual(itemsOf(text, { plannedTrip: "2027-03-23" }).map((i) => i.date), ["2027-03-02"]);
+  // No option: the demo student's planned trip (2026-12-19) is the anchor.
+  assert.deepEqual(extractOffline(text, { today: "2026-11-01" }).items.map((i) => i.date), ["2026-11-28"]);
+});
+
+test("relative: numbers as digits or words, days, weeks and business days", () => {
+  const cases = [
+    ["Request your travel signature 14 days before your departure on 2027-03-23.", "2027-03-09"],
+    ["Request your travel signature a week before your flight on March 23, 2027.", "2027-03-16"],
+    ["Request your travel signature twenty-one days before your flight on March 23, 2027.", "2027-03-02"],
+    ["Request your travel signature 3 weeks before your flight on March 23, 2027.", "2027-03-02"],
+    ["Request your travel signature no later than five days before departure on March 23, 2027.", "2027-03-18"],
+    ["Request your travel signature at least 10 business days before your trip on March 23, 2027.", "2027-03-09"],
+  ];
+  for (const [text, date] of cases) {
+    const items = itemsOf(text);
+    assert.deepEqual(items.map((i) => i.date), [date], text);
+  }
+});
+
+test("relative: a trip that is close but not yet passed makes an overdue signature due today", () => {
+  const items = itemsOf("Get your I-20 travel signature at least two weeks before you leave.", { plannedTrip: "2026-12-19" });
+  assert.deepEqual(items.map((i) => i.date), [D]);
+  assert.match(items[0].why, /2026-12-05/);
+  // A trip already behind us gives nothing.
+  assert.deepEqual(itemsOf("Get your I-20 travel signature at least two weeks before you leave.", { plannedTrip: "2026-11-01" }), []);
+});
+
+test("relative: 'within 60 days after your program end date' gives program end + 60 days", () => {
+  const items = itemsOf("You must apply for OPT within 60 days after your program end date.", { programEnd: "2027-05-14" });
+  assert.equal(items.length, 1, JSON.stringify(items));
+  assert.equal(items[0].date, "2027-07-13");
+  assert.equal(items[0].category, "employment");
+  assert.equal(items[0].title, "OPT application (Form I-765) due");
+  assert.match(items[0].why, /2027-05-14/);
+  assert.notEqual(items[0].stated, true);
+  // No option: the demo student's program end (2027-05-14) is the anchor.
+  assert.deepEqual(itemsOf("You must apply for OPT within 60 days after your program end date.").map((i) => i.date), ["2027-07-13"]);
+});
+
+test("relative: 'no later than N days after program completion' and 'within N days of' also count", () => {
+  const a = itemsOf("File Form I-765 no later than 60 days after program completion.", { programEnd: "2027-05-14" });
+  assert.deepEqual(a.map((i) => [i.date, i.title]), [["2027-07-13", "File Form I-765"]]);
+  const b = itemsOf("Your OPT application must reach USCIS within sixty days of your program end date.", { programEnd: "2027-05-14" });
+  assert.deepEqual(b.map((i) => i.date), ["2027-07-13"]);
+  const c = itemsOf("Submit your OPT application within 30 days of graduation.", { programEnd: "2027-05-14" });
+  assert.deepEqual(c.map((i) => i.date), ["2027-06-13"]);
+});
+
+test("relative: a program end date written in the sentence wins over the profile", () => {
+  const items = itemsOf("Apply for OPT within 60 days after your program end date of June 1, 2027.", { programEnd: "2027-05-14" });
+  assert.deepEqual(items.map((i) => i.date), ["2027-07-31"]);
+});
+
+test("relative: an unknown anchor never invents a date and never throws", () => {
+  assert.deepEqual(itemsOf("Get your I-20 travel signature at least two weeks before you leave.", { plannedTrip: "" }), []);
+  assert.deepEqual(itemsOf("You must apply for OPT within 60 days after your program end date.", { programEnd: "" }), []);
+  assert.deepEqual(itemsOf("Apply within 60 days of your arrival.", { programEnd: "", plannedTrip: "" }), []);
+  assert.doesNotThrow(() => extractOffline("two weeks before you leave", { today: D, plannedTrip: "not a date", programEnd: null }));
+});
+
+test("titles: CPT, OPT / Form I-765 and tuition text gets a specific title instead of a category label", () => {
+  const title = (text) => itemsOf(text).map((i) => i.title);
+  assert.deepEqual(title("Your CPT request must reach our office by March 3, 2027."), ["CPT application due"]);
+  assert.deepEqual(title("CPT paperwork is due to the career center on March 3, 2027."), ["CPT application due"]);
+  assert.deepEqual(title("Optional Practical Training applications must be received by USCIS by June 1, 2027."), ["OPT application (Form I-765) due"]);
+  assert.deepEqual(title("Form I-765 must be postmarked by June 1, 2027."), ["OPT application (Form I-765) due"]);
+  assert.deepEqual(title("You must file your I-765 by June 1, 2027."), ["OPT application (Form I-765) due"]);
+  const tuition = itemsOf("Spring tuition and enrollment fees must be paid by January 10, 2027.");
+  assert.deepEqual(tuition.map((i) => [i.title, i.category]), [["Tuition payment due", "money"]]);
+});
+
+test("titles: I-20 signature, SEVIS address and Form 8843 text keeps or gets a specific title", () => {
+  const title = (text, options) => itemsOf(text, options).map((i) => i.title);
+  assert.deepEqual(title("Have your I-20 signed at least two weeks before you leave.", { plannedTrip: "2027-03-23" }), ["Get your I-20 travel signature"]);
+  assert.deepEqual(title("SEVIS must have your current address by January 5, 2027."), ["Report new address to DSO"]);
+  assert.deepEqual(title("Your SEVIS record must show your new address by January 5, 2027."), ["Report new address to DSO"]);
+  assert.deepEqual(title("Form 8843 is required for all F-1 students and must be postmarked by June 15, 2027."), ["File Form 8843"]);
+  assert.deepEqual(title("Spring tuition is due January 10, 2027."), ["Tuition payment due"]);
+  // Titles that already name the task stay as they are.
+  assert.deepEqual(title("Please send your CPT letter by March 3, 2027."), ["Send your CPT letter"]);
+  assert.deepEqual(title("Students graduating in May 2027 can file the I-765 starting February 13, 2027."), ["OPT filing window opens"]);
+});
+
+test("relative: 'up to 90 days before your program end date' is the OPT window opening", () => {
+  const items = itemsOf("You can apply for OPT up to 90 days before your program end date.", { programEnd: "2027-05-14" });
+  assert.deepEqual(items.map((i) => [i.date, i.title]), [["2027-02-13", "OPT filing window opens"]]);
+});
+
+test("relative: a sentence with no task in it is not a deadline", () => {
+  assert.deepEqual(itemsOf("We moved the meeting to 3 days after graduation.", { programEnd: "2027-05-14" }), []);
+});
+
+test("relative: leaving the U.S. after the program ends is the 60-day grace period", () => {
+  for (const text of [
+    "Leave the U.S. no later than 60 days following your program end date.",
+    "Students must depart the U.S. within 60 days after program completion unless they apply for OPT.",
+  ]) {
+    const items = itemsOf(text, { programEnd: "2027-05-14" });
+    assert.deepEqual(items.map((i) => [i.date, i.ruleId, i.category]), [["2027-07-13", "grace-60", "immigration"]], text);
+    assert.match(items[0].title, /grace period/i, text);
+  }
+});
+
+test("relative: a task with no keyword still gets a title that says what it is counted from", () => {
+  const items = itemsOf("Contact us two weeks before your trip.", { plannedTrip: "2027-03-23" });
+  assert.deepEqual(items.map((i) => [i.date, i.title]), [["2027-03-09", "Due 2 weeks before your departure"]]);
+});
+
+test("relative: the email's own 'two weeks before your trip' replaces the engine's guess for a new signature", () => {
+  const items = itemsOf("Your I-20 was signed on January 8, 2026. Get a new signature at least two weeks before your trip on March 23, 2027.");
+  const travel = items.filter((i) => i.ruleId === "i20-travel");
+  assert.deepEqual(travel.map((i) => i.date), ["2027-03-09"], JSON.stringify(items.map((i) => [i.date, i.title])));
+});

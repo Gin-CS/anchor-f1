@@ -20,7 +20,7 @@ flowchart TD
         direction LR
         L1["agent.js: POST /api/agent"] --> L2["server.mjs: buildPrompt() with rule summaries"]
         L2 --> L3["spawn qodercli -p -> strict JSON"]
-        L3 --> L4["parseModelJson -> normalizeItems: re-ground ruleId, validate date"]
+        L3 --> L4["parseModelJson -> normalizeItems -> crossCheckDates: re-ground ruleId, check every date"]
     end
 
     subgraph OFFLINE["Engine B - offline, static site"]
@@ -33,6 +33,7 @@ flowchart TD
     EX -. "deterministic fallback" .-> O1
     GR -. "local source reattached in both" .-> L4
     RS -. "full math runs offline" .-> O3
+    RS -. "dates cross-checked live" .-> L4
 ```
 
 Both engines return the same item schema — `title, date, category, severity, ruleId?, source?,
@@ -53,15 +54,15 @@ sequenceDiagram
     U->>W: paste text, click Run
     W->>A: runAgent(text, today)
     A->>S: GET /api/health
-    S->>Q: probe, 30s cap, cached 5 min
+    S->>Q: probe, 30s cap, cached 5 min (browser waits at most 4s)
     Q-->>S: OK
     S-->>A: {engine}
     alt engine = qoder
         A->>S: POST /api/agent {text, today}
         S->>S: loadRules() -> buildPrompt()
-        S->>Q: spawn qodercli -p ... -o json (90s cap)
+        S->>Q: spawn qodercli -p ... -o json (85s cap)
         Q-->>S: items + trace as JSON
-        S->>S: parseModelJson -> normalizeItems -> sort, dedupe
+        S->>S: parseModelJson -> normalizeItems -> crossCheckDates
         S-->>A: 200 {engine, items, trace}
     else probe failed, POST error or timeout
         A->>A: extractOffline(text) - same schema
@@ -72,28 +73,31 @@ sequenceDiagram
     W->>U: result cards, Add to timeline -> Status Shield
 ```
 
-The browser animates the five trace steps while the request is in flight (`web/engine/agent.js:93`),
-then replaces each line with the engine's own trace text. Offline mode produces its trace from the
-extractor's real counts (`web/engine/extract.js:676`).
+The browser animates the five trace steps while the request is in flight (`runLive()` in
+`web/engine/agent.js`), then replaces each line with the engine's own trace text. When the live call fails, the
+last step says why ("Live agent timed out, used offline extractor"). Offline mode produces its trace from the
+extractor's real counts (`extractOffline()` in `web/engine/extract.js`). On the public static site, a built-in
+sample replays its recorded live run (`web/engine/replay.js`, 17 runs in `web/data/recorded-runs.js`) only when the
+request body matches exactly; anything else runs offline.
 
 ## 3. The Federal Register watcher
 
-- Route `GET /api/watch` (`server/server.mjs:716`) → `getWatch()` (`:515`): 10-minute cache, single
-  in-flight fetch.
-- Two keyless Federal Register queries (`:432`) — `"Optional Practical Training"` and `"F-1" student`
-  — `order=newest`, `per_page=5`, each with a 10 s `AbortSignal` (`:475`).
+- Route `GET /api/watch` → `getWatch()` in `server/server.mjs`: 10-minute cache, one fetch in flight at a time.
+- Two keyless Federal Register queries, `"Optional Practical Training"` and `"F-1" student`, with
+  `order=newest`, `per_page=5`, each with a 10 s `AbortSignal`.
 - `Promise.allSettled`: one dead feed still yields results; if both fail it logs and returns `[]`
-  (HTTP 200, no negative caching).
-- `mapDocument` (`:440`) scores each hit: base 10 plus weights for `duration of status` 24,
-  `practical training` 20, `OPT` 18, `SEVIS` 16, `F-1` 14, `students` 6, clamped 0–100. Matched
-  labels generate the "why this matters to you" sentence. Results are deduped by document number,
-  sorted by relevance then date, and filtered at 40 (`:512`) because the F-1 query also returns
+  (HTTP 200, not cached).
+- `mapDocument()` scores each hit: base 10 plus weights for `duration of status` 24,
+  `practical training` 20, `OPT` 18, `SEVIS` 16, `F-1` 14, `students` 6, clamped 0 to 100. Results are deduped by
+  document number, sorted by relevance then date, and kept only at 40 or more, because the F-1 query also returns
   unrelated agency notices.
-- The client (`web/app.js:117`) seeds the feed with `WATCH_SEED` (`web/data/rules.js:174`): the
-  Nov 16, 2026 court vacatur of the duration-of-status rule ("Appeal watch") and the Oct 8, 2026 OPT
-  fee notice. Live results merge at boot and on Scan (`web/app.js:903`), deduped by id or URL.
-- On the static site `/api/watch` does not exist, so the watcher is seed-only (`fetchWatch()` returns
-  `[]`); the "proactive" scan is server-only.
+- The client starts from `WATCH_SEED` in `web/data/rules.js`: the Nov 16, 2026 court vacatur of the
+  duration-of-status rule ("Appeal watch") and the Oct 8, 2026 OPT fee notice (a proposed rule). Every update is
+  scored against the student's own profile (`web/engine/watch-score.js`).
+- On the static site `/api/watch` does not exist, so `fetchWatch()` (`web/engine/agent.js`) serves the saved
+  snapshot `web/data/watch-snapshot.json` (one Federal Register item, saved Dec 4, 2026), and each item carries
+  the snapshot's date so the page says when it was saved. A fresh scan of the Federal Register needs the local
+  server.
 
 ## 4. Rule library (20 rules)
 
@@ -101,10 +105,10 @@ extractor's real counts (`web/engine/extract.js:676`).
 | - | ------- | -------- | -------- | ----------------------- |
 | 1 | `opt-window` | employment | critical | Study in the States (DHS) (verified) |
 | 2 | `opt-30day-dso` | employment | critical | Study in the States (DHS) (verified) |
-| 3 | `opt-unemployment` | employment | critical | Study in the States (DHS) (verified) |
+| 3 | `opt-unemployment` | employment | critical | 8 CFR 214.2(f)(10)(ii)(E) (verified) |
 | 4 | `stem-opt` | employment | critical | Study in the States (DHS) (verified) |
 | 5 | `grace-60` | immigration | critical | 8 CFR 214.2(f)(5) (check) |
-| 6 | `sevis-address` | immigration | critical | Study in the States (DHS) (verified) |
+| 6 | `sevis-address` | immigration | critical | 8 CFR 214.2(f)(17) (verified) |
 | 7 | `i20-travel` | immigration | high | Study in the States (DHS) (check) |
 | 8 | `full-time` | academic | critical | 8 CFR 214.2(f)(6) (verified) |
 | 9 | `cpt-auth` | employment | critical | Study in the States (DHS) (verified) |
@@ -121,7 +125,7 @@ extractor's real counts (`web/engine/extract.js:676`).
 | 20 | `five-month-absence` | immigration | high | ICE SEVP: Travel (verified) |
 
 `verified` = rule text read on the official page; `check` = widely published, confirm with the DSO.
-`deriveDeadlines()` uses 8 of these directly; the rest are grounded by matching in both engines.
+`deriveDeadlines()` uses 9 of these directly; the rest are grounded by matching in both engines.
 
 ## 5. Design decision: the model reads messy text, code does federal date math
 
@@ -130,46 +134,62 @@ start date, statements with two amounts. Extraction, classification and step pla
 tasks, so a model is the right tool. Deadlines are arithmetic with legal consequences, so a model is
 the wrong tool.
 
-- **Model (live engine):** `buildPrompt()` (`server/server.mjs:192`) passes the rule id, title,
-  category and summary, wraps the message as untrusted data (`:208`), and demands strict JSON. The
-  model proposes the obligation, category, steps and a `ruleId`.
-- **Code:** `web/engine/rules-engine.js` owns calendar math — UTC `addDays`/`addMonths` with month-end
-  clamping (`:19`), −90/+60-day OPT window, +10-day SEVIS address, 12/6-month travel signature,
-  −30-day CPT, the 90-day unemployment clock and April 15 (`deriveDeadlines`, `:63`) — plus
-  `statusShield()` (`:185`) and `riskOf()` (`:205`), all pure and unit-tested.
-- **Source integrity:** the model never supplies a citation. The server maps its `ruleId` back
-  through the local library (`normalizeItems`, `server/server.mjs:344`) and drops unknown ids; the
-  offline `matchRule()` (`web/engine/extract.js:162`) picks from the same array.
+- **Model (live engine):** `buildPrompt()` in `server/server.mjs` passes the rule id, title, category and
+  summary, wraps the message as untrusted data, and demands strict JSON. The model proposes the obligation,
+  category, steps, a `ruleId` and a date.
+- **Code:** `web/engine/rules-engine.js` owns calendar math: UTC `addDays`/`addMonths` with month-end clamping,
+  the −90/+60-day OPT window, +10-day SEVIS address, 12/6-month travel signature, −30-day CPT, OPT instead of CPT
+  for a job that starts after the program ends, the 90-day unemployment clock and the tax dates (April 15, or
+  June 15 for Form 8843 with no U.S. wages) in `deriveDeadlines()`, plus `statusShield()` and `riskOf()`, all pure
+  and unit-tested.
+- **Source integrity:** the model never supplies a citation. The server maps its `ruleId` back through the local
+  library (`normalizeItems()`) and drops unknown ids; the offline `matchRule()` (`web/engine/extract.js`) picks
+  from the same array.
+- **Every live date is checked:** `crossCheckDates()` in `server/server.mjs` runs on every live Agent Inbox reply.
+  An item is kept only if (1) its date matches the rule engine's reading of the same email (`extractOffline()`), or
+  is corrected to it; (2) its rule is one `deriveDeadlines()` computes for the student's profile, in which case it
+  takes the engine's date; or (3) its date is stated in the email, or allowed by relative wording such as "within
+  30 days". Anything else is dropped and counted. `bestMatch()` picks the engine date that fits the item's title
+  (a window-opening item never takes the closing date), and `redate()` records "Rule engine set the date to …
+  (model said …)" in the item. The same pass removes dollar figures the email never states and replaces CPT
+  advice with the OPT item when the job starts after graduation.
 - **Why:** a fabricated citation or an off-by-one legal date is catastrophic and unauditable; code is
-  testable (215 tests), reproducible offline, and identical on the static link, so the demo cannot
+  testable (235 tests), reproducible offline, and identical on the static link, so the demo cannot
   give a different answer because the venue Wi-Fi died.
-- **Honest boundary:** in live mode the model still proposes each item's *date*; the server validates
-  that it is a real calendar date but does not run `rules-engine` on it. The hard "code does the
-  math" guarantee is exact for the offline engine and for every derived rule — see risk 5 in §7.
 
 ## 6. Testing
 
-| File | Covers |
-| ---- | ------ |
-| `tests/rules-engine.test.mjs` (7) | OPT window −90/+60; SEVIS address +10; travel signature flips to critical when the return is after expiry (plus a before-expiry control); CPT −30; >20 h critical while 20 h is allowed; `addMonths` month-end clamp; `statusShield` stays 0–100 and drops for an overdue critical item |
-| `tests/extract.test.mjs` (6) | End-to-end on the five persona samples: DSO → address 2026-12-12; scholarship → 2027-01-09 with $4,000 and "Pacific Rim"; offer → CPT 2027-04-26 and signing 2026-12-18; tax → 2027-04-15 grounded to `1040nr`/`form-8843`; loan → $412 on 12-15 and $25 on 12-25. The shared helper also asserts a 5-line trace, `origin: "agent"`, 2–3 steps per item, and date sorting + dedupe |
-| `tests/index.js` | Re-exports both suites so `node --test tests/` runs everything |
+`npm test` runs `node --test tests/*.test.mjs`: 13 files, 235 tests, all passing, exit code 0.
 
-Run: `npm test` — 215 tests total (rule engine, extractor, server gateway, documents, travel, ask, calendar, 中文).
+| File | Tests | Covers |
+| ---- | ----- | ------ |
+| `tests/rules-engine.test.mjs` | 11 | OPT window, SEVIS address +10, travel signature, CPT, 20-hour limit, month-end clamp, Status Shield; the demo profile has no internship until the offer email arrives |
+| `tests/extract.test.mjs` | 27 | The offline extractor on the built-in samples, plus relative deadlines ("two weeks before you leave", "within 60 days of your program end") and specific titles (CPT, OPT/I-765, tuition) |
+| `tests/inbox-email.test.mjs` | 27 | Pasted emails: stated deadlines, titles from the email, dedupe, injection filter |
+| `tests/provenance.test.mjs` | 9 | Source quotes: which email sentence each card came from |
+| `tests/server.test.mjs` | 24 | The server gateway against a fake Qoder CLI: cache, fallback, busy limits, Origin and Host checks, date checks |
+| `tests/ai-tasks.test.mjs` | 18 | Answer checks for the brief, policy explanation, DSO email polish and What-if |
+| `tests/money-review.test.mjs` | 12 | Money plan checks |
+| `tests/ask.test.mjs` | 21 | Ask Anchor answers and citations |
+| `tests/documents.test.mjs` | 28 | My Documents |
+| `tests/travel.test.mjs` | 19 | Travel check |
+| `tests/calendar.test.mjs` | 12 | Calendar month view and grouping |
+| `tests/recorded-runs.test.mjs` | 11 | Replay of the recorded live runs on the static site |
+| `tests/i18n.test.mjs` | 16 | The Chinese interface |
 
-## 7. Demo-readiness review
+## 7. Demo-readiness review: where each item stands
 
-Read against the current tree; line numbers may drift while teammates edit.
+A Qoder CLI review on Dec 4 listed ten demo risks. This is where each one stands in the current code.
 
-| # | Risk | Where | Suggested fix |
-| - | ---- | ----- | ------------- |
-| 1 | Cold start: the browser gives the health check 10 s, but the server's first probe can take 30 s and the route waits 20 s, so the first run after `npm start` silently shows "Offline agent" | `web/engine/agent.js:55`, `server/server.mjs:657` | Return the cached engine immediately and kick the probe in the background (or wait at least 35 s on the client) |
-| 2 | The client only POSTs when the probe says `qoder`; one failed probe keeps the demo offline for 5 minutes | `web/engine/agent.js:72`, `server/server.mjs:14` | Try `POST /api/agent` first and use the extractor only on failure |
-| 3 | A live failure silently downgrades to the offline extractor; the badge flips to "Offline agent" mid-run with no explanation | `web/engine/agent.js:101`, `web/app.js:887` | Return a fallback reason and toast "live agent failed — used offline" |
-| 4 | Worst case is ~90 s of blank wait after 3 s of animation if `qodercli` hangs | `server/server.mjs:16`, `web/engine/agent.js:81` | Cap the CLI at ~35 s so the fallback still lands inside the demo beat |
-| 5 | Live items' dates come from the model; the server validates only that they are real calendar dates (it never calls `rules-engine`), while the UI claims code does the math | `server/server.mjs:696`, `web/app.js:713` | Verify or replace returned dates with `deriveDeadlines()` before responding, or soften the copy |
-| 6 | `npm test` exits 1 while the README tells judges to run `node --test tests/` | `package.json:8` | Set `"test": "node --test tests/"` |
-| 7 | qodercli floats at `^1.1.106` and the JSON-envelope parser is heuristic; a newer CLI can change the output shape → 502 → offline | `package.json:15`, `server/server.mjs:243` | Pin the exact CLI version and keep `-o json` covered by a smoke check |
-| 8 | On the static link the watcher always returns `[]`, so Scan reports "no new updates" and only seeded items ever appear | `web/engine/agent.js:148` | Label the watcher as server-only, or ship a static snapshot of the feed |
-| 9 | The server binds every interface, exposing a credential-backed agent API on demo Wi-Fi | `server/server.mjs:767` | `server.listen(PORT, "127.0.0.1")` |
-| 10 | When the request omits `today`, the server falls back to the UTC date — after 4 pm PT that is tomorrow, so curl runs drift a day from the UI | `server/server.mjs:676`, `web/engine/agent.js:31` | Fall back to a local ISO date (same logic as `todayISO()`) |
+| # | Risk found on Dec 4 | Status today |
+| - | ------------------- | ------------ |
+| 1 | Cold start: the first run after `npm start` can show "Offline agent" while the first probe runs | Partly open. The browser waits at most 4 s for `/api/health` and caches the answer for 60 s; the server's first probe can take up to 30 s |
+| 2 | The client only POSTs when the health check says `qoder` | Still the design. After a CLI failure the server probes again in 30 s instead of waiting the full 5 minutes, and the browser re-asks after its 60 s cache |
+| 3 | A live failure silently switched to the offline extractor | Fixed. The last trace step says why ("Live agent timed out, used offline extractor") |
+| 4 | Up to about 90 s of waiting if `qodercli` hangs | Still bounded, not shorter: the server stops the CLI at 85 s and the browser gives the whole run 95 s, keeping 5 s for the offline answer |
+| 5 | Live dates came from the model without a rule-engine check | Fixed. `crossCheckDates()` checks every live date (section 5) |
+| 6 | `npm test` exited 1 | Fixed. `npm test` exits 0 with 235 passing tests |
+| 7 | `qodercli` floats at `^1.1.106` and the CLI output parser is heuristic | Open. The parser is covered by the server tests against a fake Qoder CLI |
+| 8 | On the static link the watcher returned `[]` | Fixed. The static site serves the saved Federal Register snapshot (section 3) |
+| 9 | The server bound every interface | Fixed. `server.listen(PORT, "127.0.0.1")`, and POST requests must come from the app itself (Origin and Host checks) |
+| 10 | Without `today` in the request, the server used the UTC date | Fixed. The server falls back to the local date (`localISODate()`) |

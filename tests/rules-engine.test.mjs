@@ -40,11 +40,18 @@ test("I-20 travel signature item turns critical when the return is after the sig
   assert.notEqual(early.find((i) => i.id === "rule-travel-sig")?.severity, "critical");
 });
 
+test("the demo profile has no internship until the offer email arrives", () => {
+  assert.equal(PROFILE.internshipStart, undefined);
+  assert.equal(findItem("rule-internship-opt"), undefined, "the OPT-not-CPT card comes from the offer email, not the profile");
+  assert.equal(findItem("rule-cpt"), undefined);
+});
+
 test("an internship that starts after the program ends needs OPT, not CPT", () => {
-  assert.equal(PROFILE.internshipStart, "2027-05-26");
-  assert.ok(PROFILE.internshipStart > PROFILE.programEnd);
-  assert.equal(findItem("rule-cpt"), undefined, "no CPT item for a job after graduation");
-  const opt = findItem("rule-internship-opt");
+  const withOffer = deriveDeadlines({ ...PROFILE, internshipStart: "2027-05-26" }, TODAY);
+  const findOffer = (id) => withOffer.find((item) => item.id === id);
+  assert.ok("2027-05-26" > PROFILE.programEnd);
+  assert.equal(findOffer("rule-cpt"), undefined, "no CPT item for a job after graduation");
+  const opt = findOffer("rule-internship-opt");
   assert.equal(opt?.ruleId, "cpt-timing");
   assert.equal(opt?.date, "2027-02-13", "file when the OPT window opens, 90 days before the program end");
   assert.match(opt.title, /OPT, not CPT/);

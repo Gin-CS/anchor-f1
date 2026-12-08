@@ -14,7 +14,11 @@ import { SIX_MONTH_EXEMPT } from "../web/data/rules.js";
 // The agent prompt describes the demo student from the same data the app shows, so the two can never disagree.
 function studentLine(p = PERSONA) {
   const after = p.internshipStart && p.programEnd && p.internshipStart > p.programEnd;
-  return `${p.name}, ${p.visa} student at ${p.school} (${p.program}), program ends ${p.programEnd}, works ${p.onCampusHours} h/week on campus, internship starts ${p.internshipStart}${after ? " (after the program ends, so it needs post-completion OPT, not CPT)" : p.cptAuthorized ? " (CPT authorized)" : " (needs CPT before it starts)"}.`;
+  return `${p.name}, ${p.visa} student at ${p.school} (${p.program}), program ends ${p.programEnd}, works ${p.onCampusHours} h/week on campus${
+    p.internshipStart
+      ? `, internship starts ${p.internshipStart}${after ? " (after the program ends, so it needs post-completion OPT, not CPT)" : p.cptAuthorized ? " (CPT authorized)" : " (needs CPT before it starts)"}`
+      : ""
+  }.`;
 }
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));

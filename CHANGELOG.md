@@ -3,12 +3,55 @@
 The version judged at the Berkeley AI Builders Hackathon (Dec 4, 2026) is tagged
 [`hackathon-final`](https://github.com/Gin-CS/anchor-f1/tree/hackathon-final). Everything below was added after
 Anchor was named a top-10 finalist; the finalist email allowed improvements, bug fixes and polish before the final review.
-The core product is unchanged: paste text, the agent turns it into rule-grounded deadlines, the timeline and
+The core loop is the same one: paste text, the agent turns it into rule-grounded deadlines, the timeline and
 Status Shield keep the student in status. The new pages plug into the same rule library and rule engine.
+
+## Scope: what was built at the hackathon vs after
+
+Taken from git: the tag `hackathon-final` (commit e84b4c6, Dec 4, 2026, 8:15 PM Pacific) against the current code
+(`git diff --stat hackathon-final..HEAD -- web server tests`).
+
+**Built at the hackathon (in the tag, Dec 4):**
+
+- The core loop: paste text, Qoder extracts on the local server (or the offline extractor in the browser), the rule
+  engine checks the dates, and one click puts the plan on the timeline and the Status Shield. The same five steps
+  (Extract, Classify, Ground, Reason, Plan) are shown today.
+- Six pages: Today, Agent Inbox, What-if, Money, Watcher and How it's built. Also the command palette, the print
+  view and the .ics calendar export.
+- A library of 14 official rules and the rule engine's date math (OPT window, 10-day address rule, travel signature,
+  CPT, 20-hour limit, unemployment clock, tax dates).
+- The server with three routes (`/api/health`, `/api/agent`, `/api/watch`), bound to 127.0.0.1, and a first date
+  check: a model item took the rule engine's date when the offline reading of the same email found the same rule.
+- The Federal Register watcher with a saved snapshot for the static site, the Qoder Automation (its Dec 4 brief is
+  in the tag) and 13 tests.
+
+**Added for the finalist round (Dec 7-8, 43 commits after the tag):**
+
+- Four pages: My Documents, Travel check and Ask Anchor (built by Qoder agents) and Calendar (built outside Qoder).
+  That makes 10 pages.
+- Six more features that call MiniMax-M4 through the Qoder CLI (Ask Anchor, Money plan, morning brief, "What it
+  means for me", DSO email polish, What-if explanation), all through one gateway, each with an answer check and an
+  offline answer. Only Agent Inbox called the model at the hackathon.
+- Six more rules (20 today): `cpt-timing`, `unauthorized-work` and four ICE travel rules.
+- A much stricter date check on live Agent Inbox replies: every date must match the rule engine's reading of the
+  email, take the rule engine's date for the student's profile, or be a date the email states (or allows, like
+  "within 30 days"). Anything else is dropped. Dollar figures the email never states are removed, and CPT advice for
+  a job after graduation becomes OPT.
+- 17 recorded live runs replayed on the public site, source quotes on Inbox cards, the Chinese interface, the light
+  design, the demo clock, and 205 more tests (235 today).
+- In total: 53 files changed in `web`, `server` and `tests`, 15,969 lines added and 507 removed. 1,594 of the added
+  lines are the recorded runs, and the demo video file also sits in `web`.
+
+**What stayed the same:** the core loop and the rule engine are the ones built at the hackathon. They live in the same
+files (`web/engine/extract.js`, `web/engine/rules-engine.js`, `web/engine/agent.js`, `server/server.mjs`,
+`web/data/rules.js`) and were extended, not replaced: 1,431 lines added and 119 removed across those five files. The
+rule engine itself changed by 51 lines added and 14 removed: rule fixes (a job that starts after graduation needs
+OPT, not CPT; Form 8843 alone is due June 15 with no U.S. wages; an earlier date to ask for a travel signature; risks
+compound in the Status Shield) and one new helper for the What-if trip warning.
 
 ## Finalist round (Dec 7-8, 2026)
 
-### Built by Qoder agents (Qoder desktop, Cantus High)
+### Built by Qoder agents (Qoder desktop, Qoder's Cantus model at high effort)
 
 Four Qoder agent tasks ran in parallel in the Anchor workspace. Each wrote its plan and acceptance criteria to
 `.qoder/specs/` before writing code, and each owned its own files through a plug-in slot per feature. The prompts
@@ -18,7 +61,7 @@ are in `docs/qoder-prompts/07` to `10`.
   as ID-style cards with countdowns, plain-English meaning, the official source, inline editing, and deadlines that
   flow into Today and the Status Shield.
 - **Travel check** (`web/features/travel.js`, `web/engine/travel.js`): a trip in, a go / no-go verdict out. Checks
-  the six-month passport rule (with ICE's exemption list), the visa stamp versus automatic visa revalidation, the I-20
+  the six-month passport rule (with the U.S. six-month exemption list), the visa stamp versus automatic visa revalidation, the I-20
   travel signature, the five-month absence limit, the program end date and the I-94. Gives a dated fix plan and drafts
   the email to the DSO.
 - **Ask Anchor** (`web/features/ask.js`, `web/engine/ask-offline.js`, `/api/ask`): questions in plain words, answers
@@ -31,7 +74,9 @@ are in `docs/qoder-prompts/07` to `10`.
 ### After the Qoder credits ran out
 
 The 3,500 Qoder credits (300 plan + 3,200 add-on) were used up at about 3:50 PM on Dec 7, partway through the
-polish task's final check. The rest was finished outside Qoder:
+polish task's final check. The rest was finished outside Qoder. Two prompts in `docs/qoder-prompts/` were written
+for Qoder but did not run there: `11-chinese.md` (the Chinese interface) and `12-release-review.md` (the review
+behind the fixes below). That work was done outside Qoder.
 
 - **Review fixes** from an independent code and UI review: honest "Offline engine" status when live AI is
   unavailable (no raw error text), one due date per task across pages, no duplicate items when a fix plan is added,
@@ -94,7 +139,8 @@ Three rounds of independent review (a harsh "Qoder CTO" grading plus code review
   - Two citations now point to the exact regulation: 8 CFR 214.2(f)(10)(ii)(E) and (f)(17).
 - **Round 3 follow-up:**
   - A slow request (timeout) no longer switches live AI off, and a real outage is re-checked after 30 s.
-  - Agent Inbox runs at low effort, so the sample email now takes about 33 s instead of about 49 s.
+  - Agent Inbox runs at low effort to keep live runs short. The five recorded Inbox runs on Dec 8 took 17 to 81 s
+    (`ms` in `web/data/recorded-runs.js`).
   - Each Inbox card shows one date and its matching explanation, sorted by date.
   - Ask may use dates the rule library computes from the student's own dates (like a signature expiring 12 months after signing). It also knows Taiwan's passport exemption and that visas there come from AIT.
   - Emails with relative dates ("within 30 days", "yesterday") keep their deadlines.
@@ -173,3 +219,15 @@ section is drawn from the real Qoder sidebar, a real spec file and the real test
 - Public site: the replay badge says that samples replay recorded live runs on the demo data, and that anything typed, added or edited runs in the browser. The "How it's built" entry now says Chinese mode translates the whole interface (agent answers stay in English).
 - How it's built: "AI reads, code checks: the record" counts what the rule engine did with every deadline in the recorded live Agent Inbox runs (20 returned: 8 matched a rule, 2 corrected, 9 stated in the email, 1 dropped), computed from the recordings so it stays current. The page's stats now also load when it is opened directly.
 - Demo video (1:39): the rule-engine, quote and verdict beats now pan across the one OPT card with no zoom-out or page jump; every clip greets Mei at the same time of day; caption changes no longer overlap for a frame.
+
+### Final review round (Dec 8 afternoon, outside Qoder)
+
+- **The internship catch is now real.** Mei's profile no longer lists her internship, so Anchor learns about it only from the offer email. When the Agent Inbox reads that email, "file for OPT, not CPT" is a new deadline, not one already on her timeline. Mei now has 14 deadlines before any email, down from 15.
+- **"Checked by code" line on each result card:** it says exactly what the rule engine did with the model's answer ("model said May 26, 2027 → rule engine set Feb 13, 2027", or the model's wording next to the official rule title), instead of a note buried in the explanation.
+- **Result summary** ("2 new · 1 already on your timeline"), new cards listed first, and a clearer source label: "From the email", "Date worked out by the rule engine from", or "Related line in the email".
+- **Intro on Today** for a first-time visitor: one sentence on what Anchor is, a button that runs the agent on the job-offer email, and a link to How it's built. It can be closed.
+- **Offline extractor:** reads relative deadlines ("two weeks before you leave", "within 60 days of your program end") and gives specific titles for CPT, OPT/Form I-765 and tuition emails.
+- **Ask Anchor:** its five sample answers were recorded again live on MiniMax-M4 against the new profile.
+- **Docs:** test counts, the effort table, the architecture risks list and a scope comparison with the hackathon build (above) brought up to date.
+
+Tests: 235, all passing (`npm test`).

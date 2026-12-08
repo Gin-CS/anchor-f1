@@ -81,6 +81,38 @@ function demoBanner() {
     : `and the date is set to ${utcDate(DEMO_TODAY, { month: "short", day: "numeric", year: "numeric" })}.`;
   return `<div class="demo-bar term-skip" role="note"><p><strong>Demo:</strong><span>Mei Lin is a fictional F-1 student, ${esc(clock)} Your changes stay in this browser.</span></p><button class="btn btn-sm" type="button" data-act="demo-reset">${icon("refresh", 14)}Reset demo</button></div>`;
 }
+// Today's first screen tells a cold visitor what Anchor is and takes them straight to the live agent.
+function introHidden() {
+  try {
+    return localStorage.getItem("anchor.introHidden") === "1";
+  } catch {
+    return false;
+  }
+}
+function introStrip() {
+  const clock = LIVE_CLOCK ? "the clock is live" : `the date is set to ${utcDate(DEMO_TODAY, { month: "short", day: "numeric", year: "numeric" })}`;
+  return `<section class="intro term-skip" aria-label="About Anchor">
+    <div class="intro-copy">
+      <p class="intro-lead">Anchor is an AI agent that keeps F-1 international students in status.</p>
+      <p class="intro-sub">It reads school, tax and job emails, checks every date against official rules, and turns them into a plan with a source for each step. Built with Qoder, and the agent runs on Qoder's MiniMax-M4 model.</p>
+      <p class="intro-demo">Demo: Mei Lin is a fictional student and ${esc(clock)}. Your changes stay in this browser. <button class="link-btn" type="button" data-act="demo-reset">Reset demo</button></p>
+    </div>
+    <div class="intro-actions">
+      <button class="btn btn-primary" type="button" data-act="intro-run">${icon("spark")}Watch the agent read a job offer</button>
+      <a class="btn" href="#about">How Qoder built it</a>
+    </div>
+    <button class="icon-btn intro-close" type="button" data-act="intro-hide" aria-label="Hide this introduction" title="Hide this introduction">${icon("x", 16)}</button>
+  </section>`;
+}
+// Clicks the sample once the agent module has loaded, so the intro button always ends in a run.
+function autoRunSample(id, tries = 0) {
+  const b = $(`[data-sample="${id}"]`);
+  if (b && state.agent && !state.running) {
+    b.click();
+    return;
+  }
+  if (tries < 40) setTimeout(() => autoRunSample(id, tries + 1), 150);
+}
 function resetDemo() {
   for (const box of [localStorage, sessionStorage]) {
     try {
@@ -389,7 +421,7 @@ function viewToday() {
     </div>
     <div class="chips">
       <button class="btn" type="button" data-act="ics" title="Downloads a calendar file you can import into Google Calendar">${icon("calendar")}Add to Google Calendar</button>
-      <a class="btn btn-primary" href="#inbox">${icon("inbox")}Add from an email</a>
+      <a class="btn btn-primary" href="#inbox">${icon("inbox")}Read an email with the agent</a>
     </div>
   </header>
 
@@ -515,8 +547,25 @@ function engineBadge({ time = false, extra = "" } = {}) {
       : state.engine === "qoder"
         ? `<span class="${cls} live"><span class="dot"></span>Qoder agent: live</span>`
         : state.agent?.NO_SERVER
-          ? `<span class="${cls}" title="${esc(STATIC_BADGE_TITLE)}"><span class="dot"></span>${esc(STATIC_BADGE)}</span>`
+          ? time
+            ? `<span class="${cls}" title="${esc(STATIC_BADGE_TITLE)}"><span class="dot"></span>Ran in your browser: rules engine, no model on the public site</span>`
+            : `<span class="${cls}" title="${esc(STATIC_BADGE_TITLE)}"><span class="dot"></span>${esc(STATIC_BADGE)}</span>`
           : `<span class="${cls}" title="The agent runs in your browser; with the local server it runs live on Qoder"><span class="dot"></span>Runs in your browser</span>`;
+}
+
+// New deadlines first, then the ones this run added, then the ones the timeline already had.
+const STATUS_RANK = { added: 1, "on-timeline": 2 };
+function resultSummary(timeline) {
+  const counts = { fresh: 0, added: 0, present: 0 };
+  state.results.forEach((it, idx) => {
+    const st = resultStatus(it, idx, timeline, state.resultAdded);
+    counts[st === "added" ? "added" : st === "on-timeline" ? "present" : "fresh"] += 1;
+  });
+  const parts = [];
+  if (counts.fresh) parts.push(`${counts.fresh} new`);
+  if (counts.added) parts.push(`${counts.added} added`);
+  if (counts.present) parts.push(`${counts.present} already on your timeline`);
+  return parts.length ? `<span class="res-summary">${parts.map((x) => `<span>${x}</span>`).join(" · ")}</span>` : "";
 }
 
 function viewInbox() {
@@ -533,7 +582,7 @@ function viewInbox() {
       <h1>Agent Inbox</h1>
       <p class="sub">The agent extracts every dated obligation, grounds it in official F-1 rules, and turns it into steps on your timeline.</p>
     </div>
-    ${badge}
+    ${state.results.length && !state.running ? "" : badge}
   </header>
   ${
     missing && state.agentLoaded
@@ -569,7 +618,7 @@ function viewInbox() {
   <div class="section-head" id="results-head">
     <div class="results-title">
       <h2 tabindex="-1">Results ${state.results.length ? `<span class="faint tnum" style="font-weight:500">· ${state.results.length}</span>` : ""}</h2>
-      ${state.results.length && !state.running ? engineBadge({ time: true, extra: "engine-sm" }) : ""}
+      ${state.results.length && !state.running ? `${resultSummary(timeline)}${engineBadge({ time: true, extra: "engine-sm" })}` : ""}
     </div>
     ${
       state.results.length
@@ -583,8 +632,8 @@ function viewInbox() {
     ${
       state.results.length
         ? state.results
-            .map((it, idx) => ({ it, idx, shown: timelineMatch(it, timeline)?.date || it.date || "9999" }))
-            .sort((a, b) => a.shown.localeCompare(b.shown))
+            .map((it, idx) => ({ it, idx, rank: STATUS_RANK[resultStatus(it, idx, timeline, state.resultAdded)] ?? 0, shown: timelineMatch(it, timeline)?.date || it.date || "9999" }))
+            .sort((a, b) => a.rank - b.rank || a.shown.localeCompare(b.shown))
             .map(({ it, idx }) => resultCard(it, idx, timeline))
             .join("")
         : state.running
@@ -612,6 +661,7 @@ function traceRow(t, i) {
   const prefix = STEP_NAMES[i].toLowerCase() + ":";
   let text = readableRuleIds(humanDates(t.detail || STEP_HINTS[i])).trim();
   if (text.toLowerCase().startsWith(prefix)) text = text.slice(prefix.length).trim();
+  text = text.charAt(0).toUpperCase() + text.slice(1);
   const long = text.length > 70;
   const open = state.traceOpen?.has(i);
   return `<li class="${t.status}"><span class="node">${node}</span><div style="min-width:0"><div class="t-name">${STEP_NAMES[i]}</div><div class="t-detail${long && !open ? " clamp" : ""}" title="${long ? esc(text) : ""}">${esc(text)}</div>${
@@ -620,6 +670,20 @@ function traceRow(t, i) {
 }
 
 // sameDeadline, timelineMatch and shownItem live in engine/extract.js, so the trace counts the same cards.
+// What the rule engine changed in the model's answer, read from the agent's own "why" (it survives a timeline match,
+// which replaces the card's text with the timeline's). Shown as one visible line so the check is never hidden.
+const SET_DATE_NOTE = /\s*Rule engine set the date to (\d{4}-\d\d-\d\d) \(model said (\d{4}-\d\d-\d\d)\)\./;
+const REPLACED_NOTE = /\s*Rule engine replaced the model's "([^"]+)"\.?/;
+function engineAction(found) {
+  const why = String(found?.why || "");
+  const d = why.match(SET_DATE_NOTE);
+  if (d) return `<p class="engine-act">${icon("check", 13)}<span>Checked by code: model said ${esc(shortDate(d[2]))} → rule engine set ${esc(shortDate(d[1]))}</span></p>`;
+  const r = why.match(REPLACED_NOTE);
+  if (r)
+    return `<p class="engine-act">${icon("check", 13)}<span>Checked by code: same conclusion as the model, titled with the official rule. The model wrote</span> <q class="engine-was term-skip" data-i18n-skip>${esc(r[1])}</q></p>`;
+  return "";
+}
+
 function resultCard(found, idx, timeline) {
   const match = timelineMatch(found, timeline);
   // Once matched, show the timeline's own title and date so Inbox and Today never disagree.
@@ -635,12 +699,15 @@ function resultCard(found, idx, timeline) {
   const notes = engineNotes(it.why, found);
   const checked = notes.checked && it.date === found.date;
   const prov = provenance(found, it);
+  const act = engineAction(found);
+  if (act) notes.why = notes.why.replace(SET_DATE_NOTE, "").replace(REPLACED_NOTE, "").trim();
   return `
   <article class="item r-${r}">
     <div class="datebox">${valid ? `<div class="m">${MONTHS[parseDate(it.date).getUTCMonth()]}</div><div class="d">${parseDate(it.date).getUTCDate()}</div>` : `<div class="m">TBD</div><div class="d">·</div>`}</div>
     <div style="min-width:0">
       <div class="item-title">${txt(it.title)}</div>
       <div class="item-meta"><span class="when">${when(it.date)}</span>${riskPill(r)}${catPill(it.category)}</div>
+      ${act}
       ${notes.why ? `<p class="item-why">${txt(notes.why)}</p>` : ""}
       ${it.steps?.length ? `<ol class="steplist">${it.steps.map((s) => `<li>${txt(s)}</li>`).join("")}</ol>` : ""}
       ${prov}
@@ -675,7 +742,7 @@ function provenance(found, shown) {
   const s = p.sentence;
   const quote = p.start >= 0 ? `${esc(s.slice(0, p.start))}<mark>${esc(s.slice(p.start, p.end))}</mark>${esc(s.slice(p.end))}` : esc(s);
   // A quote that states the card's date proves it; one that doesn't is only the basis the date was worked out from.
-  const label = p.start >= 0 ? "From the email:" : "Based on the email:";
+  const label = p.start >= 0 ? "From the email:" : found.dateChecked ? "Date worked out by the rule engine from:" : "Related line in the email:";
   return `<p class="prov"><span class="prov-label">${label}</span> <q class="prov-quote term-skip" data-i18n-skip>${quote}</q></p>`;
 }
 
@@ -1609,11 +1676,16 @@ function render() {
   if (draft !== undefined) state.draft = draft;
   const memo = changed ? null : focusMemo(main);
   const mobileTop = `<div class="mobile-top"><div class="brand"><span class="brand-mark" aria-hidden="true">${icon("today", 18).replace(P.today, '<circle cx="12" cy="5" r="2"/><path d="M12 7v14M8 11h8M5 15c0 3.3 3.1 6 7 6s7-2.7 7-6"/>')}</span><div class="brand-text"><strong>Anchor</strong><span>Demo data · ${LIVE_CLOCK ? "live clock" : "clock set to"} ${esc(utcDate(TODAY, { weekday: "short", month: "short", day: "numeric", year: "numeric" }))}</span></div></div><div class="top-actions">${langButton()}<button class="icon-btn" type="button" data-act="theme" aria-label="Toggle light and dark theme"></button></div></div>`;
-  main.innerHTML = `${mobileTop}${demoBanner()}<div class="${changed ? "view" : ""}">${views[r]()}</div>`;
+  main.innerHTML = `${mobileTop}${r === "today" && !introHidden() ? introStrip() : demoBanner()}<div class="${changed ? "view" : ""}">${views[r]()}</div>`;
   renderNav();
   renderTheme();
   if (r === "whatif") updateWhatIf();
   if (r === "inbox") fitTrace();
+  if (r === "inbox" && state.autoSample) {
+    const id = state.autoSample;
+    state.autoSample = null;
+    autoRunSample(id);
+  }
   if (r === "about" && changed) loadAiStats();
   restoreFocus(main, memo);
   if (FEATURES[r]?.mount) {
@@ -1668,6 +1740,18 @@ document.addEventListener("click", (e) => {
   }
   const t = e.target.closest("[data-act],[data-filter],[data-sample],[data-add]");
   if (!t) return;
+  if (t.dataset.act === "intro-hide") {
+    try {
+      localStorage.setItem("anchor.introHidden", "1");
+    } catch {}
+    render();
+    return;
+  }
+  if (t.dataset.act === "intro-run") {
+    state.autoSample = "offer";
+    location.hash = "#inbox";
+    return;
+  }
   if (t.dataset.act === "trace-more") {
     const i = Number(t.dataset.idx);
     state.traceOpen = state.traceOpen || new Set();
