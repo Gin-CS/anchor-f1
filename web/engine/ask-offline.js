@@ -266,13 +266,47 @@ function relatedItems(items, citations, today) {
 
 const noMatch = () => ({ answer: NO_MATCH_ANSWER, citations: [], related: [], confidence: "check-with-DSO", engine: "offline" });
 
+// Common student questions that no F-1 rule covers, with the office that does answer them.
+const OFF_TOPIC = [
+  {
+    test: /\b(driver'?s?|driving)\s+licen[cs]e|\bdmv\b|\bstate id\b|\b(california|ca)\s+id\b|\bid card\b/i,
+    answer: "This isn't an F-1 rule: driver's licenses and state ID cards come from the California DMV, not your DSO. Start at https://www.dmv.ca.gov",
+  },
+  {
+    test: /\bssn\b|\bsocial security\b/i,
+    answer: "This isn't an F-1 rule: the Social Security Administration issues SSNs, and as an F-1 student you need a job offer letter to apply. Start at https://www.ssa.gov",
+  },
+  {
+    test: /\b(tax|taxes|irs)\b/i,
+    answer: "This isn't an F-1 rule: the IRS answers general tax questions and has a page for international students. See https://www.irs.gov/individuals/international-taxpayers/foreign-students-scholars-teachers-researchers-and-exchange-visitors",
+  },
+  {
+    test: /\binsurance\b|\bship\b|\b(health|medical|dental)\s+(plan|coverage)\b/i,
+    answer: "This isn't an F-1 rule: student health insurance is UC SHIP, run by University Health Services. See https://uhs.berkeley.edu",
+  },
+  {
+    test: /\b(housing|lease|landlord|rent|dorms?|sublets?|roommates?)\b/i,
+    answer: "This isn't an F-1 rule: leases and housing questions go to your school's housing office, not your DSO. At Berkeley, start at https://housing.berkeley.edu",
+  },
+  {
+    test: /\bbank\b|\b(checking|savings) account\b/i,
+    answer: "This isn't an F-1 rule: each bank sets its own rules, and most accept your passport and I-20 to open an account. Ask the bank which documents it needs before you go.",
+  },
+];
+
+/** The office that answers a common non-immigration question, or null. Never cites a rule. */
+export function offTopicAnswer(question) {
+  const hit = OFF_TOPIC.find((entry) => entry.test.test(String(question ?? "")));
+  return hit ? { answer: hit.answer, citations: [], related: [], confidence: "check-with-DSO", engine: "offline" } : null;
+}
+
 /** Answer a question from the rule library and the student's own facts. Never invents a rule. */
 export function answerOffline(question, { rules, items, documents, today, profile } = {}) {
   const ruleList = Array.isArray(rules) ? rules : Object.values(rules || {});
   const raw = String(question ?? "");
   const text = raw + chineseHints(raw);
   const query = { text: ` ${allWords(text).join(" ")} `, set: new Set(tokens(text)) };
-  if (!query.set.size || !ruleList.length) return noMatch();
+  if (!query.set.size || !ruleList.length) return offTopicAnswer(raw) || noMatch();
 
   const day = isISO(today) ? today : new Date().toISOString().slice(0, 10);
   const facts = buildProfile(profile, documents);
@@ -298,7 +332,7 @@ export function answerOffline(question, { rules, items, documents, today, profil
     })
     .filter((entry) => entry.score >= MIN_SCORE)
     .sort((a, b) => b.score - a.score || a.order - b.order);
-  if (!scored.length) return noMatch();
+  if (!scored.length) return offTopicAnswer(raw) || noMatch();
 
   const top = scored[0];
   const chosen = [top.rule];

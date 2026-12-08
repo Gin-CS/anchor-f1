@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 import { documentStatus, documentItems, travelReadiness, countdown, longDate, isValidISO } from "../web/engine/documents.js";
 import { addDays, addMonths } from "../web/engine/rules-engine.js";
+import { travelCheck } from "../web/engine/travel.js";
 import { DOCUMENTS, DEMO_TODAY } from "../web/data/persona.js";
 import { RULE_BY_ID, SIX_MONTH_SOURCE } from "../web/data/rules.js";
 
@@ -130,6 +131,20 @@ test("I-20 signature: fresh is ok, within 60 days warns, expired is bad, and OPT
   const onOpt = statusOf(signed("2026-09-01", { ead }), "i20");
   assert.equal(onOpt.expires, "2027-03-01");
   assert.match(onOpt.detail, /6 months/);
+});
+
+test("My Documents and Travel check agree: a trip back Jan 5 is covered by the signature that runs to Jan 8", () => {
+  const docs = docsWith({ trip: { ...DOCUMENTS.trip, return: "2027-01-05" } });
+  const check = travelCheck({ documents: docs, trip: docs.trip, today: TODAY, programEnd: docs.i20.programEnd });
+  assert.equal(check.checks.find((c) => c.id === "i20").status, "pass");
+  assert.deepEqual([check.summary.passed, check.summary.toFix], [5, 1]);
+
+  const i20 = statusOf(docs, "i20");
+  assert.equal(i20.status, "ok");
+  assert.equal(i20.expires, "2027-01-08");
+  assert.match(i20.detail, /covers your return on Jan 5, 2027/);
+  const r = travelReadiness(documentStatus(docs, TODAY));
+  assert.deepEqual([r.ready, r.total], [3, 4], "only the visa still blocks the trip, as in Travel check");
 });
 
 test("I-20: a trip longer than five months is flagged", () => {

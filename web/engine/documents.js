@@ -1,6 +1,7 @@
 // Turns the student's immigration documents into statuses, countdowns and timeline deadlines. Pure: no DOM.
 import { RULE_BY_ID, WATCH_SEED, SIX_MONTH_EXEMPT, SIX_MONTH_SOURCE, AVR_DESTINATIONS } from "../data/rules.js";
 import { parseDate, fmt, addDays, addMonths, daysBetween } from "./rules-engine.js";
+import { travelCheck } from "./travel.js";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const TITLES = { passport: "Passport", visa: "F-1 visa stamp", i20: "Form I-20", i94: "I-94 record", ead: "EAD (OPT card)" };
@@ -202,7 +203,8 @@ function visaStatus(docs, today, trip) {
   });
 }
 
-function i20Status(docs, today, trip) {
+// `sig` is Travel check's own I-20 verdict for the trip on file, so both pages judge the signature the same way.
+function i20Status(docs, today, trip, sig) {
   const d = docs.i20;
   const months = docs.ead ? 6 : 12;
   const validity = `${months} months${docs.ead ? " while you are on OPT" : ""}`;
@@ -238,7 +240,8 @@ function i20Status(docs, today, trip) {
     });
 
   const warnings = [];
-  if (trip && trip.return > expires) {
+  const covered = trip && sig?.status === "pass";
+  if (trip && (sig ? sig.status === "fail" : trip.return > expires)) {
     warnings.push({
       headline: "New signature needed before your trip",
       detail: `Your travel signature is valid ${validity}, until ${until}. You come back ${fromWhere(trip)} on ${longDate(trip.return)}, ${plural(
@@ -254,7 +257,7 @@ function i20Status(docs, today, trip) {
       detail: `F-1 students can generally re-enter after five months or less abroad; a longer absence can mean you need a new I-20. Talk to your DSO before you book.`,
     });
   }
-  if (!warnings.length && daysLeft <= SOON_DAYS) {
+  if (!warnings.length && !covered && daysLeft <= SOON_DAYS) {
     warnings.push({
       headline: "Travel signature expires soon",
       detail: `Your travel signature is valid ${validity}, until ${until}. If you plan to travel after that, ask your DSO for a new one first.`,
@@ -263,6 +266,12 @@ function i20Status(docs, today, trip) {
   if (warnings.length)
     return entry("i20", { ...base, status: "warn", headline: warnings[0].headline, detail: warnings.map((w) => w.detail).join(" ") });
 
+  if (covered)
+    return entry("i20", {
+      ...base,
+      headline: "Travel signature covers your trip",
+      detail: `${sig.detail}${daysLeft <= SOON_DAYS ? " Get a new signature before any later trip." : ""}`,
+    });
   return entry("i20", {
     ...base,
     headline: "Travel signature valid",
@@ -380,7 +389,9 @@ function eadStatus(docs, today) {
 export function documentStatus(docs, today) {
   const d = docs && typeof docs === "object" ? docs : {};
   const trip = activeTrip(d, today);
-  return [passportStatus(d, today, trip), visaStatus(d, today, trip), i20Status(d, today, trip), i94Status(d, today), eadStatus(d, today)];
+  // With a trip on file, the I-20 verdict comes from the same engine Travel check runs.
+  const sig = trip ? travelCheck({ documents: d, trip, today, programEnd: d.i20?.programEnd }).checks.find((c) => c.id === "i20") : null;
+  return [passportStatus(d, today, trip), visaStatus(d, today, trip), i20Status(d, today, trip, sig), i94Status(d, today), eadStatus(d, today)];
 }
 
 /** Header summary: how many of the documents the student holds are ready, and what expires next. */
