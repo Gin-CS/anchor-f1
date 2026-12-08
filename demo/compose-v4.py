@@ -96,6 +96,8 @@ def add(paths, length, lines):
     pieces.extend(paths if isinstance(paths, list) else [paths])
     t += length
 
+# 0. Title card first, so the first frame (what a player shows before you press play) is never black
+add(encode(["-framerate", str(FPS), "-loop", "1", "-t", "1.6", "-i", str(B / "poster.png")], NORM, [], SEG / "00-title.mp4", 1.6), 1.6, [])
 # 1. Story (black cover ends at 1.18 s in the recording)
 add(clip("01-story", B / "story.mp4", 1.183, 30.6), 30.6, [("n01", 0.6), ("n02", 6.8), ("n03", 14.2), ("n04", 25.0)])
 # 1b. The problem and why it matters: five systems, one student
@@ -185,7 +187,7 @@ ins, g = ["-i", str(B / "video.mp4"), "-i", str(B / "audio.wav")], "[0:v]null[c0
 for i, (a, b, c) in enumerate(caps):
     ins += ["-i", str(text_png(c, "cap"))]
     g += f";[c{i}][{i + 2}:v]overlay=x=(W-w)/2:y=H-h-40:enable='between(t,{a:.2f},{b:.2f})'[c{i + 1}]"
-g += f";[c{len(caps)}]fade=t=in:d=0.6,fade=t=out:st={total - 1.2:.2f}:d=1.2[vout]"
+g += f";[c{len(caps)}]fade=t=out:st={total - 1.2:.2f}:d=1.2[vout]"
 (SEG / "vf.txt").write_text(g)
 out = DEMO.parent / "web" / "anchor-demo.mp4"
 run(["ffmpeg", "-v", "error", "-y", *ins, "-/filter_complex", str(SEG / "vf.txt"),
