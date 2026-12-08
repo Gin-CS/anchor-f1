@@ -12,7 +12,7 @@ PY = Y + BAR                 # page top edge
 R = 16                       # window corner radius
 
 
-def build(out_dir):
+def build(out_dir, url="gin-cs.github.io/anchor-f1", name="frame-bg.png"):
     bg = background(W, H)
     sh = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     ImageDraw.Draw(sh).rounded_rectangle([X, Y + 10, X + PW, PY + PH + 14], radius=R, fill=(0, 0, 0, 150))
@@ -24,7 +24,6 @@ def build(out_dir):
     for i, col in enumerate(((236, 106, 94), (244, 190, 80), (98, 196, 98))):
         cx = X + 26 + 22 * i
         d.ellipse([cx - 7, Y + BAR / 2 - 7, cx + 7, Y + BAR / 2 + 7], fill=col + (255,))
-    url = "gin-cs.github.io/anchor-f1"
     f = ImageFont.truetype(REG, 19)
     l, t, r, b = f.getbbox(url)
     uw = 520
@@ -32,11 +31,11 @@ def build(out_dir):
     d.rounded_rectangle([ux, Y + 8, ux + uw, Y + BAR - 8], radius=8, fill=(250, 251, 253, 255))
     d.text((ux + (uw - (r - l)) / 2 - l, Y + BAR / 2 - (b + t) / 2), url, font=f, fill=(92, 100, 118, 255))
     bg.alpha_composite(win)
-    bg.convert("RGB").save(out_dir / "frame-bg.png")
+    bg.convert("RGB").save(out_dir / name)
     mask = Image.new("L", (PW, PH), 0)
     ImageDraw.Draw(mask).rounded_rectangle([0, -R, PW - 1, PH - 1], radius=R, fill=255)
     mask.save(out_dir / "frame-mask.png")
-    return out_dir / "frame-bg.png", out_dir / "frame-mask.png"
+    return out_dir / name, out_dir / "frame-mask.png"
 
 
 if __name__ == "__main__":

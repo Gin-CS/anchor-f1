@@ -124,6 +124,8 @@ D = 0.45  # cross-fade between sections
 _k = [0]
 import frame
 FBG, FMASK = frame.build(B)
+# The live Qoder run was recorded on the local server, so its window shows that address, not the public site.
+FBG_LIVE, _ = frame.build(B, url="localhost:5173  ·  live Qoder server", name="frame-bg-live.png")
 WHOOSH = []
 POPS = []
 
@@ -135,14 +137,14 @@ def black_end(src):
     return float(m[0]) if m else 0.0
 
 
-def framed(src, s0, s1, out_len, chips=(), fade=True, hold=0.0):
+def framed(src, s0, s1, out_len, chips=(), fade=True, hold=0.0, bg=None):
     """Source seconds s0..s1 of a 2560x1600 recording, in the browser-window frame, played in out_len seconds."""
     _k[0] += 1
     speed = (s1 - s0) / (out_len - hold)
     g = (f"[0:v]setpts=(PTS-STARTPTS)/{speed:.5f}," + (f"tpad=stop_mode=clone:stop_duration={hold:.3f}," if hold else "")
          + f"fps={FPS},scale={frame.PW}:{frame.PH}:flags=lanczos,format=rgba[p];[2:v]format=gray,scale={frame.PW}:{frame.PH}[m];"
          f"[p][m]alphamerge[pm];[1:v][pm]overlay=x={frame.X}:y={frame.PY}:shortest=1,format=yuv420p,setsar=1[b0]")
-    ins = ["-ss", f"{s0:.3f}", "-t", f"{s1 - s0:.3f}", "-i", str(src), "-loop", "1", "-i", str(FBG), "-loop", "1", "-i", str(FMASK)]
+    ins = ["-ss", f"{s0:.3f}", "-t", f"{s1 - s0:.3f}", "-i", str(src), "-loop", "1", "-i", str(bg or FBG), "-loop", "1", "-i", str(FMASK)]
     for i, (png, y) in enumerate(chips):
         ins += ["-loop", "1", "-i", str(png)]
         out_at = max(0.8, min(2.6, out_len - 0.55))
@@ -225,13 +227,13 @@ s0 = o0 + 0.08
 scene([framed(R0, s0, s0 + 13.7, 13.7)], [("i1", 0.35)], dissolve=True)
 # 3. One end-to-end story: the internship email, read live by Qoder, checked by the rule engine, added to her plan
 run_at, done = o1 + m1["run"], o1 + m1["done"]
-p1 = framed(R1, o1 + 0.05, run_at + 1.05, run_at + 1.0 - 0.05, [(text_png("Agent Inbox", "chip"), chip_y)])
+p1 = framed(R1, o1 + 0.05, run_at + 1.05, run_at + 1.0 - 0.05, [(text_png("Agent Inbox", "chip"), chip_y)], bg=FBG_LIVE)
 wsec = round(done - run_at)
-p2 = framed(R1, run_at + 1.05, done + 0.2, 4.2, [(text_png(f"{LIVE} · {wsec}-second run, sped up", "chip"), chip_y)], fade=False)
+p2 = framed(R1, run_at + 1.05, done + 0.2, 4.2, [(text_png(f"{LIVE} · {wsec}-second run, sped up", "chip"), chip_y)], fade=False, bg=FBG_LIVE)
 post0 = o1 + m1["post"]
 # The recorder pauses between the results appearing and the walkthrough; the page is still then, so cut straight on.
 p3s = o1 + m1["checked"] - 0.25  # start on the camera move; the scroll before it is a still frame
-p3 = framed(R1, p3s, o1 + m1["end"], o1 + m1["end"] - p3s)
+p3 = framed(R1, p3s, o1 + m1["end"], o1 + m1["end"] - p3s, bg=FBG_LIVE)
 L1, L2 = dur(p1), dur(p2)
 c_at = L1 + L2 + (o1 + m1["checked"] - p3s)
 opt_at = L1 + L2 + (o1 + m1["opt"] - p3s)

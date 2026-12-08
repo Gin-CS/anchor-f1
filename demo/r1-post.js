@@ -7,7 +7,7 @@ async () => {
   const opt = $$("article.item").find((a) => /OPT, not CPT/.test(a.innerText)) || $$("article.item")[0];
   opt?.scrollIntoView({ behavior: "smooth", block: "center" });
   await sleep(1400);
-  const checkedEl = opt?.querySelector(".src-checked") || $(".src-checked");
+  const checkedEl = opt?.querySelector(".engine-act") || opt?.querySelector(".src-checked") || $(".src-checked");
   m.checked = now();
   pulse(checkedEl?.parentElement || checkedEl, 2400);
   await sleep(2600);

@@ -11,7 +11,7 @@ PARTS="${*:-r0 r1 r2}"
 
 ev() { devtools evaluate_script "$1" --pageId 2 2>&1 | grep -v '^```' | grep -v '^#' | grep -v '^$' | grep -v 'Page navigated' | head -3; }
 cover='() => { const d = document.createElement("div"); d.id = "blk"; d.style.cssText = "position:fixed;inset:0;background:#000;z-index:2147483647"; document.body.appendChild(d); return 1 }'
-open_at() { ev "() => { localStorage.clear(); localStorage.setItem('anchor.theme','light'); localStorage.setItem('anchor.lang','en'); location.href='$1'; return 1 }" >/dev/null; sleep 1; ev "() => { location.reload(); return 1 }" >/dev/null; sleep 4; }
+open_at() { ev "() => { localStorage.clear(); localStorage.setItem('anchor.theme','light'); localStorage.setItem('anchor.lang','en'); localStorage.setItem('anchor.introHidden','1'); location.href='$1'; return 1 }" >/dev/null; sleep 1; ev "() => { location.reload(); return 1 }" >/dev/null; sleep 4; }
 uncover() { sed 's/t0 = performance.now();/t0 = performance.now(); document.getElementById("blk")?.remove();/' "$1"; }
 
 devtools start >/dev/null 2>&1
