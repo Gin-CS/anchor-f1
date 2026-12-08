@@ -2,7 +2,7 @@
 
 Setup before you go up: Chrome on `http://localhost:5173/#today` (live Qoder mode), the Qoder app open on the
 Automations page in a second window, and the public link `https://gin-cs.github.io/anchor-f1/` ready to share.
-If the venue Wi-Fi is bad, use the public link: same app, offline agent, instant.
+If the venue Wi-Fi is bad, use the public link: same app; the built-in samples replay recorded live Qoder runs, and anything typed runs offline, instantly.
 
 ---
 
@@ -85,7 +85,7 @@ The video `web/anchor-demo.mp4` (1:46, also at https://gin-cs.github.io/anchor-f
 4. **The promised catch, live on Qoder's MiniMax-M4** (1:00): Agent Inbox reads the offer and says "file for OPT,
    not CPT". The wait is sped up and labeled.
 5. **More of what runs on Qoder** (1:08): the Money plan, the Watcher, Ask Anchor, then Calendar, What-if and 中文.
-6. **How Qoder built it** (1:23): the task list, plan-first specs, the Morning Watch automation, 151 tests.
+6. **How Qoder built it** (1:23): the task list, plan-first specs, the Morning Watch automation, 203 tests.
 7. **Close** (1:35).
 
 ### The story in your own words (30 seconds, if you tell it live)
@@ -103,7 +103,7 @@ How it maps to the rubric:
   features) and watches for rule changes every morning (Automation).
 - **Creativity:** "AI for understanding, code for the law": every AI answer is checked against her data before
   it is shown, and the video shows those checks working.
-- **Functionality:** 151 tests, the full flow works live and offline.
+- **Functionality:** 203 tests, the full flow works live and offline.
 - **Presentation:** the story first, then the product, then the proof.
 
 Live path if you demo by hand (about 2 minutes, `http://localhost:5173/#today`):
@@ -124,7 +124,7 @@ Reset the demo data before presenting: My Documents → **Reset to demo data**.
 - **What's AI and what's code?** Qoder extracts, classifies and plans from messy text. The rule engine owns the date
   math and cross-checks every model date. That split is deliberate.
 - **What if Qoder is down or slow?** The server validates the model output and falls back to an offline extractor with
-  the same schema. The public link always runs offline, so the demo can't break.
+  the same schema. The public link replays recorded live runs for the samples and runs typed text offline, so the demo can't break.
 - **Privacy?** Everything stays in the browser (localStorage). No accounts. The demo student is fictional.
 - **What's next?** Gmail/Outlook ingestion, push reminders from the morning brief, school-specific rules from each
   international office, and a DSO dashboard to spot at-risk students early.

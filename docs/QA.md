@@ -38,7 +38,7 @@ corrects it. The server also validates every item: real dates, allowed categorie
 
 **What if Qoder is slow or down?**
 The server falls back to an offline extractor with the exact same output format, so the user never sees an error.
-The public link always runs offline, so it's instant. A live Qoder run usually takes 20 to 60 seconds.
+On the public link, the built-in samples replay real MiniMax-M4 runs recorded on Dec 8 (each labeled with its real time and date), and anything typed runs offline, instantly. A live Qoder run usually takes 20 to 60 seconds.
 
 **What does "proactive" mean here?**
 Two things. The Watcher checks the Federal Register for F-1 and OPT changes. It flagged that a federal court vacated

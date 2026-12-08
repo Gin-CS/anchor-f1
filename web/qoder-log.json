@@ -245,5 +245,20 @@
       "web/glossary.js",
       "tests/calendar.test.mjs"
     ]
+  },
+  {
+    "step": "Judge-panel fixes, recorded live runs",
+    "tool": "Independent review",
+    "time": "2026-12-08T05:30:00",
+    "prompt": "A mock judging panel (product, engineering, video) scored the finalist build and listed what failed. Fixes were made outside Qoder; the recorded runs themselves are real MiniMax-M4 calls through the Qoder CLI.",
+    "result": "The rule engine now checks every model date against the email or the profile and drops the rest. Pasted emails keep their own dates and titles. The public site replays 17 recorded live runs for the built-in samples, labeled with real time and date. Each Inbox result quotes the email sentence it came from; money owed and money to win are shown apart; passport reminders at 12, 9 and 6 months. 203 tests pass.",
+    "files": [
+      "server/server.mjs",
+      "web/engine/extract.js",
+      "web/engine/replay.js",
+      "web/data/recorded-runs.js",
+      "web/engine/provenance.js",
+      "scripts/record-live.mjs"
+    ]
   }
 ]

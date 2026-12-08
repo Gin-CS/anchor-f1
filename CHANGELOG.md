@@ -2,7 +2,7 @@
 
 The version judged at the Berkeley AI Builders Hackathon (Dec 4, 2026) is tagged
 [`hackathon-final`](https://github.com/Gin-CS/anchor-f1/tree/hackathon-final). Everything below was added after
-Anchor was named a top-10 finalist, as allowed for the final review ("minor improvements, fix bugs, or polish").
+Anchor was named a top-10 finalist; the finalist email allowed improvements, bug fixes and polish before the final review.
 The core product is unchanged: paste text, the agent turns it into rule-grounded deadlines, the timeline and
 Status Shield keep the student in status. The new pages plug into the same rule library and rule engine.
 
@@ -127,3 +127,30 @@ Three rounds of independent review (a harsh "Qoder CTO" grading plus code review
   - "Do nothing about the $412" on an autopay-off loan is caught.
 - **Smoother demo video:** recorded at about 29 frames per second (was about 5), with an on-screen cursor, a slightly faster voice, and a title card instead of a black first frame.
 - **Demo video, final cut:** recorded at 1920x1200 (the page drawn at full resolution, not upscaled), smooth camera push-ins drawn by the browser instead of a pixel-stepping zoom filter, a problem card that builds as the narration names each system, Siri narration, and fresh live Qoder runs for Agent Inbox, Money and Watcher.
+
+### Judge-panel fixes and recorded live runs (Dec 8, outside Qoder)
+
+A mock judging panel (product, engineering and video reviewers, each scoring the five rubric rows) tried real emails and
+probed the code. What it found, and what changed:
+
+- **Every model date is checked.** The live agent's items must match the rule engine's reading of the email, take the
+  rule engine's date for the student's profile, or carry a date the email itself states (or allows, like "within 30
+  days"). Anything else is dropped and counted on the How it's built page.
+- **Pasted emails read correctly.** "Last day to drop a class: January 30" and "Since your I-20 expires soon, request
+  an extension by February 1" now produce deadlines. Words like "assistant" or "disregard" no longer trip the
+  injection filter, cards are deduplicated, titles come from the email's own sentence, and the critical count matches
+  the cards shown.
+- **Recorded live runs on the public site.** GitHub Pages has no server, so the built-in samples (5 Inbox emails, 5
+  Ask questions, the Money review, the Watcher brief and explanations, the DSO email polish) replay 17 real
+  MiniMax-M4 runs recorded on Dec 8 through the Qoder CLI. Each is labeled "Recorded live run" with its real
+  duration and date, and replays only for the exact same request. Anything typed runs offline in the browser.
+- **Show the source.** Each Inbox result quotes the email sentence it came from, with the date highlighted. Travel
+  check rows link their official source.
+- **Clearer numbers.** Today and Money show money owed in 30 days apart from scholarships she could win. Passport
+  renewal reminders at 12, 9 and 6 months. What-if warns when a trip returns after the program ends.
+- **Rule fixes.** Form 8843 is due June 15 when the student had no U.S. wages. Ask points off-topic questions (driver's
+  license, SSN, health insurance) to the right office. My Documents and Travel check agree on the travel signature.
+- **Demo banner** on every page, with a Reset demo button.
+
+Tests: 203, all passing.
+

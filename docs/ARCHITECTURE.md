@@ -141,7 +141,7 @@ the wrong tool.
   through the local library (`normalizeItems`, `server/server.mjs:344`) and drops unknown ids; the
   offline `matchRule()` (`web/engine/extract.js:162`) picks from the same array.
 - **Why:** a fabricated citation or an off-by-one legal date is catastrophic and unauditable; code is
-  testable (151 tests), reproducible offline, and identical on the static link, so the demo cannot
+  testable (203 tests), reproducible offline, and identical on the static link, so the demo cannot
   give a different answer because the venue Wi-Fi died.
 - **Honest boundary:** in live mode the model still proposes each item's *date*; the server validates
   that it is a real calendar date but does not run `rules-engine` on it. The hard "code does the
@@ -155,7 +155,7 @@ the wrong tool.
 | `tests/extract.test.mjs` (6) | End-to-end on the five persona samples: DSO → address 2026-12-12; scholarship → 2027-01-09 with $4,000 and "Pacific Rim"; offer → CPT 2027-04-26 and signing 2026-12-18; tax → 2027-04-15 grounded to `1040nr`/`form-8843`; loan → $412 on 12-15 and $25 on 12-25. The shared helper also asserts a 5-line trace, `origin: "agent"`, 2–3 steps per item, and date sorting + dedupe |
 | `tests/index.js` | Re-exports both suites so `node --test tests/` runs everything |
 
-Run: `npm test` — 151 tests total (rule engine, extractor, server gateway, documents, travel, ask, calendar, 中文).
+Run: `npm test` — 203 tests total (rule engine, extractor, server gateway, documents, travel, ask, calendar, 中文).
 
 ## 7. Demo-readiness review
 
