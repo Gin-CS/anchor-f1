@@ -5,6 +5,7 @@ import {
   addMonths,
   deriveDeadlines,
   statusShield,
+  tripAfterProgramEnd,
 } from "../web/engine/rules-engine.js";
 import { PERSONA } from "../web/data/persona.js";
 
@@ -89,4 +90,33 @@ test("statusShield scores 0-100 and drops when an overdue critical item is added
     `score should drop: ${lowered.score} < ${base.score}`
   );
   assert.ok(lowered.score >= 0 && lowered.score <= 100);
+});
+
+test("Form 8843: April 15 with U.S. wages, June 15 without, each rolling to next year once it passes", () => {
+  const tax = (hasUSWages, today) => deriveDeadlines({ ...PROFILE, hasUSWages }, today).find((i) => i.id === "rule-8843");
+  assert.equal(PERSONA.hasUSWages, true, "Mei works on campus, so the demo uses the April date");
+  assert.equal(tax(true, TODAY).date, "2027-04-15");
+  assert.equal(tax(true, TODAY).title, "Form 8843 + 1040-NR (tax year 2026)");
+  assert.equal(tax(true, "2027-04-15").date, "2027-04-15");
+  assert.equal(tax(true, "2027-04-16").date, "2028-04-15");
+  assert.equal(tax(true, "2027-04-16").title, "Form 8843 + 1040-NR (tax year 2027)");
+
+  const none = tax(false, TODAY);
+  assert.equal(none.date, "2027-06-15");
+  assert.equal(none.title, "Form 8843 (tax year 2026)");
+  assert.match(none.why, /June 15/);
+  assert.equal(tax(false, "2027-04-16").date, "2027-06-15", "no wages: still due this June after April 15");
+  assert.equal(tax(false, "2027-06-16").date, "2028-06-15");
+  // Unknown wages keep the earlier April date.
+  assert.equal(tax(undefined, TODAY).date, "2027-04-15");
+});
+
+test("tripAfterProgramEnd: warns only when the trip comes back after the program ends", () => {
+  assert.equal(tripAfterProgramEnd({ programEnd: "2027-05-14", tripReturn: "2027-01-12" }), false);
+  assert.equal(tripAfterProgramEnd({ programEnd: "2027-01-12", tripReturn: "2027-01-12" }), false, "same day is not after");
+  assert.equal(tripAfterProgramEnd({ programEnd: "2027-01-11", tripReturn: "2027-01-12" }), true);
+  assert.equal(tripAfterProgramEnd({ programEnd: "2026-12-01", tripReturn: "2027-01-12" }), true);
+  assert.equal(tripAfterProgramEnd({ programEnd: "", tripReturn: "2027-01-12" }), false);
+  assert.equal(tripAfterProgramEnd({ programEnd: "2027-01-11" }), false);
+  assert.equal(tripAfterProgramEnd({}), false);
 });

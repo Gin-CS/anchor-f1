@@ -935,6 +935,45 @@ a.src:hover {
   color: var(--faint);
   letter-spacing: 0;
 }
+.stats-5 {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.stat-link {
+  color: inherit;
+  text-decoration: none;
+  transition: border-color var(--t);
+}
+.stat-link:hover {
+  border-color: var(--border-2);
+}
+
+/* Demo notice: one slim line at the top of every page. */
+.demo-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  padding: 6px 6px 6px var(--s3);
+  margin: 0 0 var(--s5);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  background: var(--panel-2);
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.4;
+}
+.demo-bar p {
+  margin: 0;
+  min-width: 0;
+}
+.demo-bar strong {
+  margin-right: 0.3em;
+  color: var(--text);
+  font-weight: 600;
+}
+.demo-bar .btn {
+  flex: none;
+}
 
 /* Timeline */
 .toolbar {
@@ -1298,6 +1337,32 @@ ol.steplist li::marker {
   font-size: 13px;
   font-style: italic;
 }
+/* Inbox provenance: the pasted sentence a result came from, its date highlighted. */
+.prov {
+  margin: var(--s3) 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.prov-label {
+  font-weight: 600;
+  color: var(--text);
+}
+.prov-quote {
+  quotes: "“" "”";
+}
+.prov mark {
+  background: rgb(var(--amber-rgb) / 0.16);
+  color: var(--text);
+  border-radius: 3px;
+  padding: 0 2px;
+}
+.wi-trip-dates {
+  margin-top: var(--s1);
+  font-size: 12.5px;
+  color: var(--faint);
+}
+
 .banner {
   display: flex;
   gap: var(--s3);

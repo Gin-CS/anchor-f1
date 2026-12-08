@@ -363,6 +363,20 @@
 .tc-src-label {
   font-size: 12px;
   color: var(--faint);
+  min-width: 0;
+}
+.tc-src-label a {
+  color: var(--accent-text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  overflow-wrap: anywhere;
+}
+.tc-checked {
+  margin: var(--s4) 0 0;
+  padding-top: var(--s3);
+  border-top: 1px solid var(--border);
+  font-size: 12px;
+  color: var(--faint);
 }
 
 .tc-step {

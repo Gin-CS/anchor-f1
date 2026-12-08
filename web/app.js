@@ -3,11 +3,13 @@ import { scoreUpdate } from "./engine/watch-score.js";
 import { RULE_BY_ID, WATCH_SEED } from "./data/rules.js";
 import { PERSONA, SEED_ITEMS, SAMPLES, DOCUMENTS, DEMO_TODAY } from "./data/persona.js";
 import { FEATURES } from "./features/index.js";
-import { deriveDeadlines, statusShield, riskOf, daysBetween, addDays, todayISO, parseDate } from "./engine/rules-engine.js";
+import { deriveDeadlines, statusShield, riskOf, daysBetween, addDays, todayISO, parseDate, tripAfterProgramEnd } from "./engine/rules-engine.js";
 import { initI18n, langButton } from "./i18n/index.js";
 import { annotate } from "./glossary.js";
 import { AI_SETTINGS } from "./engine/ai-tasks.js";
 import { sameDeadline, timelineMatch, shownItem, retraceForShown, uniqueShown, resultStatus, addAllPlan } from "./engine/extract.js";
+import { sourceSentence } from "./engine/provenance.js";
+import { moneySplit } from "./engine/money-review.js";
 
 /* ---------- helpers ---------- */
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -69,6 +71,24 @@ const LIVE_CLOCK = new URLSearchParams(location.search).get("clock") === "live";
 const utcDate = (iso, opts) => parseDate(iso).toLocaleDateString("en-US", { ...opts, timeZone: "UTC" });
 const clockLabel = () =>
   `${LIVE_CLOCK ? "Live clock" : "Demo clock"} · ${utcDate(TODAY, { weekday: "short", month: "short", day: "numeric", year: "numeric" })}`;
+// One slim demo notice at the top of every page (Stripe test-mode style). Reset clears Anchor's saved data only:
+// the language and theme choices stay, and other sites on this origin are never touched.
+const KEEP_ON_RESET = new Set(["anchor.theme", "anchor.lang"]);
+function demoBanner() {
+  const clock = LIVE_CLOCK
+    ? "and the clock is live."
+    : `and the date is set to ${utcDate(DEMO_TODAY, { month: "short", day: "numeric", year: "numeric" })}.`;
+  return `<div class="demo-bar term-skip" role="note"><p><strong>Demo:</strong><span>Mei Lin is a fictional F-1 student, ${esc(clock)} Your changes stay in this browser.</span></p><button class="btn btn-sm" type="button" data-act="demo-reset">${icon("refresh", 14)}Reset demo</button></div>`;
+}
+function resetDemo() {
+  for (const box of [localStorage, sessionStorage]) {
+    try {
+      const keys = Array.from({ length: box.length }, (_, i) => box.key(i)).filter((k) => k?.startsWith("anchor.") && !KEEP_ON_RESET.has(k));
+      for (const k of keys) box.removeItem(k);
+    } catch {}
+  }
+  location.reload();
+}
 const motion = () => (window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth");
 const isNarrow = () => window.innerWidth <= 760;
 const MOD_KEY = /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl";
@@ -343,7 +363,7 @@ function viewToday() {
     .slice(0, 3);
   const in14 = open.filter((i) => daysBetween(TODAY, i.date) <= 14);
   const crit = open.filter((i) => ["overdue", "critical"].includes(risk(i)) && daysBetween(TODAY, i.date) <= 14);
-  const stake = open.filter((i) => i.amount && daysBetween(TODAY, i.date) >= 0 && daysBetween(TODAY, i.date) <= 30).reduce((s, i) => s + Number(i.amount), 0);
+  const cash = moneySplit(items, TODAY);
   const counts = Object.fromEntries(CATS.map((c) => [c, items.filter((i) => i.category === c).length]));
   const shown = state.filter === "all" ? items : items.filter((i) => i.category === state.filter);
 
@@ -423,11 +443,12 @@ function viewToday() {
     </div>
   </section>
 
-  <section class="stats">
+  <section class="stats stats-5">
     <div class="card stat"><div class="label">Deadlines</div><div class="value">${open.length}<small> open</small></div></div>
     <div class="card stat"><div class="label">Due in 14 days</div><div class="value">${in14.length}</div></div>
     <div class="card stat"><div class="label">Critical in 14 days</div><div class="value" style="color:${crit.length ? "var(--red-text)" : "inherit"}">${crit.length}</div></div>
-    <div class="card stat"><div class="label">Money at stake in 30 days</div><div class="value">${money(stake)}</div></div>
+    <a class="card stat stat-link" href="#money"><div class="label">You owe in 30 days</div><div class="value">${money(cash.owe.total)}</div></a>
+    <a class="card stat stat-link" href="#money"><div class="label">You could win</div><div class="value">${money(cash.win.total)}</div></a>
   </section>
 
   <div class="section-head" id="timeline-head">
@@ -591,7 +612,7 @@ function resultCard(found, idx, timeline) {
       <div class="item-meta"><span class="when">${when(it.date)}</span>${riskPill(r)}${catPill(it.category)}</div>
       ${it.why ? `<p class="item-why">${txt(it.why)}</p>` : ""}
       ${it.steps?.length ? `<ol class="steplist">${it.steps.map((s) => `<li>${txt(s)}</li>`).join("")}</ol>` : ""}
-      ${it.evidence ? `<blockquote class="evidence">“${esc(it.evidence)}”</blockquote>` : ""}
+      ${provenance(found, it)}
       <div class="item-foot">${sourceChip(it.source, it)}${it.ruleId && RULE_BY_ID[it.ruleId] ? `<span class="faint" style="font-size:12px">Rule: ${esc(RULE_BY_ID[it.ruleId].title)}</span>` : ""}</div>
     </div>
     <div class="item-side">
@@ -601,6 +622,16 @@ function resultCard(found, idx, timeline) {
       }</button>
     </div>
   </article>`;
+}
+
+// "From the email:" plus the pasted sentence this result came from, its date phrase highlighted (engine/provenance.js).
+// Nothing when no sentence of the pasted text clears the bar.
+function provenance(found, shown) {
+  const p = sourceSentence(state.resultsText, found, shown);
+  if (!p) return "";
+  const s = p.sentence;
+  const quote = p.start >= 0 ? `${esc(s.slice(0, p.start))}<mark>${esc(s.slice(p.start, p.end))}</mark>${esc(s.slice(p.end))}` : esc(s);
+  return `<p class="prov"><span class="prov-label">From the email:</span> <q class="prov-quote term-skip" data-i18n-skip>${quote}</q></p>`;
 }
 
 function viewWhatIf() {
@@ -677,9 +708,21 @@ function updateWhatIf(pulse = false) {
     hv.textContent = `${hours} h`;
     hv.classList.toggle("over", over);
   }
-  $("#wi-warn").innerHTML = over
-    ? `<div class="banner warn" style="margin:var(--s4) 0 0">${icon("alert", 18)}<div><strong>${hours} hours breaks the 20-hour limit.</strong> On-campus work may not exceed 20 hours a week while school is in session. Ask your supervisor to cap shifts today.</div></div>`
-    : "";
+  // The trip keeps its length from My Documents; moving the departure here moves the return with it.
+  const baseTrip = baseProfile();
+  const tripReturn =
+    isISO(baseTrip.plannedReturn) && isISO(baseTrip.plannedTrip) && isISO(w.plannedTrip)
+      ? addDays(baseTrip.plannedReturn, daysBetween(baseTrip.plannedTrip, w.plannedTrip))
+      : null;
+  const lateTrip = tripAfterProgramEnd({ programEnd: w.programEnd, tripReturn });
+  $("#wi-warn").innerHTML = [
+    over
+      ? `<div class="banner warn" style="margin:var(--s4) 0 0">${icon("alert", 18)}<div><strong>${hours} hours breaks the 20-hour limit.</strong> On-campus work may not exceed 20 hours a week while school is in session. Ask your supervisor to cap shifts today.</div></div>`
+      : "",
+    lateTrip
+      ? `<div class="banner warn wi-trip-warn" style="margin:var(--s4) 0 0">${icon("alert", 18)}<div><strong>Your trip returns after your program ends.</strong> <span>Leaving the U.S. after your program ends usually ends F-1 status unless you're re-entering on approved OPT with your EAD and a job. Check with your DSO before you book.</span><div class="wi-trip-dates tnum">Program ends ${shortDate(w.programEnd)} · Trip returns ${shortDate(tripReturn)}</div></div></div>`
+      : "",
+  ].join("");
 
   const sum = $("#wi-sum");
   if (sum) {
@@ -688,10 +731,11 @@ function updateWhatIf(pulse = false) {
     const parts = [
       n ? `${n} deadline${n > 1 ? "s" : ""} ${verb}` : "Same as the demo plan",
       over ? `${hours} h is over the 20 h limit` : "",
+      lateTrip ? "Trip returns after program end" : "",
       isISO(w.programEnd) ? `OPT window ${shortDate(addDays(w.programEnd, -90))} – ${shortDate(addDays(w.programEnd, 60))}` : "No program end date",
     ];
     $("#wi-sum-t").textContent = parts.filter(Boolean).join(" · ");
-    sum.classList.toggle("warn", over);
+    sum.classList.toggle("warn", over || lateTrip);
     if (pulse) {
       sum.classList.remove("pulse");
       void sum.offsetWidth;
@@ -866,15 +910,12 @@ async function reviewMoneyNow() {
 
 function viewMoney() {
   const items = allItems();
-  const open = items.filter((i) => !i.done);
   const sch = items.filter((i) => i.category === "scholarship");
   const moneyItems = items.filter((i) => i.category === "money");
   const loan = moneyItems.find((i) => /loan/i.test(i.title));
   const tuition = moneyItems.find((i) => /tuition/i.test(i.title));
-  const stake = open.filter((i) => i.amount && daysBetween(TODAY, i.date) >= 0 && daysBetween(TODAY, i.date) <= 30);
-  const stakeTotal = stake.reduce((s, i) => s + Number(i.amount), 0);
-  const schOpen = sch.filter((i) => !i.done);
-  const schTotal = schOpen.reduce((s, i) => s + Number(i.amount || 0), 0);
+  // Bills are certain and awards are not, so the two are never added into one total.
+  const { owe, win } = moneySplit(items, TODAY);
   return `
   <header class="page-head">
     <div>
@@ -885,10 +926,10 @@ function viewMoney() {
   </header>
   ${moneyPlanCard(items)}
   <section class="grid g-2">
-    <div class="card"><div class="faint" style="font-size:12.5px">At stake in the next 30 days</div><div class="big" style="margin-top:4px">${money(stakeTotal)}</div>
-      <div class="muted" style="font-size:13px;margin-top:6px">${stake.length ? stake.map((s) => `${esc(s.title.split(":")[0])} (${money(s.amount)})`).join(" · ") : "Nothing due in 30 days."}</div></div>
-    <div class="card"><div class="faint" style="font-size:12.5px">Open scholarships</div><div class="big" style="margin-top:4px;color:var(--text)">${money(schTotal)}</div>
-      <div class="muted" style="font-size:13px;margin-top:6px">${schOpen.length} open application${schOpen.length === 1 ? "" : "s"}</div></div>
+    <div class="card"><div class="faint" style="font-size:12.5px">You owe in the next 30 days</div><div class="big" style="margin-top:4px">${money(owe.total)}</div>
+      <div class="muted" style="font-size:13px;margin-top:6px">${owe.items.length ? owe.items.map((s) => `${esc(s.title.split(":")[0])} (${money(s.amount)})`).join(" · ") : "Nothing due in 30 days."}</div></div>
+    <div class="card"><div class="faint" style="font-size:12.5px">You could win</div><div class="big" style="margin-top:4px;color:var(--text)">${money(win.total)}</div>
+      <div class="muted" style="font-size:13px;margin-top:6px">${win.items.length} open application${win.items.length === 1 ? "" : "s"}${win.soon ? ` · ${money(win.soon)} closes in the next 30 days` : ""}</div></div>
   </section>
   <div class="section-head"><h2>Scholarships</h2></div>
   <div class="card">
@@ -1290,6 +1331,7 @@ async function runAgent() {
   state.draft = text;
   state.running = true;
   state.results = [];
+  state.resultsText = text;
   state.resultAdded = new Set();
   state.trace = STEP_NAMES.map(() => ({ status: "idle", detail: "" }));
   state.traceOpen = new Set();
@@ -1484,7 +1526,7 @@ function render() {
   if (draft !== undefined) state.draft = draft;
   const memo = changed ? null : focusMemo(main);
   const mobileTop = `<div class="mobile-top"><div class="brand"><span class="brand-mark" aria-hidden="true">${icon("today", 18).replace(P.today, '<circle cx="12" cy="5" r="2"/><path d="M12 7v14M8 11h8M5 15c0 3.3 3.1 6 7 6s7-2.7 7-6"/>')}</span><div class="brand-text"><strong>Anchor</strong><span>Demo data · ${LIVE_CLOCK ? "live clock" : "clock set to"} ${esc(utcDate(TODAY, { weekday: "short", month: "short", day: "numeric", year: "numeric" }))}</span></div></div><div class="top-actions">${langButton()}<button class="icon-btn" type="button" data-act="theme" aria-label="Toggle light and dark theme"></button></div></div>`;
-  main.innerHTML = `${mobileTop}<div class="${changed ? "view" : ""}">${views[r]()}</div>`;
+  main.innerHTML = `${mobileTop}${demoBanner()}<div class="${changed ? "view" : ""}">${views[r]()}</div>`;
   renderNav();
   renderTheme();
   if (r === "whatif") updateWhatIf();
@@ -1617,6 +1659,7 @@ document.addEventListener("click", (e) => {
   else if (act === "wi-jump") $("#wi-diff")?.scrollIntoView({ behavior: motion(), block: "start" });
   else if (act === "scan") scan();
   else if (act === "theme") toggleTheme();
+  else if (act === "demo-reset") resetDemo();
   else if (act === "wireset") {
     state.wi = wiDefaults();
     render();

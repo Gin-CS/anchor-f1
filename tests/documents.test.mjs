@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { documentStatus, documentItems, travelReadiness, countdown, longDate, isValidISO } from "../web/engine/documents.js";
+import { documentStatus, documentItems, travelReadiness, countdown, longDate, isValidISO, passportReminders } from "../web/engine/documents.js";
 import { addDays, addMonths } from "../web/engine/rules-engine.js";
 import { travelCheck } from "../web/engine/travel.js";
 import { DOCUMENTS, DEMO_TODAY } from "../web/data/persona.js";
@@ -276,5 +276,38 @@ test("malformed stored documents never throw", () => {
     assert.equal(all.length, 5);
     assert.ok(Array.isArray(documentItems(docs, TODAY)));
     assert.ok(travelReadiness(all).total >= 0);
+  }
+});
+
+test("passport reminders: 12, 9 and 6 months before expiry, with passed ones marked", () => {
+  const r = passportReminders(DOCUMENTS, TODAY);
+  assert.deepEqual(r.reminders.map((x) => [x.months, x.date, x.passed]), [
+    [12, "2026-05-20", true],
+    [9, "2026-08-20", true],
+    [6, "2026-11-20", true],
+  ]);
+  // All three passed, so the renew-by date is the one the timeline's "Renew passport" item uses.
+  const renew = documentItems(DOCUMENTS, TODAY).find((i) => i.id === "doc-passport-renew");
+  assert.equal(r.renewBy, renew.date);
+  assert.equal(r.renewBy, "2027-01-07");
+
+  const later = passportReminders(docsWith({ passport: { ...DOCUMENTS.passport, expires: "2028-03-01" } }), TODAY);
+  assert.deepEqual(later.reminders.map((x) => x.passed), [false, false, false]);
+  assert.equal(later.renewBy, "2027-09-01", "six months ahead is the renew-by date while it is still ahead");
+  assert.equal(passportReminders(docsWith({ passport: { ...DOCUMENTS.passport, expires: "" } }), TODAY), null);
+  assert.equal(passportReminders({}, TODAY), null);
+});
+
+test("passport reminders agree with the card: the six-month reminder has passed exactly when the card says renew soon", () => {
+  for (const country of ["Taiwan", "Vietnam"]) {
+    for (let i = 0; i < 400; i += 3) {
+      const expires = addDays("2027-03-01", i);
+      // No trip, so the card's status depends only on the expiry.
+      const docs = { ...structuredClone(DOCUMENTS), trip: null, passport: { ...DOCUMENTS.passport, country, expires } };
+      const s = statusOf(docs, "passport");
+      const soon = country === "Taiwan" ? /start the renewal soon/.test(s.detail) : s.status === "warn";
+      const six = passportReminders(docs, TODAY).reminders.find((x) => x.months === 6);
+      assert.equal(six.passed, soon, `${country} ${expires}: six-month reminder passed=${six.passed}, card soon=${soon}`);
+    }
   }
 });

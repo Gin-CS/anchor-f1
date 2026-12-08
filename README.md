@@ -66,7 +66,7 @@ date math, so a model can never miscompute a legal deadline.
   your own dates, with a citation on every answer.
 - **Agent Inbox**: the live 5-step pipeline with a visible trace.
 - **What-if simulator**: move your graduation date and watch the OPT window, grace period and CPT deadline recompute.
-- **Money**: scholarships, loan and tuition, with the total at stake in the next 30 days.
+- **Money**: scholarships, loan and tuition, with what you owe in the next 30 days kept apart from what you could win.
 - **Watcher**: a proactive agent that scans the Federal Register API for F-1 / OPT changes and explains why each one
   matters to you. Seeded with the Nov 16, 2026 court decision vacating the duration-of-status rule.
 - **中文 / English**: the whole interface switches to Simplified Chinese; official terms (F-1, OPT, I-20, SEVIS) stay

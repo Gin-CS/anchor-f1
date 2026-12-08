@@ -11,6 +11,9 @@ const ECFR = "https://www.ecfr.gov/current/title-8/chapter-I/subchapter-B/part-2
 const ECFR_2141 = "https://www.ecfr.gov/current/title-8/chapter-I/subchapter-B/part-214/section-214.1";
 const SITS_CPT_REMINDERS = "https://studyinthestates.dhs.gov/2019/07/read-these-curricular-practical-training-reminders";
 
+// The day every official link in this file was last opened and checked by hand. Travel check shows it.
+export const LINKS_CHECKED = "2026-12-07";
+
 export const RULES = [
   {
     id: "opt-window",

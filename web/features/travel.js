@@ -1,6 +1,8 @@
 // Travel check: enter a trip, get a go / no-go verdict grounded in the official rule library, a dated fix plan and a drafted DSO email.
 import { travelCheck, draftDsoEmail } from "../engine/travel.js";
 import { DOCUMENTS } from "../data/persona.js";
+import { LINKS_CHECKED } from "../data/rules.js";
+import { longDate } from "../engine/documents.js";
 
 export const meta = { id: "travel", label: "Travel check" };
 
@@ -70,6 +72,15 @@ function stripHTML(ctx, trip, result) {
   </div>`;
 }
 
+// "Source: <label>" linked to the official page from data/rules.js (GOV.UK style), plain text when there is no real URL.
+function sourceLine(ctx, src) {
+  const { esc } = ctx.h;
+  if (!src?.label) return "";
+  const real = src.url && src.url !== "#" && /^https:\/\//.test(src.url);
+  const label = real ? `<a href="${esc(src.url)}" target="_blank" rel="noopener">${esc(src.label)}</a>` : esc(src.label);
+  return `<span class="tc-src-label">Source: ${label}</span>`;
+}
+
 function resultsHTML(ctx, documents, trip, { pop = false } = {}) {
   const { esc, shortDate, relDays, sourceChip, stepsBlock, riskPill, risk } = ctx.h;
   const result = runCheck(ctx, documents, trip);
@@ -105,7 +116,7 @@ function resultsHTML(ctx, documents, trip, { pop = false } = {}) {
               ? `<p class="tc-fix">${ic(ctx, "arrow", 14)}<span><strong>${esc(c.fix.title)}</strong> <span class="tc-due tnum">by ${esc(shortDate(c.fix.by))} · ${esc(relDays(c.fix.by))}</span></span></p>`
               : ""
           }
-          <div class="tc-check-foot">${sourceChip(c.source)}<span class="tc-src-label">${esc(c.source?.label || "")}</span></div>
+          <div class="tc-check-foot">${sourceChip(c.source)}${sourceLine(ctx, c.source)}</div>
         </div>
       </li>`;
     })
@@ -140,6 +151,7 @@ function resultsHTML(ctx, documents, trip, { pop = false } = {}) {
     <section class="card tc-card" aria-labelledby="tcChecksTitle">
       <div class="card-head"><h2 id="tcChecksTitle">Re-entry checklist</h2><span class="hint">${result.checks.length} checks, each with its source</span></div>
       <ul class="tc-checks">${checks}</ul>
+      <p class="tc-checked">Official links checked ${esc(longDate(LINKS_CHECKED))}</p>
     </section>
     <section class="card tc-card" aria-labelledby="tcPlanTitle">
       <div class="card-head"><h2 id="tcPlanTitle">${hasFixes ? "Fix plan" : "Before you fly"}</h2><span class="hint">${result.fixPlan.length} ${result.fixPlan.length === 1 ? "step" : "steps"}, in date order</span></div>
