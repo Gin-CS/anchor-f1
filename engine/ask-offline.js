@@ -32,6 +32,38 @@ const EXTRA_KEYWORDS = {
   "opt-unemployment": ["lost job", "lose job"],
 };
 
+// Chinese questions: append the English words the rule keywords use, so the same scoring works. Longest terms win.
+const ZH_TERMS = [
+  ["没有收入", "no income"], ["零收入", "no income"], ["无收入", "no income"],
+  ["签证过期", "visa expired"], ["签证到期", "visa expired"], ["签证面试", "visa appointment"], ["续签", "renew visa"],
+  ["旅行签名", "travel signature"], ["旅行签字", "travel signature"], ["签名", "signature"], ["签字", "signature"],
+  ["校内", "on campus"], ["校外", "off campus"], ["打工", "work"], ["工作", "work"], ["上班", "work"],
+  ["小时", "hours"], ["钟头", "hours"],
+  ["旅行", "travel"], ["旅游", "travel"], ["出国", "travel"], ["回国", "travel home"], ["回家", "travel home"],
+  ["机票", "flight"], ["航班", "flight"], ["寒假", "winter break"], ["签证", "visa"],
+  ["过期", "expired"], ["到期", "expired"], ["失效", "expired"],
+  ["报税", "tax"], ["纳税", "tax"], ["税", "tax"], ["收入", "income"], ["工资", "wages"],
+  ["搬家", "moved new address"], ["地址", "address"], ["护照", "passport"], ["六个月", "six months"],
+  ["实习", "internship"], ["毕业", "graduation"], ["申请", "apply"], ["宽限期", "grace period"], ["失业", "unemployment"],
+  ["学分", "units"], ["退课", "drop"], ["选课", "enrollment"], ["全日制", "full time"], ["助学金", "financial aid"],
+  ["加拿大", "canada"], ["墨西哥", "mexico"], ["台湾", "taiwan"], ["五个月", "five months"],
+].sort((a, b) => b[0].length - a[0].length);
+
+function chineseHints(text) {
+  if (!/[\u3400-\u9fff]/.test(text)) return "";
+  const hits = [];
+  const taken = new Array(text.length).fill(false);
+  for (const [zh, en] of ZH_TERMS) {
+    for (let at = text.indexOf(zh); at !== -1; at = text.indexOf(zh, at + zh.length)) {
+      if (taken.slice(at, at + zh.length).some(Boolean)) continue;
+      taken.fill(true, at, at + zh.length);
+      hits.push([at, en]);
+    }
+  }
+  const hours = [...text.matchAll(/(\d{1,3})\s*个?小时/g)].map((m) => [m.index, `${m[1]} hours`]);
+  return " " + [...hits, ...hours].sort((a, b) => a[0] - b[0]).map((h) => h[1]).join(" ");
+}
+
 const STOP = new Set(
   "a an the i me my mine you your we is am are was were be been do does did can could should would will may might must have has had to of in on at for from with without by as and or but if then so it its this that these those there what when where which who how why many much any some no not out up about into than also just still need want get got make go going im ive dont u s us f1 student day please anchor per each every after before more most least long".split(
     " ",
@@ -229,7 +261,8 @@ const noMatch = () => ({ answer: NO_MATCH_ANSWER, citations: [], related: [], co
 /** Answer a question from the rule library and the student's own facts. Never invents a rule. */
 export function answerOffline(question, { rules, items, documents, today, profile } = {}) {
   const ruleList = Array.isArray(rules) ? rules : Object.values(rules || {});
-  const text = String(question ?? "");
+  const raw = String(question ?? "");
+  const text = raw + chineseHints(raw);
   const query = { text: ` ${allWords(text).join(" ")} `, set: new Set(tokens(text)) };
   if (!query.set.size || !ruleList.length) return noMatch();
 
