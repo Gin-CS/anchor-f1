@@ -1,5 +1,6 @@
 // Travel check: enter a trip, get a go / no-go verdict grounded in the official rule library, a dated fix plan and a drafted DSO email.
 import { travelCheck, draftDsoEmail } from "../engine/travel.js";
+import { recordedLabel, RECORDED_TITLE } from "../engine/replay.js";
 import { DOCUMENTS } from "../data/persona.js";
 
 export const meta = { id: "travel", label: "Travel check" };
@@ -291,6 +292,17 @@ export function mount(root, ctx) {
     if (polishBadge) polishBadge.innerHTML = "";
     if (typeof dialog.showModal === "function") dialog.showModal();
     else dialog.setAttribute("open", "");
+    // No live server (the public copy): offer the polish only for the built-in draft, which has a recorded live run.
+    if (polishBtn && ctx.engine !== "qoder") {
+      polishBtn.hidden = true;
+      const draft = { subject: subject.value, body: body.value };
+      import("../engine/agent.js")
+        .then((mod) => (mod.NO_SERVER && mod.hasRecorded ? mod.hasRecorded("api/ai/dso-email", draft) : false))
+        .then((has) => {
+          if (has && dialog.open && subject.value === draft.subject && body.value === draft.body) polishBtn.hidden = false;
+        })
+        .catch(() => {});
+    }
   }
 
   function closeEmail() {
@@ -330,7 +342,9 @@ export function mount(root, ctx) {
         body.value = r.body;
         draftCache = { ...draftCache, subject: r.subject, body: r.body };
         polishLabel.textContent = "Undo polish";
-        polishBadge.innerHTML = `<span class="ask-engine ask-engine-live">${ic(ctx, "spark", 12)}Qoder · ${ctx.h.esc(r.model)} · ${Math.max(1, Math.round(r.ms / 1000))}s</span>`;
+        polishBadge.innerHTML = r.recorded
+          ? `<span class="ask-engine ask-engine-live" title="${ctx.h.esc(RECORDED_TITLE)}">${ic(ctx, "spark", 12)}${ctx.h.esc(recordedLabel(r.recorded, r.model))}</span>`
+          : `<span class="ask-engine ask-engine-live">${ic(ctx, "spark", 12)}Qoder · ${ctx.h.esc(r.model)} · ${Math.max(1, Math.round(r.ms / 1000))}s</span>`;
         copyStatus.textContent = "Polished. Anchor checked that every date, amount, placeholder and status term (F-1, I-20, SEVIS) is still there.";
       } else {
         polishLabel.textContent = "Polish with Qoder";

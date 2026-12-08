@@ -7,6 +7,7 @@ import { deriveDeadlines, statusShield, riskOf, daysBetween, addDays, todayISO, 
 import { initI18n, langButton } from "./i18n/index.js";
 import { annotate } from "./glossary.js";
 import { AI_SETTINGS } from "./engine/ai-tasks.js";
+import { recordedLabel, recordedDay, RECORDED_TITLE, STATIC_BADGE, STATIC_BADGE_TITLE } from "./engine/replay.js";
 import { sameDeadline, timelineMatch, shownItem, retraceForShown, uniqueShown, resultStatus, addAllPlan } from "./engine/extract.js";
 
 /* ---------- helpers ---------- */
@@ -487,9 +488,13 @@ function viewInbox() {
   const badge =
     state.engine === "checking"
       ? `<span class="engine"><span class="spinner" style="width:10px;height:10px"></span>Checking engine</span>`
-      : live
-        ? `<span class="engine live"><span class="dot"></span>Qoder agent: live</span>`
-        : `<span class="engine" title="The agent runs in your browser; with the local server it runs live on Qoder"><span class="dot"></span>Runs in your browser</span>`;
+      : state.lastRecorded
+        ? `<span class="engine live" title="${esc(RECORDED_TITLE)}"><span class="dot"></span>${esc(recordedLabel(state.lastRecorded.recorded, state.lastRecorded.model))}</span>`
+        : live
+          ? `<span class="engine live"><span class="dot"></span>Qoder agent: live</span>`
+          : state.agent?.NO_SERVER
+            ? `<span class="engine" title="${esc(STATIC_BADGE_TITLE)}"><span class="dot"></span>${esc(STATIC_BADGE)}</span>`
+            : `<span class="engine" title="The agent runs in your browser; with the local server it runs live on Qoder"><span class="dot"></span>Runs in your browser</span>`;
   return `
   <header class="page-head">
     <div>
@@ -766,9 +771,11 @@ function progressOf(status) {
   return 35;
 }
 
-/** Badge for a live or offline AI result: "Qoder · MiniMax-M4 · 12s" or "Runs in your browser". */
+/** Badge for a live, recorded or offline AI result: "Qoder · MiniMax-M4 · 12s", "Recorded live run · …" or "Runs in your browser". */
 function aiBadge(r) {
   if (!r) return "";
+  if (r.engine === "qoder" && r.recorded)
+    return `<span class="ask-engine ask-engine-live" title="${esc(RECORDED_TITLE)}">${icon("spark", 12)}${esc(recordedLabel(r.recorded, r.model))}</span>`;
   if (r.engine === "qoder") {
     const secs = `${Math.max(1, Math.round((r.ms || 0) / 1000))}s`;
     const title = `MiniMax-M4 through the Qoder CLI${r.effort ? ` at ${r.effort} reasoning effort` : ""}${r.cached ? ", reused from a run a few minutes ago" : ""}. Checked against your data.`;
@@ -1091,12 +1098,19 @@ function renderAiStats() {
         return `<tr><th scope="row">${esc(s.label)}</th><td>${esc(s.effort)}</td><td class="tnum">${s.maxTokens.toLocaleString("en-US")} tokens</td>${metrics}</tr>`;
       }).join("")}</tbody>
     </table></div>
-    ${st ? "" : `<p class="faint" style="font-size:12.5px;margin:var(--s3) 0 0">Live call stats appear when Anchor runs with its Qoder server. This public copy runs offline in your browser.</p>`}`;
+    ${st ? "" : `<p class="faint" style="font-size:12.5px;margin:var(--s3) 0 0">${recordedStatsLine(state.recordedStats)}</p>`}`;
+}
+
+// On the public copy: say that the built-in samples replay recorded live runs, with their real count, time and date.
+function recordedStatsLine(rs) {
+  if (!rs) return "Live call stats appear when Anchor runs with its Qoder server. This public copy runs offline in your browser.";
+  return `Live call stats appear when Anchor runs with its Qoder server. On this public copy, the built-in samples replay ${rs.count} recorded live runs (${esc(rs.model)} through the Qoder CLI, ${(rs.avgMs / 1000).toFixed(1)} s on average, recorded ${recordedDay(rs.last)}). Anything you type runs in your browser.`;
 }
 
 async function loadAiStats() {
   if (!state.agent?.fetchAiStats) return;
   state.aiStats = await state.agent.fetchAiStats();
+  if (!state.aiStats && state.agent.fetchRecordedSummary) state.recordedStats = await state.agent.fetchRecordedSummary();
   const el = $("#aistats");
   if (el) {
     el.innerHTML = renderAiStats();
@@ -1291,6 +1305,7 @@ async function runAgent() {
   state.running = true;
   state.results = [];
   state.resultAdded = new Set();
+  state.lastRecorded = null;
   state.trace = STEP_NAMES.map(() => ({ status: "idle", detail: "" }));
   state.traceOpen = new Set();
   state.runStart = Date.now();
@@ -1308,7 +1323,9 @@ async function runAgent() {
         setTrace(s.index, { status: s.status === "done" ? "done" : "running", detail: s.detail || "" });
       },
     });
-    state.engine = res?.engine || state.engine;
+    // A replayed recording is not a live server: keep the page's engine and show the recording's own label instead.
+    if (res?.recorded) state.lastRecorded = { recorded: res.recorded, model: res.model };
+    else state.engine = res?.engine || state.engine;
     // One card per deadline: two results that land on the same rule and date, or the same timeline entry, merge.
     state.results = Array.isArray(res?.items) ? uniqueShown(res.items, allItems()) : [];
     state.trace = state.trace.map((t) => ({ ...t, status: "done" }));
