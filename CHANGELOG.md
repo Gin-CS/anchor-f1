@@ -69,7 +69,7 @@ polish task's final check. The rest was finished outside Qoder:
 
 ### Review fixes (Dec 7, after the Qoder credits ran out; done outside Qoder)
 
-Three rounds of independent review (a harsh "Qoder CTO" grading plus code reviews) found real problems. All are fixed, each with a regression test (144 tests now, 15 of them for the server gateway against a fake Qoder CLI):
+Three rounds of independent review (a harsh "Qoder CTO" grading plus code reviews) found real problems. All are fixed, each with a regression test (145 tests now, 15 of them for the server gateway against a fake Qoder CLI):
 
 - **Wrong CPT advice fixed.** Mei's internship starts May 26, 2027, after her program ends May 14. CPT only covers work during the program, so the rule engine, the email extractor and the live agent check now say "file for OPT, not CPT". New rule `cpt-timing`, quoted from Study in the States (DHS).
 - **New rule `unauthorized-work`** (8 CFR 214.1(e)): self-employment and freelance questions ("Can I sell my art on Etsy?") now get a sourced answer instead of "no rule found".
@@ -101,3 +101,9 @@ Three rounds of independent review (a harsh "Qoder CTO" grading plus code review
   - The offline extractor drops past dates and no longer tells the student to send an offer "for CPT review".
   - The morning brief can't invent a legal status like "on appeal".
   - The expired visa reads "expired on" in the DSO email.
+- **Watcher check fix (found while recording the demo):** a correct live answer that quoted her OPT filing window
+  (Feb 13 to Jul 13, 2027) was rejected because the window dates were not on the allowed list. The window's two
+  dates are now allowed, the prompt gives the model her actual window, and it is told never to suggest filing
+  after graduation. New regression test from the real rejected reply.
+- **New demo video (3:49):** a short problem scene (five systems, why it matters) and three live MiniMax-M4 runs
+  recorded Dec 7, with the wait sped up and labeled.

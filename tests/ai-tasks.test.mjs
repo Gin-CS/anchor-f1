@@ -141,3 +141,27 @@ test("review round 3b: the brief can't invent a legal status, watch explain catc
   assert.equal(say("If finalized before you file Form I-765 after May 14, that fee would apply."), null);
   assert.ok(say("Comments closed Nov 9. If finalized, initial OPT would cost $70,000; you can file from Feb 13."));
 });
+
+test("watch-explain accepts the OPT window dates the prompt tells the model to use", () => {
+  const input = TASKS["watch-explain"].parse({
+    today: "2026-12-08",
+    update: {
+      title: "Federal Register: Optional Practical Training Fees",
+      tag: "Proposed rule",
+      body: "DHS proposed new OPT fees: $70,000 for initial OPT and $30,000 for any later OPT. It is a proposal, not in effect. The comment period closed Nov 9, 2026.",
+      date: "2026-10-08",
+    },
+    profile: { programEnd: "2027-05-14" },
+    items: [],
+  });
+  // The live reply MiniMax-M4 gave on Dec 7: correct, and it was wrongly rejected because Jul 13 was not allowed.
+  const raw = {
+    explanation:
+      "The proposed OPT fee is not in effect today. If finalized before you apply for OPT (Feb 13-July 13), you would pay $70,000 for initial OPT. The comment period closed Nov 9, so DHS could finalize it anytime.",
+    impact: "watch",
+    related: [],
+  };
+  assert.ok(TASKS["watch-explain"].sanitize(raw, input).value, "window dates are allowed");
+  const invented = { ...raw, explanation: raw.explanation.replace("July 13", "Aug 30") };
+  assert.equal(TASKS["watch-explain"].sanitize(invented, input).value, null, "other dates are still rejected");
+});
