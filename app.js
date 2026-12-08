@@ -369,7 +369,7 @@ function viewToday() {
                 .map(
                   (m) => `
           <div class="move ${m.done ? "done" : ""}">
-            <label class="check-hit"><input type="checkbox" class="check" data-done="${esc(m.id)}" aria-label="Mark ${txt(m.title)} done" ${m.done ? "checked" : ""}/></label>
+            <label class="check-hit"><input type="checkbox" class="check" name="done-move-${esc(m.id)}" data-done="${esc(m.id)}" aria-label="Mark ${txt(m.title)} done" ${m.done ? "checked" : ""}/></label>
             <div style="min-width:0">
               <div class="move-title">${txt(m.title)}</div>
               <div class="move-meta"><span class="tnum">${when(m.date)}</span>${riskPill(risk(m))}</div>
@@ -434,7 +434,7 @@ function itemCard(it) {
     <div class="item-side">
       ${it.amount ? `<span class="amount">${money(it.amount)}</span>` : "<span></span>"}
       <label class="done-toggle">
-        <input type="checkbox" class="check" data-done="${esc(it.id)}" ${it.done ? "checked" : ""} aria-label="Mark ${txt(it.title)} done"/>Done
+        <input type="checkbox" class="check" name="done-${esc(it.id)}" data-done="${esc(it.id)}" ${it.done ? "checked" : ""} aria-label="Mark ${txt(it.title)} done"/>Done
       </label>
     </div>
   </article>`;
