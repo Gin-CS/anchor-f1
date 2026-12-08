@@ -82,8 +82,8 @@ date math, so a model can never miscompute a legal deadline.
   (`qodercli -p`), which returns structured, rule-grounded deadlines. The public static site falls back to an offline
   extractor with the same output schema.
 - **Finalist round:** four more Qoder agent tasks ran in parallel (My Documents, Travel check, Ask Anchor and a polish
-  pass). Each wrote its plan to `.qoder/specs/` before coding. A Qoder Automation ("Anchor Morning Watch") runs the
-  watcher every morning and writes a brief.
+  pass). Each wrote its plan to `.qoder/specs/` before coding. A Qoder Automation ("Anchor Morning Watch") is scheduled
+  every morning at 9:00 and writes a brief while the Qoder app is open; its briefs are in `docs/briefs/`.
 - The prompts are in `docs/qoder-prompts/` and the build log is on the app's "How it's built" page.
 
 ## Run it

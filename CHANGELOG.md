@@ -25,7 +25,7 @@ are in `docs/qoder-prompts/07` to `10`.
   only from the rule library and the student's own dates, a citation on every answer. Live answers come from the
   Qoder CLI; the public site and any failure use an offline retrieval engine with the same output.
 - **Polish pass**: 15 issues from an independent UI review fixed (progress bars over text, results below the fold,
-  toasts under the command chip, skip link, contrast, tap targets), grouped navigation for nine pages, a phone
+  toasts under the command chip, skip link, contrast, tap targets), grouped navigation for the pages (nine then, ten with the Calendar), a phone
   "More" sheet and a demo-clock line.
 
 ### After the Qoder credits ran out
@@ -40,7 +40,7 @@ polish task's final check. The rest was finished outside Qoder:
   does not have.
 - **中文 / English toggle** for the whole interface. Official terms (F-1, OPT, I-20, SEVIS, DSO...) stay in
   English, and model answers are not machine-translated.
-- **Four ICE travel rules** added to the library (18 rules now), each quoted from https://www.ice.gov/sevis/travel.
+- **Four ICE travel rules** added to the library (18 rules at the time; 20 today), each quoted from https://www.ice.gov/sevis/travel.
 - **Demo clock**: the fictional story is pinned to Tue, Dec 8, 2026, so judges see the same situation whenever they
   open the app (`?clock=live` uses the real date).
 

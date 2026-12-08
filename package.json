@@ -1,8 +1,7 @@
 {
   "name": "anchor",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "Anchor: an AI agent that keeps F-1 international students in status (Berkeley AI Builders Hackathon, built with Qoder)",
   "scripts": {
     "start": "node server/server.mjs",
     "test": "node --test tests/*.test.mjs"
@@ -13,5 +12,6 @@
   "type": "module",
   "devDependencies": {
     "@qoder-ai/qodercli": "^1.1.106"
-  }
+  },
+  "private": true
 }

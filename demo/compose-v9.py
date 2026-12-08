@@ -1,15 +1,18 @@
 """Builds web/anchor-demo.mp4: the two-minute cut (1920x1200) from the v5 recordings, live Qoder runs, Qoder screenshots
-and the v6 Siri narration (demo/build/v6/lines.txt, voiced with `say -r 235`).
+and the v8 Siri narration (demo/build/v8/lines.txt, voiced with `say -r 235`). Structure: animated cold open, what Anchor
+is (with a promise of the live catch), Mei, then three problem-to-answer beats, the live Qoder run, a fast tour, how
+Qoder built it, close. No claim or clip is used twice.
 
-Run: uv run --with pillow python3 demo/compose-v6.py
+Run: uv run --with pillow python3 demo/compose-v9.py
 """
+import re
 import subprocess
 import textwrap
 from pathlib import Path
 
 DEMO = Path(__file__).resolve().parent
 R = DEMO / "build" / "v5"  # recordings
-B = DEMO / "build" / "v6"  # narration and output pieces
+B = DEMO / "build" / "v9"  # narration and output pieces
 SEG = B / "seg"
 SEG.mkdir(exist_ok=True)
 W, H, FPS = 1920, 1200, 30
@@ -46,13 +49,14 @@ _n = [0]
 
 def text_png(text, kind):
     """A rounded label as a transparent PNG: 'chip' (teal, bold) or 'cap' (caption, dark)."""
-    font = ImageFont.truetype(BOLD if kind == "chip" else FONT, round((26 if kind == "chip" else 31) * K))
-    pad_x, pad_y = (round(24 * K), round(13 * K)) if kind == "chip" else (round(26 * K), round(15 * K))
+    is_chip = kind != "cap"
+    font = ImageFont.truetype(BOLD if is_chip else FONT, round((26 if is_chip else 31) * K))
+    pad_x, pad_y = (round(24 * K), round(13 * K)) if is_chip else (round(26 * K), round(15 * K))
     l, t_, r, b = font.getbbox(text)
     w, h = r - l + 2 * pad_x, b - t_ + 2 * pad_y
     img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    fill = (31, 75, 165, 235) if kind == "chip" else (0, 0, 0, 165)
+    fill = {"chip": (31, 75, 165, 235), "red": (176, 48, 58, 235), "green": (22, 122, 84, 235)}.get(kind, (0, 0, 0, 165))
     d.rounded_rectangle([0, 0, w - 1, h - 1], radius=round(14 * K), fill=fill)
     d.text((pad_x - l, pad_y - t_), text, font=font, fill=(255, 255, 255, 255))
     _n[0] += 1
@@ -67,7 +71,8 @@ def encode(inputs, chain, chips, out, length, fade_chips=True):
     g = f"[0:v]{chain}[b0]"
     for i, (png, y) in enumerate(chips):
         ins += ["-loop", "1", "-i", str(png)]
-        fade = ",fade=t=in:st=0.15:d=0.4:alpha=1" if fade_chips else ""
+        out_at = max(0.8, min(2.6, length - 0.55))
+        fade = f",fade=t=in:st=0.15:d=0.4:alpha=1,fade=t=out:st={out_at:.2f}:d=0.4:alpha=1" if fade_chips else ""
         g += f";[{i + 1}:v]format=rgba{fade}[k{i}];[b{i}][k{i}]overlay=x=(W-w)/2:y={y}:shortest=1[b{i + 1}]"
     run(["ffmpeg", "-v", "error", "-y", *ins, "-filter_complex", g, "-map", f"[b{len(chips)}]", "-t", f"{length:.3f}", *ENC, str(out)])
     return out
@@ -112,7 +117,7 @@ def still(name, imgs):
 
 
 
-N = {f.stem: dur(f) for f in sorted(B.glob("[hsv]*.aiff"))}
+N = {f.stem: dur(f) for f in sorted(B.glob("*.aiff"))}
 timeline, groups = [], [[]]
 t = 0.0
 D = 0.4  # dissolve length
@@ -120,21 +125,49 @@ LIVE = "● Live on Qoder · MiniMax-M4"
 _k = [0]
 
 
-def piece(src, s0, s1, out_len, chips=(), fade=True):
-    """Source seconds s0..s1 played in out_len seconds (speed = source / output)."""
+def push_in(path, amount):
+    """A slow, sub-pixel push-in on a finished piece (Pillow LANCZOS box crop, so it never steps by whole pixels)."""
+    out = path.with_name(path.stem + "-push.mp4")
+    dec = subprocess.Popen(["ffmpeg", "-v", "error", "-i", str(path), "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], stdout=subprocess.PIPE)
+    enc = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
+                            "-c:v", "libx264", "-preset", "slow", "-crf", "16", "-pix_fmt", "yuv420p", str(out)], stdin=subprocess.PIPE)
+    n = round(dur(path) * FPS)
+    for f in range(n):
+        raw = dec.stdout.read(W * H * 3)
+        if len(raw) < W * H * 3:
+            break
+        z = 1 + amount * f / max(1, n - 1)
+        bw, bh = W / z, H / z
+        x0, y0 = (W - bw) / 2, (H - bh) / 2
+        enc.stdin.write(Image.frombytes("RGB", (W, H), raw).resize((W, H), Image.LANCZOS, box=(x0, y0, x0 + bw, y0 + bh)).tobytes())
+    enc.stdin.close()
+    dec.wait()
+    if enc.wait():
+        raise SystemExit("push-in encode failed")
+    return out
+
+
+def piece(src, s0, s1, out_len, chips=(), fade=True, push=0.0, hold=0.0):
+    """Source seconds s0..s1 played in out_len seconds (speed = source / output); hold freezes the last frame."""
     _k[0] += 1
-    speed = (s1 - s0) / out_len
-    chain = f"setpts=(PTS-STARTPTS)/{speed:.5f}," + NORM
-    return encode(["-ss", f"{s0:.3f}", "-t", f"{s1 - s0:.3f}", "-i", str(src)], chain, list(chips), SEG / f"p{_k[0]:02d}.mp4", out_len, fade)
+    speed = (s1 - s0) / (out_len - hold)
+    chain = f"setpts=(PTS-STARTPTS)/{speed:.5f}," + (f"tpad=stop_mode=clone:stop_duration={hold:.3f}," if hold else "") + NORM
+    out = encode(["-ss", f"{s0:.3f}", "-t", f"{s1 - s0:.3f}", "-i", str(src)], chain, list(chips), SEG / f"p{_k[0]:02d}.mp4", out_len, fade)
+    return push_in(out, push) if push else out
 
 
-def scene(parts, lines, dissolve=False):
+WHOOSH = []
+
+
+def scene(parts, lines, dissolve=False, whoosh=False):
     """parts: [(src, s0, s1, out_len[, chips[, fade]])] or [(ready path,)]; lines: [(line id, seconds into the scene)].
     dissolve: cross-fade from the previous scene (the scene starts D seconds earlier, over the previous one's tail)."""
     global t
     if dissolve:
         t -= D
         groups.append([])
+    if whoosh:
+        WHOOSH.append(t)
     paths = [p[0] if len(p) == 1 else piece(*p) for p in parts]
     length = sum(dur(p) for p in paths)
     groups[-1].extend(paths)
@@ -146,47 +179,63 @@ def scene(parts, lines, dissolve=False):
 
 story, A, Bp, C = R / "story.mp4", R / "part-a.mp4", R / "part-b.mp4", R / "part-c.mp4"
 D1, D2, D3 = R / "part-d1.mp4", R / "part-d2.mp4", R / "part-d3.mp4"
+_log = Path("/tmp/anchor-predeploy.log").read_text()
+TESTS_TOTAL = int(re.search(r"ℹ pass (\d+)", _log).group(1))
+assert re.search(r"ℹ fail 0", _log), "the last test run had failures"
+TEST_SUITES = sorted(((f.name, len(re.findall(r"^\s*(?:test|it)\(", f.read_text(), re.M))) for f in (DEMO.parent / "tests").glob("*.test.mjs")),
+                     key=lambda x: -x[1])
+TEST_SUITES = [f"{n:<26}{c} tests" for n, c in TEST_SUITES]
 chip_y = round(56 * K)
 text = {k: v for k, v in (l.split("|", 1) for l in (B / "lines.txt").read_text().strip().splitlines())}
 
 # 0. Cold open: the title, then 15 deadlines burst in, sort into 5 systems, and 1 immigration card turns red
-import coldopen
+import coldopen, jobscene
 POPS, T_SORT, T_MISS = coldopen.render(SEG / "p-coldopen.mp4", R / "poster.png", 0.9, W, H, FPS)
 scene([(SEG / "p-coldopen.mp4",)], [("h01", 0.9)])
-# 0b. The payoff first: what Anchor is, over three real moments from the app (judges see the product before 0:10)
-lchip0 = text_png(LIVE, "chip")
-scene([(A, 1.4, 4.4, 2.9), (A, 28.2, 30.2, 1.6), (D1, 86.4, 89.0, 2.9, [(lchip0, round(56 * K))])], [("v01", 0.25)], dissolve=True)
-# 1. Story: Mei, the 10-day rule, the trip home, then why Anchor exists
-scene([(story, 1.6, 8.2, 6.0)], [("s01", 0.5)], dissolve=True)
-scene([(story, 8.2, 15.8, 6.33)], [("s02", 0.2)], dissolve=True)
-scene([(story, 15.8, 19.4, 2.7), (story, 23.3, 26.3, 3.78)], [("s03", 0.2)], dissolve=True)
-scene([(story, 26.4, 31.4, 4.96)], [("s05", 0.3)], dissolve=True)
-# 2. Today, Travel check, the DSO email
-scene([(A, 2.2, 12.2, 10.15)], [("s06", 0.3)], dissolve=True)
-scene([(A, 27.0, 30.4, 3.0), (A, 32.0, 36.8, 3.9), (A, 36.8, 41.4, 3.6)], [("s07", 0.3)], dissolve=True)
-scene([(A, 42.4, 46.4, 3.8)], [("s08", 0.2)])
-# 3. Live Qoder run: the internship offer (the wait is sped up and says so; the result plays at 1x)
+# 1. What Anchor is, and a promise (an open loop) paid off by the live run later
+teaser = text_png("Coming up · live on Qoder · MiniMax-M4", "chip")
+scene([(C, 0.3, 4.0, 3.6), (C, 4.0, 8.0, 3.85, [(teaser, chip_y)])], [("p01", 0.15)], dissolve=True)
+# 2. Mei
+scene([(story, 1.6, 8.2, 5.9, (), True, 0.05)], [("s01", 0.35)], dissolve=True)
+# 3. Problem 1: the 10-day address rule, then Anchor's answer on Today
+scene([(story, 8.2, 13.25, 7.38, [(text_png("Problem 1 of 3 · The address rule", "red"), chip_y)], True, 0.04, 2.33)], [("b1a", 0.2)],
+      dissolve=True, whoosh=True)  # the countdown stops at 4 days, as in the app
+handled = text_png("Handled by Anchor", "green")
+scene([(A, 3.56, 12.2, 8.64, [(handled, chip_y)])], [("b1b", 0.2)], dissolve=True)  # 1.0x: no repeated frames
+# 4. Problem 2: the trip home, then Travel check and the DSO email
+p2 = text_png("Problem 2 of 3 · The trip home", "red")
+scene([(story, 15.8, 19.4, 2.9, [(p2, chip_y)]), (story, 23.3, 26.3, 2.44)], [("b2a", 0.2)], dissolve=True, whoosh=True)
+scene([(A, 27.0, 30.0, 2.0, [(handled, chip_y)]), (A, 32.0, 36.8, 3.4), (A, 37.0, 40.6, 2.54)], [("b2b", 0.2)], dissolve=True)
+scene([(A, 42.4, 46.4, 3.8, (), True, 0.06)], [("s08", 0.2)])
+# 5. Problem 3: the job offer (an animated scene), then the live Qoder run that catches it
+jobscene.render(SEG / "p-job.mp4", 0.3, W, H, FPS)
+scene([(SEG / "p-job.mp4", 0.0, 8.3, 8.3, [(text_png("Problem 3 of 3 · The job offer", "red"), chip_y)])], [("b3a", 0.3)], dissolve=True, whoosh=True)
 wchip = text_png(f"{LIVE} · {round(77.729 - 3.6)}-second run, sped up", "chip")
 lchip = text_png(LIVE, "chip")
-scene([(D1, 1.215, 4.815, 3.3, [(lchip, chip_y)]), (D1, 4.815, 79.0, 2.6, [(wchip, chip_y)], False),
-       (D1, 80.4, 89.05, 8.65, [(lchip, chip_y)], False)], [("s09", 0.3)], dissolve=True)
-# 4. More of what runs on Qoder, then a fast tour of the rest
-scene([(D2, 35.6, 40.07, 4.47, [(lchip, chip_y)])], [("s10", 0.2)], dissolve=True)
-scene([(D3, 24.4, 28.4, 4.0, [(lchip, chip_y)])], [("s11", 0.15)])
+scene([(D1, 2.2, 5.8, 3.6, [(lchip, chip_y)]), (D1, 5.8, 79.0, 1.6, [(wchip, chip_y)], False),
+       (D1, 82.8, 86.3, 3.5)], [("b3b", 0.2)], dissolve=True, whoosh=True)
+# 6. More of what runs on Qoder, then a fast tour of the rest
+scene([(D2, 35.6, 40.07, 4.47, [(lchip, chip_y)], True, 0.04)], [("s10", 0.2)], dissolve=True, whoosh=True)
+scene([(D3, 24.4, 28.4, 4.0, [(lchip, chip_y)], True, 0.05)], [("s11", 0.15)])
 scene([(Bp, 7.6, 10.6, 2.92)], [("s12", 0.1)])
-scene([(C, 6.4, 7.6, 0.95), (Bp, 24.8, 26.4, 1.05), (Bp, 14.4, 16.6, 1.45)], [("s13", 0.1)])
-# 5. How Qoder built it: real Qoder desktop screenshots
-Q = DEMO / "build" / "v4" / "qoder"
-for s_, dst, crop in (("q1-docs", "s1", "2237:1102:99:441"), ("q3-plan", "s3", "1586:665:750:880")):
-    run(["ffmpeg", "-v", "error", "-y", "-i", str(Q / f"{s_}.png"), "-vf", f"crop={crop}", str(Q / f"{dst}.png")])
-qp = still("q", [
-    (Q / "s1.png", 4.75, "Qoder desktop · every Anchor task in one workspace"),
-    (Q / "s3.png", 3.7, "Plan first: each agent wrote .qoder/specs/ before code"),
-    (Q / "c4.png", 4.75, "Qoder Automation · Anchor Morning Watch · daily at 9:00"),
-])
-scene([(qp[0],), (qp[1],), (qp[2],)], [("s14", 0.4)], dissolve=True)
-# 6. Close
-scene([(R / "close.mp4", 1.179, 8.919, 7.74)], [("s15", 0.4)], dissolve=True)
+scene([(C, 8.3, 10.1, 1.8, [(text_png("Calendar", "chip"), chip_y)]), (Bp, 24.7, 26.4, 1.7, [(text_png("What-if", "chip"), chip_y)]),
+       (Bp, 14.4, 16.4, 2.0, [(text_png("The whole app in Chinese", "chip"), chip_y)])], [("s13", 0.1)])
+# 7. How Qoder built it: the real Qoder sidebar, a real spec, the automation, the real test summary
+import qoderscene
+_out = subprocess.run(["ffmpeg", "-v", "info", "-i", str(B / "s14.aiff"), "-af", "silencedetect=n=-35dB:d=0.2", "-f", "null", "-"],
+                      capture_output=True, text=True).stderr
+_m = [float(x) for x in re.findall(r"silence_(?:start|end): ([0-9.]+)", _out)]
+_e = [0.0] + _m + [N["s14"]]
+sp = [(_e[i], _e[i + 1]) for i in range(0, len(_e) - 1, 2) if _e[i + 1] - _e[i] > 0.15]
+assert len(sp) >= 6, f"s14 needs 6 spoken parts for the beats, found {len(sp)}"
+QO = 0.4  # narration starts this far into the scene
+beats = dict(t_build=QO + sp[1][0], t_finals=QO + sp[2][0], t_spec=QO + sp[3][0], t_auto=QO + sp[4][0], t_tests=QO + sp[5][0],
+             length=QO + N["s14"] + 1.1)
+qoderscene.render(SEG / "p-qoder.mp4", beats, TESTS_TOTAL, TEST_SUITES, B / "qoder")
+scene([(SEG / "p-qoder.mp4",)], [("s14", QO)], dissolve=True, whoosh=True)
+# 8. Close: why it matters, then the link
+scene([(story, 26.4, 31.4, 4.62, (), True, 0.04)], [("c01", 0.2)], dissolve=True)
+scene([(R / "close.mp4", 1.179, 5.479, 4.3)], [("c02", 0.3)])
 total = t
 gaps = sorted(timeline)
 for (a, x), (b, y) in zip(gaps, gaps[1:]):
@@ -207,7 +256,7 @@ for gi, gf in enumerate(gfiles):
 for gi in range(1, len(gfiles)):
     acc += dur(gfiles[gi - 1]) - D
     left = "[0:v]" if gi == 1 else f"[x{gi - 1}]"
-    g += f"{';' if g else ''}{left}[{gi}:v]xfade=transition=fade:duration={D}:offset={acc:.3f}[x{gi}]"
+    g += f"{';' if g else ''}{left}[{gi}:v]xfade=transition=fadeblack:duration={D}:offset={acc:.3f}[x{gi}]"
 run(["ffmpeg", "-v", "error", "-y", *ins, "-filter_complex", g, "-map", f"[x{len(gfiles) - 1}]", *ENC, str(B / "video.mp4")])
 print(f"video {dur(B / 'video.mp4'):.2f}s vs timeline {total:.2f}s")
 
@@ -244,13 +293,15 @@ def add_tone(at, f0, f1, length, amp, decay, noise=0.0):
 import math
 for k, at in enumerate(POPS):
     add_tone(at, 1500 + 40 * k, 1400 + 40 * k, 0.07, 0.16, 7)
-add_tone(T_SORT - 0.05, 300, 900, 0.75, 0.10, 3, noise=0.85)
-add_tone(T_MISS, 110, 48, 0.9, 0.55, 4)
+add_tone(T_SORT - 0.05, 300, 900, 0.75, 0.035, 3, noise=0.85)
+add_tone(T_MISS, 110, 48, 0.9, 0.2, 4)
+for at in WHOOSH:  # a soft whoosh into each new section
+    add_tone(max(0.0, at - 0.1), 250, 700, 0.6, 0.07, 3.5, noise=0.9)
 with wave.open(str(B / "sfx.wav"), "wb") as wf:
     wf.setnchannels(1); wf.setsampwidth(2); wf.setframerate(sr)
     wf.writeframes(array.array("h", (max(-32767, min(32767, int(v * 32767))) for v in sfx)).tobytes())
 run(["ffmpeg", "-v", "error", "-y", "-i", str(B / "voice.wav"), "-i", str(B / "pad.wav"), "-i", str(B / "sfx.wav"), "-filter_complex",
-     "[0]asplit=2[v1][v2];[1]volume=0.16[p];[p][v1]sidechaincompress=threshold=0.05:ratio=3:attack=30:release=500[duck];"
+     "[0]asplit=2[v1][v2];[1]volume=0.36[p];[p][v1]sidechaincompress=threshold=0.05:ratio=3:attack=30:release=500[duck];"
      "[2]aresample=48000,lowpass=f=6000,volume=0.9[fx];"
      "[duck][v2][fx]amix=inputs=3:normalize=0,loudnorm=I=-16:TP=-1.5", "-ar", "48000", str(B / "audio.wav")])
 
@@ -290,7 +341,7 @@ def pieces_of(sentence, width=70):
 
 
 for start, lid in timeline:
-    if lid == "h01":
+    if lid in ("h01", "c01"):
         continue
     sentences = [x for x in re.split(r"(?<=[.?!])\s+", lines[lid]) if x]
     spans = speech_spans(lid)

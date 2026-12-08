@@ -28,7 +28,7 @@ As my engineering team. At the hackathon, six Qoder agent tasks in one workspace
 agent server and watcher, the test suite, the command palette, the print export and the architecture doc. For the
 final round, four more Qoder agents on Cantus High ran in parallel: My Documents, Travel check, Ask Anchor and a
 polish pass. Each one wrote its plan and acceptance criteria to `.qoder/specs/` before writing code, and they added
-about 6,250 lines. A Qoder Automation runs every morning as the proactive watcher. The whole log is on the
+about 6,250 lines. A Qoder Automation is the proactive watcher: it is scheduled every morning and its briefs are in `docs/briefs/`. The whole log is on the
 "How it's built" page.
 
 **How do you stop the AI from hallucinating a legal deadline?**
