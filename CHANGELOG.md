@@ -62,12 +62,12 @@ polish task's final check. The rest was finished outside Qoder:
 
 - Every live Qoder call (Agent Inbox, Ask Anchor, health check) now names its model: MiniMax-M4, the model this Qoder account serves. Ask Anchor shows "Qoder · MiniMax-M4" on live answers.
 - Fixed: a short "you moved on December 2" email made the rule engine treat the move date as the deadline. It now derives Dec 12 from the 10-day rule; regression test added.
-- Done outside Qoder: the Qoder add-on credits were used up, so this change was made by hand. The live answers themselves come from Qoder.
+- Done outside Qoder: the Qoder add-on credits were used up, so this change was made outside the Qoder app. The live answers themselves come from Qoder.
 - New: **Money plan** on the Money page. "Review with Qoder" sends the open bills, loan and scholarships to MiniMax-M4, which ranks what to do first. Code checks the reply: every action must point at a real item, every dollar figure must be an item amount or a sum of them, and an action that contradicts an item's status (for example reading "Autopay off" as on) is replaced with the rule-based action. The public link uses the same planner offline.
 - New: **one Qoder gateway** for every model call, with a per-task reasoning effort (`--reasoning-effort`) and output cap (`--max-output-tokens`), a 15-minute cache for identical requests, and live counters on "How it's built".
 - New AI features on MiniMax-M4, each with a validator and an offline answer: the Watcher's morning brief, "What it means for me" on each policy update, "Polish with Qoder" for the DSO email (dates, names, ID numbers, status terms and [placeholders] must survive or the polish is rejected), and "Explain with Qoder" on What-if. 115 tests at this point.
 
-### Review fixes (Dec 7, after the Qoder credits ran out; done by hand)
+### Review fixes (Dec 7, after the Qoder credits ran out; done outside Qoder)
 
 Three rounds of independent review (a harsh "Qoder CTO" grading plus code reviews) found real problems. All are fixed, each with a regression test (144 tests now, 15 of them for the server gateway against a fake Qoder CLI):
 
