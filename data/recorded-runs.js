@@ -195,13 +195,12 @@ export const RECORDED_RUNS = {
           "title": "Sign and return the Northwind Analytics offer letter",
           "date": "2026-12-18",
           "category": "employment",
-          "severity": "high",
-          "why": "If you don't return the signed offer by this date, Northwind Analytics will likely rescind the internship offer and you lose the $48/hour position. Amount removed: the email doesn't state it.",
+          "severity": "medium",
+          "why": "If you do not return the signed offer by this date, Northwind Analytics can withdraw the internship offer.",
           "steps": [
-            "Review the offer letter carefully, especially the start date, pay rate, and relocation stipend terms",
-            "Sign the letter only after clarifying the work authorization type with HR (see next item)",
-            "Return the signed letter by December 18, 2026 via the method specified (email, portal, etc.)",
-            "Keep a copy of the signed offer for your records"
+            "Review the offer terms including the $48/hour rate and $2,000 relocation stipend",
+            "Sign and return the offer letter before December 18, 2026",
+            "Save a copy of the signed offer for your records"
           ],
           "evidence": "Please sign and return the offer letter by December 18, 2026.",
           "origin": "agent"
@@ -218,7 +217,7 @@ export const RECORDED_RUNS = {
             "url": "https://studyinthestates.dhs.gov/2019/07/read-these-curricular-practical-training-reminders",
             "status": "verified"
           },
-          "why": "Your internship starts 2027-05-26, after your program ends 2027-05-14. CPT only covers work while you're enrolled, so this job needs post-completion OPT. File when the window opens on 2027-02-13 so the EAD card can arrive before your start date. Rule engine replaced the model's \"Clarify with HR that you need OPT, not CPT, for this internship\".",
+          "why": "Your internship starts 2027-05-26, after your program ends 2027-05-14. CPT only covers work while you're enrolled, so this job needs post-completion OPT. File when the window opens on 2027-02-13 so the EAD card can arrive before your start date. Rule engine replaced the model's \"Tell Northwind Analytics that CPT is not available — you need post-completion OPT\".",
           "steps": [
             "Ask your DSO to recommend OPT in SEVIS",
             "File Form I-765 within 30 days of the recommendation",
@@ -229,8 +228,8 @@ export const RECORDED_RUNS = {
           "dateChecked": true
         },
         {
-          "id": "q-3",
-          "title": "Request OPT recommendation from your DSO as early as possible",
+          "id": "q-4",
+          "title": "File Form I-765 for post-completion OPT",
           "date": "2027-02-13",
           "category": "employment",
           "severity": "critical",
@@ -240,51 +239,28 @@ export const RECORDED_RUNS = {
             "url": "https://studyinthestates.dhs.gov/students/work/applying-for-practical-training",
             "status": "verified"
           },
-          "why": "You can file your OPT application (Form I-765) no earlier than 90 days before your program end date (May 14, 2027), which is February 13, 2027 — and you need your DSO's OPT recommendation on your I-20 before you file.",
+          "why": "You may file no earlier than 90 days before your program end date (February 13, 2027); filing on the earliest date gives your EAD the best chance of arriving before your May 26 start date, since USCIS processing can take several months.",
           "steps": [
-            "Contact your DSO in January 2027 to request an OPT recommendation and updated I-20",
-            "Provide your DSO with any required documentation (OPT request form, proof of internship offer, etc.)",
-            "Once your DSO enters the recommendation in SEVIS, they will issue a new I-20 with the OPT recommendation on page 2",
-            "File Form I-765 with USCIS as soon as you receive the recommended I-20 (and no later than 30 days after the DSO recommendation date)"
+            "Prepare your I-765 package: form, photos, fee, I-20 with OPT recommendation, copies of all prior I-20s, passport biographical page, and I-94 printout",
+            "Mail the application to the correct USCIS lockbox address for your state and keep the tracking number",
+            "Check your case status online weekly and report any address change to your DSO within 10 days if you move"
           ],
-          "evidence": "Your start date is May 26, 2027.",
+          "evidence": "Your start date is May 26, 2027 combined with program end date 2027-05-14.",
           "origin": "agent",
           "dateChecked": true
-        },
-        {
-          "id": "q-4",
-          "title": "File Form I-765 for post-completion OPT within 30 days of DSO recommendation",
-          "date": "2027-02-13",
-          "category": "employment",
-          "severity": "critical",
-          "ruleId": "opt-30day-dso",
-          "source": {
-            "label": "Study in the States (DHS)",
-            "url": "https://studyinthestates.dhs.gov/students/work/applying-for-practical-training",
-            "status": "verified"
-          },
-          "why": "USCIS must receive your OPT application within 30 days after your DSO enters the recommendation in SEVIS; if you miss this window, your application will be denied and you lose work authorization.",
-          "steps": [
-            "Prepare Form I-765, filing fee, photos, and copies of your I-20, passport, and I-94 in advance",
-            "File as soon as you receive the DSO-recommended I-20 — do not wait",
-            "Use premium processing if available and affordable to speed up EAD issuance",
-            "Track USCIS receipt notice and case status online"
-          ],
-          "evidence": "Our HR team will need your work authorization documents (CPT) before your first day.",
-          "origin": "agent"
         }
       ],
       "trace": [
-        "Extract: Found four explicit dates — offer letter deadline December 18, 2026; internship start May 26, 2027; plus the student's program end date May 14, 2027 (from context). The message mentions CPT authorization, but the internship starts 12 days after program completion. Also found $48/hour pay and $2,000 relocation stipend.",
-        "Classify: All obligations fall under 'employment' category. The offer letter deadline is high severity (lose the offer). The work authorization issues are critical severity (could violate F-1 status or lose the job). The OPT filing deadlines are critical (miss them and lose work authorization entirely).",
-        "Ground: Matched cpt-timing because the internship starts after program end, making CPT impossible. Matched opt-window for the 90-day-before filing window. Matched opt-30day-dso for the 30-day filing deadline after DSO recommendation. Matched opt-unemployment for tracking days without employment. No rule fits the company's offer letter deadline.",
-        "Reason: Derived that February 13, 2027 is the earliest OPT filing date (90 days before May 14, 2027 program end). Identified a critical conflict: the offer letter says 'CPT' but the internship starts after graduation, so OPT is required instead. OPT processing typically takes 3-5 months, so even filing on February 13 may not yield an EAD by May 26. This creates a gap where the student cannot start work on the scheduled date. Rule engine rejected 1 item whose date is neither in the email nor computed by the rule engine.",
-        "Plan: Recommend clarifying the work authorization type with HR before signing the offer, contacting the DSO in January 2027 to request OPT recommendation, filing Form I-765 as early as possible (February 13, 2027), and discussing a flexible start date with Northwind Analytics in case the EAD is delayed."
+        "Extract: offer letter deadline December 18 2026; internship start May 26 2027; HR requests CPT documents before first day; pay $48/hour; $2,000 relocation stipend; program ends May 14 2027 (from student profile)",
+        "Classify: all obligations fall under employment — offer acceptance, work-authorization type, OPT recommendation, and OPT filing; no tax, immigration, academic, money, or scholarship obligations arise from this message",
+        "Ground: cpt-timing (start date is after program end, so CPT is impossible); opt-window (I-765 filing window is 90 days before to 60 days after program end date); opt-30day-dso (USCIS must receive I-765 within 30 days of DSO SEVIS recommendation)",
+        "Reason: May 26 start is 12 days after May 14 program end, so CPT is categorically unavailable and post-completion OPT is required; 90 days before May 14 = February 13, 2027 (earliest I-765 filing); 60 days after May 14 = July 13, 2027 (latest filing); to have EAD approved by May 26, file on February 13; DSO recommendation must precede filing and the 30-day clock must overlap with February 13, so request DSO recommendation by mid-January; conflict flagged: HR expects CPT but only OPT is available Rule engine rejected 1 item whose date is neither in the email nor computed by the rule engine.",
+        "Plan: respond to the offer by December 18 while clarifying OPT instead of CPT to HR; contact DSO in mid-January for OPT recommendation; file I-765 on February 13 (earliest date); monitor USCIS processing and keep HR updated on EAD status as it approaches May 26"
       ]
     },
-    "ms": 29533,
+    "ms": 81388,
     "model": "MiniMax-M4",
-    "recordedAt": "2026-12-08T11:37:22.137Z"
+    "recordedAt": "2026-12-08T18:57:51.169Z"
   },
   "74ff221d54a4dc06": {
     "path": "api/agent",

@@ -297,12 +297,33 @@ ${JSON_ONLY}
         explanation && words(explanation) <= 80 && datesOk(explanation, dates) && dollarsOk(explanation, dollarsIn(input.update.body)) && timingOk && statusOk;
       return valid ? { value: { explanation, impact, related }, corrections: 0 } : { value: null, corrections: 1 };
     },
-    offline({ update }) {
-      return {
-        explanation: update.why || "Anchor has no specific effect on your plan on file for this update. Check with your DSO if it takes effect.",
-        impact: "watch",
-        related: [],
+    offline({ update, profile = {}, items = [] }) {
+      // A short, personal answer from the rules Anchor already knows, so it never just repeats the card's own line.
+      const text = `${update.title} ${update.body}`;
+      const tag = (update.tag || "").toLowerCase();
+      const shift = (iso, days) => {
+        const d = new Date(`${iso}T12:00:00Z`);
+        d.setUTCDate(d.getUTCDate() + days);
+        return d.toISOString().slice(0, 10);
       };
+      const status = /propos/.test(tag)
+        ? "It is a proposal, not in effect, so nothing changes for you today."
+        : /appeal|vacat/.test(tag) || /vacat/i.test(text)
+          ? "A court set this rule aside, so nothing changes for you today."
+          : "";
+      const end = isIso(profile.programEnd) ? profile.programEnd : null;
+      const optItem = items.find((it) => /OPT|I-765/i.test(it.title));
+      let effect = "";
+      if (/practical training|\bOPT\b/i.test(text) && end) {
+        effect = `If it is finalized before you file, it would apply to your OPT application. Your filing window is ${say(shift(end, -90))} to ${say(shift(end, 60))}`;
+        effect += optItem ? `, so watch "${optItem.title}" on ${say(optItem.date)}.` : ".";
+      } else if (/duration[- ]of[- ]status|\bD\/S\b/i.test(text) && end) {
+        effect = `If it returns, your stay would get a fixed end date instead of D/S, and the time you may stay after ${say(end)} could shrink. Watch for an appeal ruling.`;
+      }
+      const explanation = [status, effect].filter(Boolean).join(" ")
+        || update.why
+        || "Anchor has no specific effect on your plan on file for this update. Check with your DSO if it takes effect.";
+      return { explanation, impact: "watch", related: optItem && effect ? [optItem.id] : [] };
     },
   },
 
