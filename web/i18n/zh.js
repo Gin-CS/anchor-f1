@@ -96,6 +96,9 @@ export const RULE_TEXT = new Set(RULES.flatMap((r) => [r.title, r.summary]).filt
 
 /* ---------- everything else ---------- */
 const UI = {
+  "Check the details and fill in anything in [brackets] before you send it.": "发送前请核对内容，并填写所有 [方括号] 里的信息。",
+  "Every step is already on your timeline.": "所有步骤都已在你的时间线上。",
+  "Live AI is unavailable right now, so the offline rule engine answered. Same rules, same sources.": "实时 AI 暂时不可用，由离线规则引擎作答。规则和来源完全相同。",
   // Shell, navigation, palette
   "Stay in status": "保持合法身份",
   "Anchor · Stay in status": "Anchor · 保持合法身份",
@@ -748,6 +751,13 @@ const UI = {
 
 /* ---------- strings with dates, numbers or countries ---------- */
 const TEMPLATES = {
+  "Added {n} step to your timeline ({n} already there).": "已将 {n1} 个步骤加入你的时间线（{n2} 个已在其中）。",
+  "Added {n} steps to your timeline ({n} already there).": "已将 {n1} 个步骤加入你的时间线（{n2} 个已在其中）。",
+  "Next expiry: Passport, {d}": "下一个到期：护照，{d}",
+  "Next expiry: Visa, {d}": "下一个到期：签证，{d}",
+  "Next expiry: I-20, {d}": "下一个到期：I-20，{d}",
+  "Next expiry: I-94, {d}": "下一个到期：I-94，{d}",
+  "Next expiry: EAD, {d}": "下一个到期：EAD，{d}",
   // Relative time and spans
   "in {n} days": "{n} 天后",
   "{n} days ago": "{n} 天前",

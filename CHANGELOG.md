@@ -46,4 +46,4 @@ polish task's final check. The rest was finished outside Qoder:
 
 ### Tests
 
-13 at the hackathon, 72 after this round, all passing (`npm test`).
+13 at the hackathon, 88 after this round, all passing (`npm test`).

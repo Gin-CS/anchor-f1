@@ -1,7 +1,9 @@
 # Anchor ⚓
 
 **A personal AI agent that keeps international students in status.**
-Built at the Berkeley AI Builders Hackathon (Qoder x BCSSA), December 4, 2026.
+Built at the Berkeley AI Builders Hackathon (Qoder x BCSSA), December 4, 2026. Top-10 finalist.
+
+**Live demo:** https://gin-cs.github.io/anchor-f1/ · **What changed since the hackathon:** [CHANGELOG.md](CHANGELOG.md)
 
 F-1 students juggle deadlines from five systems that never talk to each other: immigration (OPT window, the 10-day
 SEVIS address rule, I-20 travel signatures, the 90-day unemployment clock), taxes (Form 8843, 1040-NR), money
@@ -17,7 +19,7 @@ Anchor reads those paragraphs and turns them into a plan with a source for every
 | **Input** | Paste anything: an international-office email, a scholarship page, an internship offer. |
 | **Extract** | The agent finds every dated obligation, amount and actor. |
 | **Classify** | Each item is labeled immigration, tax, money, scholarship, academic or employment. |
-| **Ground** | Items are matched to a library of 14 official rules (DHS Study in the States, eCFR, IRS, USCIS), each with its source and a Verified / Check-with-DSO label. |
+| **Ground** | Items are matched to a library of 18 official rules (DHS Study in the States, ICE SEVP, eCFR, IRS, USCIS), each with its source and a Verified / Check-with-DSO label. |
 | **Reason** | A deterministic rule engine does the legal date math (moved Dec 2 → report by Dec 12; trip returns after the travel signature expires → critical). |
 | **Plan** | 2-3 concrete next steps per item, then one click adds it to the timeline and the Status Shield. |
 
@@ -27,11 +29,20 @@ date math, so a model can never miscompute a legal deadline.
 ## Features
 
 - **Today**: Status Shield score (how safe your status is), next 3 moves, risk-ranked timeline, .ics calendar export.
+- **My Documents**: passport, visa stamp, I-20, I-94 and OPT card as ID-style cards with countdowns, what each date
+  means in plain English, and deadlines that flow into Today.
+- **Travel check**: enter a trip, get a go / no-go verdict from the ICE re-entry rules (six-month passport rule,
+  visa stamp vs automatic revalidation, I-20 travel signature, five-month absence), a dated fix plan, and a drafted
+  email to your DSO.
+- **Ask Anchor**: ask in plain words ("Can I work 25 hours on campus?"); answers come only from the rule library and
+  your own dates, with a citation on every answer.
 - **Agent Inbox**: the live 5-step pipeline with a visible trace.
 - **What-if simulator**: move your graduation date and watch the OPT window, grace period and CPT deadline recompute.
 - **Money**: scholarships, loan and tuition, with the total at stake in the next 30 days.
 - **Watcher**: a proactive agent that scans the Federal Register API for F-1 / OPT changes and explains why each one
   matters to you. Seeded with the Nov 16, 2026 court decision vacating the duration-of-status rule.
+- **中文 / English**: the whole interface switches to Simplified Chinese; official terms (F-1, OPT, I-20, SEVIS) stay
+  in English so they match the forms.
 
 ## How Qoder built it
 
@@ -40,13 +51,16 @@ date math, so a model can never miscompute a legal deadline.
 - **Qoder is the runtime model.** With the server running, the Agent Inbox sends text to the Qoder CLI
   (`qodercli -p`), which returns structured, rule-grounded deadlines. The public static site falls back to an offline
   extractor with the same output schema.
+- **Finalist round:** four more Qoder agent tasks ran in parallel (My Documents, Travel check, Ask Anchor and a polish
+  pass). Each wrote its plan to `.qoder/specs/` before coding. A Qoder Automation ("Anchor Morning Watch") runs the
+  watcher every morning and writes a brief.
 - The prompts are in `docs/qoder-prompts/` and the build log is on the app's "How it's built" page.
 
 ## Run it
 
 ```bash
 npm start            # http://localhost:5173 with the live Qoder agent (needs `npx qodercli` signed in)
-npm test             # rule engine + extractor tests (13)
+npm test             # 88 tests: rule engine, extractor, documents, travel, ask, 中文
 ```
 
 The static version (offline agent) works from any file server: `python3 -m http.server -d web`.

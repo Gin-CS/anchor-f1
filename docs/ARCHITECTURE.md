@@ -12,7 +12,7 @@ flowchart TD
     IN["Input - pasted DSO email, offer letter, loan notice, scholarship page"] --> EX
     EX["Extract - dated obligations, amounts, actors"] --> CL
     CL["Classify - immigration / tax / money / scholarship / academic / employment"] --> GR
-    GR["Ground - rules.js: 14 official rules, each with a primary source"] --> RS
+    GR["Ground - rules.js: 18 official rules, each with a primary source"] --> RS
     RS["Reason - rules-engine.js: federal date math, conflicts, risk"] --> PL
     PL["Plan - 2-3 concrete next steps per item"] --> TL["Timeline + Status Shield + .ics export"]
 
@@ -95,7 +95,7 @@ extractor's real counts (`web/engine/extract.js:676`).
 - On the static site `/api/watch` does not exist, so the watcher is seed-only (`fetchWatch()` returns
   `[]`); the "proactive" scan is server-only.
 
-## 4. Rule library (14 rules)
+## 4. Rule library (18 rules)
 
 | # | Rule id | Category | Severity | Primary source (status) |
 | - | ------- | -------- | -------- | ----------------------- |
@@ -135,7 +135,7 @@ the wrong tool.
   through the local library (`normalizeItems`, `server/server.mjs:344`) and drops unknown ids; the
   offline `matchRule()` (`web/engine/extract.js:162`) picks from the same array.
 - **Why:** a fabricated citation or an off-by-one legal date is catastrophic and unauditable; code is
-  testable (13 tests), reproducible offline, and identical on the static link, so the demo cannot
+  testable (88 tests), reproducible offline, and identical on the static link, so the demo cannot
   give a different answer because the venue Wi-Fi died.
 - **Honest boundary:** in live mode the model still proposes each item's *date*; the server validates
   that it is a real calendar date but does not run `rules-engine` on it. The hard "code does the
@@ -149,7 +149,7 @@ the wrong tool.
 | `tests/extract.test.mjs` (6) | End-to-end on the five persona samples: DSO → address 2026-12-12; scholarship → 2027-01-09 with $4,000 and "Pacific Rim"; offer → CPT 2027-04-26 and signing 2026-12-18; tax → 2027-04-15 grounded to `1040nr`/`form-8843`; loan → $412 on 12-15 and $25 on 12-25. The shared helper also asserts a 5-line trace, `origin: "agent"`, 2–3 steps per item, and date sorting + dedupe |
 | `tests/index.js` | Re-exports both suites so `node --test tests/` runs everything |
 
-Run: `node --test tests/` — 13 tests total. `npm test` is still a stub that exits 1 (§7, risk 6).
+Run: `npm test` — 88 tests total (rule engine, extractor, documents, travel, ask, 中文).
 
 ## 7. Demo-readiness review
 
