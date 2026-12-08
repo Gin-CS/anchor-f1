@@ -5,6 +5,7 @@
 //   Needs the local server (npm start) with the Qoder CLI working. Writes web/data/recorded-runs.js.
 //   --missing  only calls requests that have no recording yet and keeps the rest.
 //   --only api/money   only re-records requests on that path (repeatable) and keeps the rest.
+//   --label "Tax season"   only re-records requests whose label contains that text (repeatable).
 // A reply counts only when engine === "qoder"; an offline fallback is retried once, then skipped and reported.
 // A request that fails keeps its earlier recording, if there is one.
 import { writeFileSync, existsSync } from "node:fs";
@@ -151,9 +152,11 @@ async function main() {
   for (const [id, entry] of Object.entries(existing)) if (wanted.has(id)) runs[id] = entry;
 
   const only = args.flatMap((a, i) => (args[i - 1] === "--only" ? [a] : []));
+  const labels = args.flatMap((a, i) => (args[i - 1] === "--label" ? [a] : []));
   const queue = requests
     .filter((r) => !(flag("--missing") && runs[recordKey(r.path, r.body).id]))
-    .filter((r) => !only.length || only.includes(r.path));
+    .filter((r) => !only.length || only.includes(r.path))
+    .filter((r) => !labels.length || labels.some((l) => r.label.includes(l)));
   console.log(`Recording ${queue.length} of ${requests.length} demo requests against ${BASE} (${PARALLEL} at a time)…`);
   const started = Date.now();
   const results = await runPool([...queue], async (req) => {

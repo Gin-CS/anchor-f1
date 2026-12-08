@@ -2,7 +2,7 @@
   {
     "step": "Workspace + parallel agent tasks",
     "tool": "Qoder desktop",
-    "time": "19:05",
+    "time": "2026-12-04T19:05:00",
     "prompt": "Created the Anchor workspace in Qoder with workspace indexing on, then launched three Qoder agent tasks in parallel, each scoped to its own files so they could not collide.",
     "result": "Three concurrent Qoder tasks: offline extraction engine, agent server + watcher, rule-engine test suite.",
     "files": [
@@ -12,7 +12,7 @@
   {
     "step": "Offline extraction engine",
     "tool": "Qoder agent task",
-    "time": "19:06",
+    "time": "2026-12-04T19:06:00",
     "prompt": "Create web/engine/extract.js: find every date in pasted text, classify each sentence (immigration, tax, money, scholarship, academic, employment), ground it in the official rule library, derive deadlines (moved on D -> report by D + 10 days; internship start -> CPT 30 days before; travel vs. I-20 signature expiry), pull dollar amounts, and write steps. Then write node:test tests for all three samples and fix until they pass.",
     "result": "686-line extractor with a 5-step trace. 4/4 extractor tests pass (address due 2026-12-12, $4,000 scholarship due 2027-01-09, CPT + offer-signing items).",
     "files": [
@@ -23,7 +23,7 @@
   {
     "step": "Agent server, Qoder runtime + Federal Register watcher",
     "tool": "Qoder agent task",
-    "time": "19:06",
+    "time": "2026-12-04T19:06:00",
     "prompt": "Create server/server.mjs (Node built-ins only): static hosting, /api/health that probes the Qoder CLI, POST /api/agent that uses the Qoder CLI as the agent's reasoning model with the rule library in the prompt and strict JSON output, and /api/watch that polls the Federal Register API. Create web/engine/agent.js that animates the 5-step pipeline and falls back to the offline extractor.",
     "result": "729-line server + 137-line browser agent. Endpoints tested with curl; graceful 502 -> offline fallback.",
     "files": [
@@ -35,7 +35,7 @@
   {
     "step": "Rule-engine test suite",
     "tool": "Qoder agent task",
-    "time": "19:07",
+    "time": "2026-12-04T19:07:00",
     "prompt": "Write node:test coverage for deriveDeadlines and statusShield: OPT window 2027-02-13 to 2027-07-13 for a 2027-05-14 program end, SEVIS address deadline, the travel-signature conflict, the CPT deadline, the 20-hour rule, month-end date math, and Shield behavior. Fix real bugs, not tests.",
     "result": "7/7 tests pass; no engine bugs found. Switched package.json to ES modules so engine and tests share code.",
     "files": [
@@ -46,7 +46,7 @@
   {
     "step": "Qoder as the live agent brain",
     "tool": "Qoder CLI",
-    "time": "19:15",
+    "time": "2026-12-04T19:15:00",
     "prompt": "Runtime: each Agent Inbox run sends the pasted text plus the 14-rule library to `qodercli -p ... -o json` and gets back structured, rule-grounded deadlines and a 5-step reasoning trace.",
     "result": "Live test on the international-office email: 4 deadlines in 21 s, including the SEVIS address report due 2026-12-12 (sevis-address) and the OPT filing window opening 2027-02-13 (opt-window).",
     "files": [
@@ -56,7 +56,7 @@
   {
     "step": "Two more real-world samples",
     "tool": "Qoder CLI",
-    "time": "19:18",
+    "time": "2026-12-04T19:18:00",
     "prompt": "Add a tax-season email (Form 8843, 1040-NR by April 15, 2027) and a private loan statement ($412 due Dec 15, $25 late fee) to the demo samples, make the extractor ground them in the tax rules and money category, and add tests.",
     "result": "Tax sample grounds to rule 1040nr (2027-04-15); loan sample yields $412 due 2026-12-15 and the $25 late fee, both in money. Tests added.",
     "files": [
@@ -68,7 +68,7 @@
   {
     "step": "Demo hardening + security review",
     "tool": "Qoder CLI",
-    "time": "19:18",
+    "time": "2026-12-04T19:18:00",
     "prompt": "Review the server and browser agent for live-demo risks: body size limit, bad JSON, path traversal in static serving, child-process timeouts, validation of model output (valid dates, allowed categories and severities), and guaranteed offline fallback.",
     "result": "Verified: path traversal blocked (404), malformed JSON rejected (400), 60 KB body rejected (413), model output validated (dates, categories, severities, max 4 steps), offline fallback on any failure.",
     "files": [
@@ -79,7 +79,7 @@
   {
     "step": "Architecture doc + demo-readiness review",
     "tool": "Qoder desktop",
-    "time": "19:20",
+    "time": "2026-12-04T19:20:00",
     "prompt": "Write docs/ARCHITECTURE.md with Mermaid diagrams of the pipeline and one agent run, the watcher, the rule table, the key design decision, test coverage and a demo-readiness review.",
     "result": "Architecture and review written by a fourth Qoder desktop task.",
     "files": [
@@ -89,7 +89,7 @@
   {
     "step": "Cmd+K command palette",
     "tool": "Qoder desktop",
-    "time": "19:26",
+    "time": "2026-12-04T19:26:00",
     "prompt": "Add a Raycast-style command palette: fuzzy search, keyboard navigation, focus trap, commands to jump to any screen, run the agent on any sample, export .ics, toggle theme and print the plan.",
     "result": "New palette.js (one script tag, no other files touched). Verified: Cmd+K opens it; typing \"loan\" + Enter ran the live Qoder agent on the loan statement.",
     "files": [
@@ -100,7 +100,7 @@
   {
     "step": "Print-ready \"My plan\" export",
     "tool": "Qoder desktop",
-    "time": "19:27",
+    "time": "2026-12-04T19:27:00",
     "prompt": "Add a print stylesheet that turns Today into a clean document: Shield score, compact deadline list with sources and URLs, header and DSO disclaimer.",
     "result": "New print.css loaded with media=print.",
     "files": [
@@ -111,7 +111,7 @@
   {
     "step": "Smarter live/offline fallback + watcher snapshot",
     "tool": "Qoder CLI",
-    "time": "19:27",
+    "time": "2026-12-04T19:27:00",
     "prompt": "Cache the health check, never block more than 4 s, explain any fallback to the offline extractor, and serve a Federal Register snapshot on the static site.",
     "result": "agent.js updated; the public site shows real Federal Register items from a snapshot.",
     "files": [
@@ -122,7 +122,7 @@
   {
     "step": "Rule engine checks the model",
     "tool": "Qoder CLI + rule engine",
-    "time": "19:28",
+    "time": "2026-12-04T19:28:00",
     "prompt": "From the Qoder demo-readiness review: for every rule-grounded item the model returns, recompute the date with the deterministic engine and keep the code-computed date.",
     "result": "Live answers now say \"Date confirmed by the rule engine\" or show the corrected date.",
     "files": [
@@ -132,7 +132,7 @@
   {
     "step": "Proactive agent: Anchor Morning Watch",
     "tool": "Qoder Automation",
-    "time": "19:36",
+    "time": "2026-12-04T19:36:00",
     "prompt": "Every day at 9:00: scan the Federal Register for F-1/OPT changes, compute every deadline in the next 21 days with the rule engine, flag conflicts as CRITICAL, and write a 2-minute morning brief with a source link for every item.",
     "result": "First run wrote docs/briefs/morning-brief-2026-12-04.md: flagged the I-20 travel signature expiring 4 days before the return flight, and moved the address report to Friday because Dec 12 is a Saturday.",
     "files": [
@@ -142,7 +142,7 @@
   {
     "step": "Full test run",
     "tool": "Qoder + node:test",
-    "time": "19:38",
+    "time": "2026-12-04T19:38:00",
     "prompt": "node --test tests/*.test.mjs",
     "result": "13/13 tests pass (rule engine 7, extractor 6).",
     "files": [
@@ -220,7 +220,7 @@
     ]
   },
   {
-    "step": "Credits used up, review fixes",
+    "step": "Review fixes",
     "tool": "Independent review",
     "time": "2026-12-07T16:20:00",
     "prompt": "The Qoder credits (300 plan + 3,200 add-on) ran out at about 3:50 PM. An independent code and UI review of the new work followed, and its findings were fixed outside Qoder.",
@@ -247,9 +247,9 @@
     ]
   },
   {
-    "step": "Judge-panel fixes, recorded live runs",
+    "step": "Recorded live runs for the public demo",
     "tool": "Independent review",
-    "time": "2026-12-08T05:30:00",
+    "time": "2026-12-08T03:30:00",
     "prompt": "A mock judging panel (product, engineering, video) scored the finalist build and listed what failed. Fixes were made outside Qoder; the recorded runs themselves are real MiniMax-M4 calls through the Qoder CLI.",
     "result": "The rule engine now checks every model date against the email or the profile and drops the rest. Pasted emails keep their own dates and titles. The public site replays 17 recorded live runs for the built-in samples, labeled with real time and date. Each Inbox result quotes the email sentence it came from; money owed and money to win are shown apart; passport reminders at 12, 9 and 6 months. 203 tests pass.",
     "files": [

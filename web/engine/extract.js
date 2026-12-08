@@ -73,6 +73,11 @@ const RULE_NEEDS = {
   "stem-opt": /\b(?:stem|i-983|opt)\b/i,
 };
 
+// Filing-deadline rules: a workshop, an info session or a "software opens" date near the date is an event, not the
+// filing deadline, so it never gets one of these rules (the tax workshop is not the Form 8843 due date).
+const FILING_RULES = new Set(["form-8843", "1040nr"]);
+const EVENT_NEAR = /\b(?:workshops?|webinars?|(?:info(?:rmation)? )?sessions?|seminars?|clinics?|office hours|orientation|opens?|interviews?)\b/i;
+
 function escapeRegExp(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
@@ -457,7 +462,7 @@ function planFor(mention, amount) {
       why: "Without a valid travel signature, you may not be re-admitted in F-1 status after the trip.",
       steps: [
         "Bring your I-20 to the international office for a signature",
-        "Get the signature at least two weeks before the flight",
+        "Get the signature at least 10 business days before the flight",
         "Carry the signed I-20 when you re-enter the U.S.",
       ],
     };
@@ -728,7 +733,7 @@ function derivedItems(mentions, programEnd, today) {
           ]
         : [
             `Put ${expiry} on your calendar`,
-            "Request a new signature two weeks before any later trip",
+            "Request a new signature at least 10 business days before any later trip",
             "Keep the signed I-20 with your passport",
           ],
       origin: "agent",
@@ -748,7 +753,7 @@ function derivedItems(mentions, programEnd, today) {
       why: `Your I-20 signature from ${signature.date} expires ${expiry}, so request a new signature before any trip after that date.`,
       steps: [
         `Put ${expiry} on your calendar`,
-        "Request a new signature two weeks before any later trip",
+        "Request a new signature at least 10 business days before any later trip",
         "Keep the signed I-20 with your passport",
       ],
       origin: "agent",
@@ -786,6 +791,7 @@ export function extractOffline(text, { today, programEnd } = {}) {
       const resolved = resolveDate(date, sentence, day);
       if (!resolved) continue;
       const context = localContext(sentence, date.index, date.end - date.index);
+      const dateRule = rule && FILING_RULES.has(rule.id) && EVENT_NEAR.test(context) ? null : rule;
       let role = roleFor(context, sentence, doc);
       // "update your address by Jan 5" states the deadline itself; only the move date gets the 10-day rule.
       if (role === "move" && DEADLINE_CUE.test(sentence.slice(0, date.index))) role = null;
@@ -793,7 +799,7 @@ export function extractOffline(text, { today, programEnd } = {}) {
         date: resolved,
         sentence,
         category,
-        rule,
+        rule: dateRule,
         amount,
         role,
         action: actionTitle(sentence, date),
@@ -900,15 +906,49 @@ function uniqueRichest(items, keysOf) {
   return kept;
 }
 
-// An agent result and a timeline entry are the same deadline when they match exactly, or share a rule within three
-// weeks (the agent may phrase a date differently from the rule engine, e.g. "before the Dec 19 trip" vs "today").
+// Form numbers in a title ("1040-NR", "8843", "I-20", "W-2"), normalized; a year like 2026 is not a form.
+const FORM_NUMBER = /(?<![$\d,.])\b(?:i-\d{1,4}[a-z]?|w-?[2-9]|ds-\d{3,4}|\d{4}(?:-[a-z]{1,2})?)\b/gi;
+const formsIn = (title) =>
+  new Set(
+    (String(title || "").match(FORM_NUMBER) || [])
+      .map((f) => f.toLowerCase().replace(/-/g, ""))
+      .filter((f) => !/^(?:19|20)\d\d$/.test(f)),
+  );
+const TITLE_STOP = new Set(
+  "the your you for and with from due file form forms submit send get new this that before after deadline date dates of"
+    .split(" "),
+);
+const titleWordsOf = (title) =>
+  new Set((String(title || "").toLowerCase().match(/[a-z][a-z0-9]{2,}/g) || []).map((w) => w.replace(/s$/, "")).filter((w) => !TITLE_STOP.has(w)));
+
+// Same day, same category, and the same obligation: both titles name a form and share one, or both carry an amount
+// and it is equal, or (with neither) the titles share at least two words and half of the shorter one. A different
+// form or a different amount on the same day is a different obligation.
+function sameObligation(a, b) {
+  if (a.date !== b.date || !a.category || a.category !== b.category) return false;
+  const formsA = formsIn(a.title);
+  const formsB = formsIn(b.title);
+  if (formsA.size && formsB.size) return [...formsA].some((f) => formsB.has(f));
+  if (a.amount != null && b.amount != null) return Number(a.amount) === Number(b.amount);
+  const wordsA = titleWordsOf(a.title);
+  const wordsB = titleWordsOf(b.title);
+  const shared = [...wordsA].filter((w) => wordsB.has(w)).length;
+  return shared >= 2 && shared * 2 >= Math.min(wordsA.size, wordsB.size);
+}
+
+// An agent result and a timeline entry are the same deadline when they match exactly, share a rule within three
+// weeks (the agent may phrase a date differently from the rule engine, e.g. "before the Dec 19 trip" vs "today"), or
+// are the same obligation on the same day ("Student loan payment of $412" and "Private student loan payment").
 // A date the email states itself only matches the same rule on the same day: "send your CPT letter by Mar 3" is its
 // own deadline, not the OPT window on Feb 13.
 export const sameDeadline = (a, b) =>
-  isoOrNull(a?.date) &&
-  isoOrNull(b?.date) &&
-  ((a.date === b.date && a.title === b.title) ||
-    (a.ruleId && a.ruleId === b.ruleId && Math.abs(daysBetween(a.date, b.date)) <= (a.stated ? 0 : 21)));
+  Boolean(
+    isoOrNull(a?.date) &&
+      isoOrNull(b?.date) &&
+      ((a.date === b.date && a.title === b.title) ||
+        (a.ruleId && a.ruleId === b.ruleId && Math.abs(daysBetween(a.date, b.date)) <= (a.stated ? 0 : 21)) ||
+        sameObligation(a, b)),
+  );
 
 export const timelineMatch = (item, timeline = []) => (isoOrNull(item?.date) ? timeline.find((entry) => sameDeadline(item, entry)) : undefined);
 
@@ -1010,4 +1050,31 @@ export function retraceForShown(trace = [], shown = [], today) {
     if (i === 4 && PLAN_LINE.test(text)) return text.replace(PLAN_LINE, plan.write);
     return text;
   });
+}
+
+/* ---------- wording the Inbox shows ---------- */
+
+// Rule ids a person would not read as words. Plain words that are also ids ("full-time") and acronyms that read fine
+// ("avr", "h1b", "fafsa") are left alone.
+const READABLE_IDS = RULES.filter((rule) => rule.id.includes("-") && rule.id !== "full-time" || /\d/.test(rule.id))
+  .map((rule) => [rule.id, rule.title.replace(/\s*\([^)]*\)\s*$/, "")])
+  .sort((a, b) => b[0].length - a[0].length);
+const ID_PATTERN = new RegExp(`(?<![\\w-])(${READABLE_IDS.map(([id]) => escapeRegExp(id)).join("|")})(?![\\w-])`, "g");
+const ID_TITLE = Object.fromEntries(READABLE_IDS);
+
+/** "Address → sevis-address" -> "Address → Report a new address within 10 days" (trace text from the model). */
+export function readableRuleIds(text) {
+  return String(text ?? "").replace(ID_PATTERN, (id) => ID_TITLE[id] || id);
+}
+
+const ENGINE_CHECK = /\s*Date matches the rule engine's (?:reading of this email|date for your profile)\./g;
+
+/**
+ * The "why" a card shows, without the date-check sentences older answers carried, and whether the date was checked
+ * (by such a sentence or the server's dateChecked flag). "Rule engine set the date to …" corrections stay.
+ */
+export function engineNotes(why, item = {}) {
+  const text = String(why ?? "");
+  const cleaned = text.replace(ENGINE_CHECK, "").trim();
+  return { why: cleaned, checked: cleaned !== text.trim() || item?.dateChecked === true };
 }

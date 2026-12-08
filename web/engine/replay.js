@@ -75,11 +75,19 @@ export function recordedDay(iso) {
   return d.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/Los_Angeles" });
 }
 
-/** "Recorded live run · Qoder MiniMax-M4 · 31 s · Dec 8" */
-export function recordedLabel(recorded, model = "MiniMax-M4") {
+/** "3:14 AM": the clock time the run was recorded, in Pacific time. */
+export function recordedTime(iso) {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/Los_Angeles" }).replace(/\s+/g, " ");
+}
+
+/** "Recorded live run · Qoder MiniMax-M4 · 31 s · Dec 8", with { time: true } "… · Dec 8, 3:14 AM". */
+export function recordedLabel(recorded, model = "MiniMax-M4", { time = false } = {}) {
   const secs = Math.max(1, Math.round((Number(recorded?.ms) || 0) / 1000));
   const day = recordedDay(recorded?.at);
-  return `Recorded live run · Qoder ${model || "MiniMax-M4"} · ${secs} s${day ? ` · ${day}` : ""}`;
+  const clock = time && day ? recordedTime(recorded?.at) : "";
+  return `Recorded live run · Qoder ${model || "MiniMax-M4"} · ${secs} s${day ? ` · ${day}${clock ? `, ${clock}` : ""}` : ""}`;
 }
 
 export const RECORDED_TITLE =

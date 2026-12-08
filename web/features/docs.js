@@ -205,7 +205,9 @@ function countdownBlock(s, ctx) {
 
 function validityBar(s) {
   const pct = Math.round(s.pctLeft * 100);
-  const label = s.expires ? `${pct}% of the validity period left` : s.status === "ok" ? "No fixed end date" : "";
+  // D/S has no end date, so a fill level would mean nothing: keep the row's space but draw no bar.
+  if (!s.expires && s.status === "ok") return `<div class="doc-bar doc-bar-none" aria-hidden="true"></div>`;
+  const label = s.expires ? `${pct}% of the validity period left` : "";
   if (!label) return `<div class="doc-bar" aria-hidden="true"><span></span></div>`;
   return `<div class="doc-bar" role="img" aria-label="${label}"><span style="--pct:${s.pctLeft > 0 ? Math.max(pct, 3) : 0}%"></span></div>`;
 }

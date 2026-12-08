@@ -61,7 +61,10 @@ test("tax sample grounds the April 15 filing to a tax rule", () => {
 
   const taxItems = items.filter((item) => item.category === "tax");
   assert.ok(taxItems.length > 0, "expected tax items");
-  assert.ok(taxItems.every((item) => item.ruleId === "1040nr" || item.ruleId === "form-8843"));
+  // Filing items carry a tax rule; the workshop and the software opening are events, not filing deadlines.
+  const filings = taxItems.filter((item) => !/workshop|opens/i.test(item.title));
+  assert.ok(filings.length > 0 && filings.every((item) => item.ruleId === "1040nr" || item.ruleId === "form-8843"));
+  assert.ok(taxItems.filter((item) => /workshop|opens/i.test(item.title)).every((item) => !item.ruleId));
 });
 
 test("loan sample yields the December 15 payment and the $25 late fee", () => {

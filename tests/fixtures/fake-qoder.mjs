@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// Stand-in for the Qoder CLI in server tests. It answers the health probe with OK, logs every model call, and prints
+// Stand-in for the Qoder CLI in server tests. It answers the health probe with OK, logs every model call (and keeps the last prompt), and prints
 // whatever reply the test wrote to $FAKE_QODER_DIR/reply (or exits with the code in $FAKE_QODER_DIR/exit).
-import { appendFileSync, existsSync, readFileSync } from "node:fs";
+import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 const dir = process.env.FAKE_QODER_DIR;
@@ -12,6 +12,7 @@ if (prompt === "Reply with OK") {
   process.exit(0);
 }
 appendFileSync(path.join(dir, "calls"), "call\n");
+writeFileSync(path.join(dir, "prompt"), prompt);
 const sleepFile = path.join(dir, "sleep");
 if (existsSync(sleepFile)) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, Number(readFileSync(sleepFile, "utf8")));
 const exitFile = path.join(dir, "exit");

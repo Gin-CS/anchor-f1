@@ -247,8 +247,10 @@ Do five steps:
 4. Reason: compute derived deadlines (e.g. moved on 12/02 -> SEVIS address report due 12/12; internship starts with no CPT -> authorize CPT before day one; I-20 signature from 01/08/2026 -> travel signature valid until 01/08/2027) and flag conflicts.
 5. Plan 2-4 concrete next steps per item.
 
+Write every title, "why" and step to the student directly: address the student as "you" (never by name or as "the student" or "she").
+
 Respond with STRICT JSON only. No markdown, no code fences, no commentary:
-{"items":[{"title":"short specific title","date":"YYYY-MM-DD","category":"immigration|tax|money|scholarship|academic|employment","severity":"critical|high|medium","amount":1234,"ruleId":"rule-id-from-library","why":"one sentence on the consequence of missing this","steps":["concrete step","concrete step"],"evidence":"the sentence from the message"}],"trace":["Extract: what you found","Classify: how you categorized it","Ground: which rules matched","Reason: derived deadlines or conflicts","Plan: what you will tell the student"]}
+{"items":[{"title":"short specific title","date":"YYYY-MM-DD","category":"immigration|tax|money|scholarship|academic|employment","severity":"critical|high|medium","amount":1234,"ruleId":"rule-id-from-library","why":"one sentence on the consequence of missing this","steps":["concrete step","concrete step"],"evidence":"the sentence from the message"}],"trace":["Extract: what you found","Classify: how you categorized it","Ground: which rules matched","Reason: derived deadlines or conflicts","Plan: the steps you recommend"]}
 
 Omit "amount" unless a dollar figure appears. Omit "ruleId" only if no rule fits. Dates must be absolute YYYY-MM-DD. If the message has no dated obligation, return {"items":[],"trace":[...]} with the five trace strings.`;
 }
@@ -711,7 +713,7 @@ async function handleAgent(req, res) {
     const rulesById = Object.fromEntries(rules.map((rule) => [rule.id, rule]));
     if (!(await ensureProbe())) throw new Error("Qoder CLI is not available");
     const prompt = buildPrompt(rules, text.slice(0, MAX_TEXT), today);
-    const run = await qoderRun("agent", prompt, AGENT_TIMEOUT);
+    const run = await qoderRun("agent", prompt, AGENT_TIMEOUT, { fresh: body.fresh === true });
     if (run.busy) throw new Error("Qoder is busy with other requests");
     const { code, out, err, timedOut } = run;
 
@@ -1203,15 +1205,20 @@ async function crossCheckDates(items, text, today) {
     }
   }
 
+  const textDates = datesIn(text);
   // 1. The rule engine's reading of this email. It can pick up a date the email merely mentions (a signing date,
-  // say), so it never moves a deadline into the past; that item goes on to the next check instead.
+  // say), so it never moves a deadline into the past; that item goes on to the next check instead. Nor does it move
+  // a date the email states, or the profile's own date for that rule, onto another date from the same email (a tax
+  // workshop date is not the Form 8843 deadline).
   const fromEmail = (item) => {
     const peers = offline.filter((o) => o.ruleId === item.ruleId);
     if (!item.ruleId || !peers.length) return false;
     if (peers.some((o) => o.date === item.date)) {
-      item.why = `${item.why || ""} Date matches the rule engine's reading of this email.`.trim();
+      item.dateChecked = true;
       return true;
     }
+    const ownDate = datesOk(item.date, textDates) || derived.some((d) => d.ruleId === item.ruleId && d.date === item.date);
+    if (ownDate) return false;
     const best = bestMatch(item, peers, true);
     if (!best || best.date < today) return false;
     redate(item, best.date);
@@ -1222,12 +1229,11 @@ async function crossCheckDates(items, text, today) {
     const own = derived.filter((d) => d.ruleId === item.ruleId);
     if (!item.ruleId || !own.length) return false;
     const best = bestMatch(item, own, false);
-    if (best.date === item.date) item.why = `${item.why || ""} Date matches the rule engine's date for your profile.`.trim();
+    if (best.date === item.date) item.dateChecked = true;
     else redate(item, best.date);
     return true;
   };
   // 3. Anything else must carry a date the email states, or one its relative wording ("within 30 days") allows.
-  const textDates = datesIn(text);
   const windows = relativeWindows(text, today);
   const offlineDates = new Set(found.map((o) => o.date));
   const fromText = (item) => {

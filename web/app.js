@@ -8,7 +8,7 @@ import { initI18n, langButton } from "./i18n/index.js";
 import { annotate } from "./glossary.js";
 import { AI_SETTINGS } from "./engine/ai-tasks.js";
 import { recordedLabel, recordedDay, RECORDED_TITLE, STATIC_BADGE, STATIC_BADGE_TITLE } from "./engine/replay.js";
-import { sameDeadline, timelineMatch, shownItem, retraceForShown, uniqueShown, resultStatus, addAllPlan } from "./engine/extract.js";
+import { sameDeadline, timelineMatch, shownItem, retraceForShown, uniqueShown, resultStatus, addAllPlan, readableRuleIds, engineNotes } from "./engine/extract.js";
 import { sourceSentence } from "./engine/provenance.js";
 import { moneySplit } from "./engine/money-review.js";
 
@@ -501,21 +501,27 @@ function itemCard(it) {
   </article>`;
 }
 
+// Which engine answered: shown in the page header and again next to "Results · N" (with the recorded clock time).
+function engineBadge({ time = false, extra = "" } = {}) {
+  const cls = `engine${extra ? ` ${extra}` : ""}`;
+  return state.engine === "checking"
+    ? `<span class="${cls}"><span class="spinner" style="width:10px;height:10px"></span>Checking engine</span>`
+    : state.lastRecorded
+      ? `<span class="${cls} live" title="${esc(RECORDED_TITLE)}"><span class="dot"></span>${esc(recordedLabel(state.lastRecorded.recorded, state.lastRecorded.model, { time }))}</span>`
+      : state.engine === "qoder"
+        ? `<span class="${cls} live"><span class="dot"></span>Qoder agent: live</span>`
+        : state.agent?.NO_SERVER
+          ? `<span class="${cls}" title="${esc(STATIC_BADGE_TITLE)}"><span class="dot"></span>${esc(STATIC_BADGE)}</span>`
+          : `<span class="${cls}" title="The agent runs in your browser; with the local server it runs live on Qoder"><span class="dot"></span>Runs in your browser</span>`;
+}
+
 function viewInbox() {
   const missing = !state.agent;
   const live = state.engine === "qoder";
   const timeline = allItems();
   const pending = addAllPlan(state.results, timeline, state.resultAdded).add.length > 0;
-  const badge =
-    state.engine === "checking"
-      ? `<span class="engine"><span class="spinner" style="width:10px;height:10px"></span>Checking engine</span>`
-      : state.lastRecorded
-        ? `<span class="engine live" title="${esc(RECORDED_TITLE)}"><span class="dot"></span>${esc(recordedLabel(state.lastRecorded.recorded, state.lastRecorded.model))}</span>`
-        : live
-          ? `<span class="engine live"><span class="dot"></span>Qoder agent: live</span>`
-          : state.agent?.NO_SERVER
-            ? `<span class="engine" title="${esc(STATIC_BADGE_TITLE)}"><span class="dot"></span>${esc(STATIC_BADGE)}</span>`
-            : `<span class="engine" title="The agent runs in your browser; with the local server it runs live on Qoder"><span class="dot"></span>Runs in your browser</span>`;
+  const badge = engineBadge();
+  const empty0 = !String(state.draft || "").trim();
   return `
   <header class="page-head">
     <div>
@@ -543,8 +549,8 @@ function viewInbox() {
       <div class="composer-foot">
         <span class="kbd-hint"><span class="kbd">/</span> to focus · <span class="kbd">${MOD_KEY}</span> <span class="kbd">Enter</span> to run</span>
         <div class="chips">
-          <button class="btn" type="button" data-act="clear">Clear</button>
-          <button class="btn btn-primary" type="button" data-act="run" ${missing || state.running ? "disabled" : ""}>
+          <button class="btn" type="button" data-act="clear" ${empty0 || state.running ? "disabled" : ""}>Clear</button>
+          <button class="btn btn-primary" type="button" data-act="run" ${missing || state.running || empty0 ? "disabled" : ""}>
             ${state.running ? `<span class="spinner" style="border-color:rgba(4,47,43,.25);border-top-color:var(--accent-ink)"></span>Running` : `${icon("spark")}Run agent`}
           </button>
         </div>
@@ -557,7 +563,10 @@ function viewInbox() {
     </div>
   </div>
   <div class="section-head" id="results-head">
-    <h2 tabindex="-1">Results ${state.results.length ? `<span class="faint tnum" style="font-weight:500">· ${state.results.length}</span>` : ""}</h2>
+    <div class="results-title">
+      <h2 tabindex="-1">Results ${state.results.length ? `<span class="faint tnum" style="font-weight:500">· ${state.results.length}</span>` : ""}</h2>
+      ${state.results.length && !state.running ? engineBadge({ time: true, extra: "engine-sm" }) : ""}
+    </div>
     ${
       state.results.length
         ? pending
@@ -581,6 +590,15 @@ function viewInbox() {
   </div>`;
 }
 
+// Run and Clear do nothing on an empty box, so they are disabled until there is text.
+function syncComposer() {
+  const blank = !String($("#agentInput")?.value ?? state.draft ?? "").trim();
+  const run = $('[data-act="run"]');
+  const clear = $('[data-act="clear"]');
+  if (run) run.disabled = blank || state.running || !state.agent;
+  if (clear) clear.disabled = blank || state.running;
+}
+
 function elapsedText() {
   return state.runStart ? `· ${Math.max(0, Math.round((Date.now() - state.runStart) / 1000))} s` : "";
 }
@@ -588,7 +606,7 @@ function elapsedText() {
 function traceRow(t, i) {
   const node = t.status === "done" ? icon("check", 14) : t.status === "running" ? `<span class="spinner"></span>` : i + 1;
   const prefix = STEP_NAMES[i].toLowerCase() + ":";
-  let text = humanDates(t.detail || STEP_HINTS[i]).trim();
+  let text = readableRuleIds(humanDates(t.detail || STEP_HINTS[i])).trim();
   if (text.toLowerCase().startsWith(prefix)) text = text.slice(prefix.length).trim();
   const long = text.length > 70;
   const open = state.traceOpen?.has(i);
@@ -609,16 +627,20 @@ function resultCard(found, idx, timeline) {
   const status = resultStatus(found, idx, timeline, state.resultAdded);
   // Once a deadline is on the timeline, show the timeline's risk so the two screens never disagree.
   const r = onTimeline ? risk(onTimeline) : valid ? risk(it) : it.severity || "medium";
+  // "Date matches the rule engine's …" becomes a small badge; "Rule engine set the date to …" stays in the text.
+  const notes = engineNotes(it.why, found);
+  const checked = notes.checked && it.date === found.date;
+  const prov = provenance(found, it);
   return `
   <article class="item r-${r}">
     <div class="datebox">${valid ? `<div class="m">${MONTHS[parseDate(it.date).getUTCMonth()]}</div><div class="d">${parseDate(it.date).getUTCDate()}</div>` : `<div class="m">TBD</div><div class="d">·</div>`}</div>
     <div style="min-width:0">
       <div class="item-title">${txt(it.title)}</div>
       <div class="item-meta"><span class="when">${when(it.date)}</span>${riskPill(r)}${catPill(it.category)}</div>
-      ${it.why ? `<p class="item-why">${txt(it.why)}</p>` : ""}
+      ${notes.why ? `<p class="item-why">${txt(notes.why)}</p>` : ""}
       ${it.steps?.length ? `<ol class="steplist">${it.steps.map((s) => `<li>${txt(s)}</li>`).join("")}</ol>` : ""}
-      ${provenance(found, it)}
-      <div class="item-foot">${sourceChip(it.source, it)}${it.ruleId && RULE_BY_ID[it.ruleId] ? `<span class="faint" style="font-size:12px">Rule: ${esc(RULE_BY_ID[it.ruleId].title)}</span>` : ""}</div>
+      ${prov}
+      <div class="item-foot">${inboxSource(it, Boolean(prov))}${checked ? `<span class="src src-checked" title="The rule engine read the same date from this email or your profile">${icon("check", 13)}Date checked</span>` : ""}${it.ruleId && RULE_BY_ID[it.ruleId] ? `<span class="faint" style="font-size:12px">Rule: ${esc(RULE_BY_ID[it.ruleId].title)}</span>` : ""}</div>
     </div>
     <div class="item-side">
       ${it.amount ? `<span class="amount">${money(it.amount)}</span>` : valid ? countdown(it.date) : "<span></span>"}
@@ -627,6 +649,18 @@ function resultCard(found, idx, timeline) {
       }</button>
     </div>
   </article>`;
+}
+
+// Inbox cards say "Check with DSO" only where a DSO decides: immigration items, and employment items tied to a rule
+// (CPT, OPT). Tax, scholarship, loan and fee items link their official source if they have one, else say where the
+// item came from (nothing when the "From the email:" quote is already on the card).
+function inboxSource(it, quoted) {
+  const s = it.source || (it.ruleId && RULE_BY_ID[it.ruleId]?.source) || null;
+  if (s?.status === "verified") return sourceChip(s, it);
+  if (it.category === "immigration" || (it.category === "employment" && it.ruleId)) return sourceChip(s, it);
+  if (s?.url && s.url !== "#")
+    return `<a class="src" href="${esc(s.url)}" target="_blank" rel="noopener" title="${esc(s.label)}">${icon("info", 13)}${esc(s.label)}${icon("external", 12)}</a>`;
+  return quoted ? "" : `<span class="src">${icon("file", 13)}From the email</span>`;
 }
 
 // "From the email:" plus the pasted sentence this result came from, its date phrase highlighted (engine/provenance.js).
@@ -1071,7 +1105,13 @@ function viewWatch() {
       <p class="sub">Anchor scans the Federal Register for F-1 and OPT changes and scores each one against your profile.</p>
     </div>
     <div class="scanline">
-      <span class="tnum">Last scan: ${state.lastScan.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</span>
+      <span class="tnum">${
+        state.agent?.NO_SERVER
+          ? state.watchSnapshotAt
+            ? `Snapshot from ${new Date(state.watchSnapshotAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "America/Los_Angeles" })}`
+            : "Saved snapshot"
+          : `Last scan: ${state.lastScan.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}`
+      }</span>
       <button class="btn" type="button" data-act="scan" ${state.scanning ? "disabled" : ""}>${state.scanning ? `<span class="spinner"></span>Scanning` : `${icon("refresh")}Scan now`}</button>
     </div>
   </header>
@@ -1224,7 +1264,8 @@ function fmtTime(t) {
   if (!t) return "";
   const d = new Date(t);
   if (isNaN(d)) return String(t);
-  return d.toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  // One format for every entry: "Dec 4, 7:05 PM" (some browsers put a narrow space before PM).
+  return d.toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }).replace(/\s+/g, " ");
 }
 
 async function loadLog() {
@@ -1405,6 +1446,7 @@ async function scan() {
   try {
     const fresh = state.agent?.fetchWatch ? await state.agent.fetchWatch() : [];
     for (const f of Array.isArray(fresh) ? fresh : []) {
+      if (f?.snapshotAt) state.watchSnapshotAt = f.snapshotAt;
       if (!f || !f.title) continue;
       const dup = state.watch.find((w) => (f.id && w.id === f.id) || (f.url && w.url === f.url));
       if (dup) Object.assign(dup, f);
@@ -1656,6 +1698,7 @@ document.addEventListener("click", (e) => {
       box.value = "";
       box.focus();
     }
+    syncComposer();
   } else if (act === "addall") {
     let n = 0;
     for (const i of addAllPlan(state.results, allItems(), state.resultAdded).add) n += addResult(i, true) ? 1 : 0;
@@ -1706,6 +1749,7 @@ document.addEventListener("input", (e) => {
     updateWhatIf(true);
   } else if (t.id === "agentInput") {
     state.draft = t.value;
+    syncComposer();
     if (state.sample && SAMPLES.find((x) => x.id === state.sample)?.text !== t.value) markSample(null);
   }
 });
@@ -1786,6 +1830,7 @@ initI18n();
     try {
       const fresh = await state.agent.fetchWatch();
       for (const f of Array.isArray(fresh) ? fresh : []) {
+        if (f?.snapshotAt) state.watchSnapshotAt = f.snapshotAt;
         if (f?.title && !state.watch.some((w) => (f.id && w.id === f.id) || (f.url && w.url === f.url))) state.watch.push(f);
       }
       state.lastScan = new Date();
