@@ -70,6 +70,24 @@ Hook (first 3 sentences) → ⌘K run on the office email, narrate the 5 steps �
 → Add all, Shield drops → Qoder Automations: "it runs every morning on its own" → "Six Qoder tasks built it; Qoder is
 also the runtime brain." → close line.
 
+## Finalist round: 3-minute video and live path
+
+The video `demo/anchor-demo-3min.mp4` (2:51) tells the whole story on its own: Mei's story, Today, My Documents,
+Travel check with the DSO email and the Vietnam flip, the live Qoder run from the hackathon, Ask Anchor, 中文,
+What-if, the Watcher, and the Qoder tasks and automation.
+
+Live path if you demo by hand (about 2 minutes, `http://localhost:5173/#today`):
+1. **Today**: "Status Shield 36, at risk. Her next three moves."
+2. **My Documents**: point at the visa card. "Expired Nov 30. Fine while she stays, but she can't come back."
+3. **Travel check**: "Fix 2 things before you fly." Click **Draft email to DSO**, then close it.
+4. **My Documents → Edit passport → Country: Vietnam → Save → Travel check**: "Now 3 things. Taiwan is exempt from the
+   six-month rule, Vietnam is not."
+5. **Ask Anchor**: click "Can I fly home to Taiwan for winter break?" "Not yet, same verdict, every source linked."
+6. **中文** button in the sidebar header, then **EN** to switch back.
+7. **Qoder app**: show the task list in the Anchor workspace and Automations → Run history.
+
+Reset the demo data before presenting: My Documents → **Reset to demo data**.
+
 ## Judge Q&A
 - **How do you know the legal info is right?** Every rule cites a primary source (DHS Study in the States, eCFR, IRS,
   USCIS) and is labeled Verified or "Check with DSO". The model can't invent a rule, and code recomputes its dates.

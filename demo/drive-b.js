@@ -1,0 +1,40 @@
+// Part B: Ask Anchor, 中文, What-if, Watcher, How it's built. Times match narration n11-n14.
+async () => {
+  /*COMMON*/
+  t0 = performance.now();
+  const input = $("#askInput");
+  await at(1.0);
+  await typeInto(input, "Can I fly home to Taiwan for winter break?", 42);
+  await at(3.4);
+  input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+  await at(6.6);
+  const lead = $$(".ask-lead").pop();
+  pulse(lead, 3400);
+  await at(11.4);
+  await go("#today");
+  await at(12.4);
+  $("[data-lang-toggle]")?.click();
+  await at(16.2);
+  await go("#travel");
+  await at(20.9);
+  $("[data-lang-toggle]")?.click();
+  await at(21.3);
+  await go("#whatif");
+  await at(23.2);
+  const pe = $("#wi-programEnd");
+  center(pe);
+  pulse(pe, 1600);
+  setVal(pe, "2027-12-17");
+  await at(24.4);
+  pulse($("#wi-opt") || $("#wi-diff"), 2800);
+  await at(26.3);
+  await go("#watch");
+  await at(27.6);
+  pulse($("main .card, main article"), 2600);
+  await at(31.0);
+  await go("#about");
+  await at(32.2);
+  $("#qlog")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  await at(35.5);
+  return { lang: document.documentElement.lang, ask: !!lead, opt: !!$("#wi-opt") };
+};

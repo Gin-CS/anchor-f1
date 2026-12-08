@@ -24,10 +24,12 @@ The input → AI → output flow in the Agent Inbox. On my laptop, Qoder is the 
 our 14-rule library to the Qoder CLI, and it returns structured deadlines, steps and a 5-step reasoning trace.
 
 **How did you use Qoder to build it?**
-As my engineering team. Six Qoder agent tasks in one workspace built the extraction engine, the agent server and
-watcher, the test suite, the command palette, the print export and the architecture doc, several in parallel.
-Qoder CLI runs did the security hardening, extra samples and fallback logic. A Qoder Automation runs every morning
-as the proactive watcher. The whole log is on the "How it's built" page.
+As my engineering team. At the hackathon, six Qoder agent tasks in one workspace built the extraction engine, the
+agent server and watcher, the test suite, the command palette, the print export and the architecture doc. For the
+final round, four more Qoder agents on Cantus High ran in parallel: My Documents, Travel check, Ask Anchor and a
+polish pass. Each one wrote its plan and acceptance criteria to `.qoder/specs/` before writing code, and they added
+about 6,250 lines. A Qoder Automation runs every morning as the proactive watcher. The whole log is on the
+"How it's built" page.
 
 **How do you stop the AI from hallucinating a legal deadline?**
 That's the core design. The model can read and plan, but it doesn't get the final word on a date. Every
@@ -66,9 +68,11 @@ using only built-in modules. The Qoder CLI is the model, the Federal Register AP
 hosted on GitHub Pages.
 
 **How did you test it?**
-13 automated tests: 7 for the rule engine (the OPT window, the 10-day address rule, the travel-signature conflict,
-CPT, the 20-hour work limit, month-end date math, the Shield score) and 6 for the extractor across five realistic
-emails. Qoder also ran a demo-readiness review, and I fixed what it found.
+88 automated tests, up from 13 at the hackathon: the rule engine (OPT window, 10-day address rule, travel
+signature, CPT, 20-hour limit, month-end date math, the Shield score), the extractor across five realistic emails,
+My Documents, Travel check (including the six-month passport exemptions and automatic revalidation limits), Ask
+Anchor, and the Chinese interface. Independent code and UI reviews ran after each round, and I fixed what they
+found.
 
 **What about privacy?**
 No accounts. Everything stays in the browser's local storage. On the live version, only the pasted text goes to the model.
@@ -89,6 +93,34 @@ at risk before a deadline is missed. That's a dashboard view on the same engine.
 
 **What would you do differently?**
 Start with real email ingestion and partner with one international office early, so the rules are confirmed by a DSO.
+
+## New since the hackathon (finalist round)
+
+**What changed since the hackathon?**
+Four features on the same rule library and rule engine: My Documents, Travel check, Ask Anchor, and a Chinese
+interface. The hackathon version is tagged `hackathon-final` and every change is listed in `CHANGELOG.md`.
+
+**How does Travel check decide go or no-go?**
+It runs Mei's documents against the ICE re-entry rules: passport valid six months past return (with ICE's exemption
+list, so Taiwan passes and Vietnam does not), a valid visa stamp unless automatic revalidation applies, an I-20
+travel signature that covers the return date, and the five-month absence limit. Each check cites its rule, and each
+failure gets a dated fix plan and a drafted email to the DSO.
+
+**Why is the Status Shield 36?**
+Four urgent items: the travel signature, the visa appointment, the address report and spring enrollment. Risks
+compound, so each one takes its share of what is left. Finishing tasks raises the score.
+
+**Isn't Ask Anchor just a chatbot?**
+No. It only answers from the 18-rule library and the student's own dates, every answer cites its rule, and a travel
+question leads with the same verdict Travel check gives. If nothing matches, it says so and points to the DSO.
+
+**Why Chinese?**
+Many international students read their first language faster when they are stressed. The whole interface switches,
+but official terms like F-1, OPT, I-20 and SEVIS stay in English so they match the forms.
+
+**Did Qoder build all of the new features?**
+Qoder built My Documents, Travel check, Ask Anchor and the polish pass. My Qoder credits ran out near the end, so I
+finished the review fixes and the Chinese interface with other tools. The changelog says exactly which is which.
 
 ## If you don't know an answer
 "I don't know yet, and I wouldn't want to guess on something that affects someone's visa. That's why every rule in

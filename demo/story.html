@@ -63,11 +63,11 @@
 
 <section class="scene" id="s3">
   <div class="mail">
-    <div class="from">From: Northwind Analytics · Subject: Your Summer 2027 offer 🎉</div>
-    Congratulations, Mei! Your start date is <mark>May 26, 2027</mark>. HR will need your work authorization documents before your first day…
+    <div class="from">✈️ Flight confirmation · SFO → TPE · Winter break</div>
+    Departing <mark>Sat, Dec 19</mark> · returning <mark>Tue, Jan 12</mark>. Her first trip home in two years.
   </div>
-  <div class="warn" id="warn">⚠ Work not authorized yet (CPT) · one misread email</div>
-  <div class="risks" id="risks"><span>Visa status</span><span>Her degree</span><span>Her right to stay</span></div>
+  <div class="warn" id="warn">⚠ Her F-1 visa stamp expired on Nov 30 · nobody explained what that means</div>
+  <div class="risks" id="risks"><span>Can she leave?</span><span>Can she come back?</span><span>Who does she ask?</span></div>
 </section>
 
 <section class="scene" id="s4">
@@ -76,17 +76,30 @@
   <div class="brand">We built <span>Anchor</span> so no one has to.</div>
 </section>
 
+<section class="scene" id="s5">
+  <div class="logo">⚓</div>
+  <div class="brand"><span>Anchor</span></div>
+  <div class="line" style="font-size:34px;color:var(--muted)">Stay in status. Never carry it alone.</div>
+  <div class="sub">gin-cs.github.io/anchor-f1 · Built with Qoder</div>
+</section>
+
 <div class="note">A fictional student. Every rule is real.</div>
 
 <script>
   const show = (id) => {
     document.querySelectorAll(".scene").forEach((s) => s.classList.toggle("on", s.id === id));
   };
+  window.playClose = async () => {
+    document.querySelector(".note").style.display = "none";
+    show("s5");
+    await new Promise((r) => setTimeout(r, 7600));
+    return "done";
+  };
   window.playStory = async () => {
     const t0 = performance.now();
     const at = (sec) => new Promise((r) => setTimeout(r, Math.max(0, sec * 1000 - (performance.now() - t0))));
     show("s1");
-    await at(6.59);
+    await at(6.7);
     show("s2");
     const ring = document.getElementById("ring");
     const days = document.getElementById("days");
@@ -97,16 +110,16 @@
     }
     await at(14.1);
     show("s3");
-    await at(18.0);
+    await at(21.6);
     document.getElementById("warn").classList.add("on");
     const r = document.querySelectorAll("#risks span");
     for (let i = 0; i < r.length; i++) {
-      await at(20.2 + i * 1.2);
+      await at(22.6 + i * 0.7);
       r[i].classList.add("on");
     }
-    await at(24.65);
+    await at(24.9);
     show("s4");
-    await at(29.9);
+    await at(30.6);
     return "done";
   };
 </script>
