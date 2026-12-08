@@ -132,3 +132,27 @@ test("offline: work and self-employment questions cite the unauthorized-work rul
     assert.ok(result.citations.includes("unauthorized-work"), question);
   }
 });
+
+test("offline: a work-hours question over winter break answers the hours rule, not the trip", async () => {
+  const { tripLead } = await import("../web/features/ask.js");
+  const question = "How many hours can I work on campus during winter break?";
+  const result = ask(question);
+  assert.deepEqual(result.citations, ["on-campus-20"]);
+  assert.match(result.answer, /20 hours a week while school is in session/);
+  assert.match(result.answer, /term time/);
+  assert.match(result.answer, /DSO/);
+  assert.doesNotMatch(result.answer, /travel signature|visa/i);
+  assert.equal(result.confidence, "check-with-DSO", "break hours are outside the library, so the DSO confirms them");
+  assert.equal(tripLead(question, result, { documents: DOCUMENTS, today: TODAY, persona: PERSONA }), "");
+  for (const variant of ["How many hours can I work over winter break?", "寒假我可以在校内工作多少小时？"]) {
+    assert.equal(ask(variant).citations[0], "on-campus-20", variant);
+    assert.ok(!ask(variant).citations.includes("i20-travel"), variant);
+  }
+});
+
+test("offline: the winter-break trip question still leads with the travel verdict", async () => {
+  const { tripLead } = await import("../web/features/ask.js");
+  const question = "Can I fly home to Taiwan for winter break?";
+  const lead = tripLead(question, ask(question), { documents: DOCUMENTS, today: TODAY, persona: PERSONA });
+  assert.match(lead, /^Not yet: your trip to Taiwan fails \d re-entry checks?/);
+});

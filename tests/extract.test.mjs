@@ -115,3 +115,43 @@ test("review round 3b: past dates are dropped and the offer step no longer assum
   const offer = items.find((i) => /offer/i.test(i.title));
   assert.ok(offer && !offer.steps.some((s) => /CPT review/.test(s)));
 });
+
+test("inbox trace: the offline run on the DSO email counts the items and steps the cards show", async () => {
+  const { runAgent } = await import("../web/engine/agent.js");
+  const { shownItem, retraceForShown } = await import("../web/engine/extract.js");
+  const { PERSONA, DOCUMENTS, SEED_ITEMS } = await import("../web/data/persona.js");
+  const { deriveDeadlines } = await import("../web/engine/rules-engine.js");
+  const today = "2026-12-08";
+  // The same timeline the Inbox merges result cards with (seeded items plus the rule engine's own deadlines).
+  const profile = {
+    ...PERSONA,
+    moveDate: "2026-12-02",
+    programEnd: DOCUMENTS.i20?.programEnd || PERSONA.programEnd,
+    i20TravelSigned: DOCUMENTS.i20?.travelSigned || PERSONA.i20TravelSigned,
+    plannedTrip: DOCUMENTS.trip?.depart,
+    plannedReturn: DOCUMENTS.trip?.return,
+    onOPT: Boolean(DOCUMENTS.ead),
+  };
+  const timeline = [...SEED_ITEMS, ...deriveDeadlines(profile, today)];
+
+  const sample = SAMPLES.find((s) => s.id === "dso");
+  const details = [];
+  const res = await runAgent(sample.text, { today, onStep: (s) => s.status === "done" && (details[s.index] = s.detail) });
+  assert.equal(res.engine, "offline");
+
+  const shown = res.items.map((item) => shownItem(item, timeline));
+  const trace = retraceForShown(details, shown);
+  const steps = shown.reduce((total, item) => total + item.steps.length, 0);
+  const counts = {};
+  for (const item of shown) counts[item.category] = (counts[item.category] || 0) + 1;
+  assert.equal(shown.length, 4);
+  assert.deepEqual(counts, { immigration: 2, employment: 2 });
+  assert.match(trace[1], /^Classified 4 dated obligations: immigration 2, employment 2\.$/);
+  assert.match(trace[4], new RegExp(`^Wrote ${steps} steps across 4 items and sorted them by date\\.`));
+  assert.match(trace[4], /Ran offline in your browser\.$/, "no server: a plain offline note, not a failure");
+  assert.doesNotMatch(trace.join(" "), /unavailable/);
+
+  // The extractor's own trace agrees with its own items, before any timeline merge.
+  const raw = extractOffline(sample.text, { today });
+  assert.match(raw.trace[1], new RegExp(`^Classified ${raw.items.length} dated obligations`));
+});

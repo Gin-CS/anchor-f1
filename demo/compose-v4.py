@@ -11,6 +11,7 @@ B = DEMO / "build" / "v4"
 SEG = B / "seg"
 SEG.mkdir(exist_ok=True)
 W, H, FPS = 1440, 900, 30
+S = 1.08  # whole video plays 8% faster (the narration was voiced faster to match)
 FONT = "/System/Library/Fonts/Supplemental/Arial Unicode.ttf"
 BOLD = "/System/Library/Fonts/Supplemental/Arial Bold.ttf"
 
@@ -69,14 +70,15 @@ def encode(inputs, chain, chips, out, length):
 
 
 def clip(name, src, start, length, pre="", chips=(), speed=1.0):
-    chain = (f"setpts=(PTS-STARTPTS)/{speed}," if speed != 1 else "") + NORM + ("," + pre if pre else "")
-    return encode(["-ss", f"{start}", "-t", f"{length * speed:.3f}", "-i", str(src)], chain, list(chips), SEG / f"{name}.mp4", length)
+    chain = f"setpts=(PTS-STARTPTS)/{speed * S}," + NORM + ("," + pre if pre else "")
+    return encode(["-ss", f"{start}", "-t", f"{length * speed:.3f}", "-i", str(src)], chain, list(chips), SEG / f"{name}.mp4", length / S)
 
 
 def still(name, imgs):
     """imgs: [(png, seconds, label)]: screenshot fitted under a label, with a gentle push-in."""
     parts = []
     for i, (png, secs, label) in enumerate(imgs):
+        secs = secs / S
         frames = int(secs * FPS)
         chain = (f"scale={W - 120}:{H - 130}:force_original_aspect_ratio=decrease,pad={W}:{H}:(ow-iw)/2:90+((oh-90-ih)/2):color=0x0b1020,"
                  f"zoompan=z='1+0.03*on/{frames}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s={W}x{H}:fps={FPS}")
@@ -92,21 +94,21 @@ t = 0.0
 def add(paths, length, lines):
     global t
     for lid, at in lines:
-        timeline.append((t + at, lid))
+        timeline.append((t + at / S, lid))
     pieces.extend(paths if isinstance(paths, list) else [paths])
-    t += length
+    t += length / S
 
 # 0. Title card first, so the first frame (what a player shows before you press play) is never black
-add(encode(["-framerate", str(FPS), "-loop", "1", "-t", "1.6", "-i", str(B / "poster.png")], NORM, [], SEG / "00-title.mp4", 1.6), 1.6, [])
+add(encode(["-framerate", str(FPS), "-loop", "1", "-t", "1.6", "-i", str(B / "poster.png")], NORM, [], SEG / "00-title.mp4", 1.6 / S), 1.6, [])
 # 1. Story (black cover ends at 1.18 s in the recording)
 add(clip("01-story", B / "story.mp4", 1.183, 30.6), 30.6, [("n01", 0.6), ("n02", 6.8), ("n03", 14.2), ("n04", 25.0)])
 # 1b. The problem and why it matters: five systems, one student
 pf = int(19.2 * FPS)
 add(encode(["-framerate", str(FPS), "-loop", "1", "-t", "19.2", "-i", str(B / "problem.png")],
            f"zoompan=z='1+0.025*on/{pf}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s={W}x{H}:fps={FPS},fade=t=in:d=0.5",
-           [], SEG / "01b-problem.mp4", 19.2), 19.2, [("n04b", 0.6)])
+           [], SEG / "01b-problem.mp4", 19.2 / S), 19.2, [("n04b", 0.6)])
 # 2. Part A, split after Today so the Calendar scene sits between Today and My Documents
-OA, OB, OC = 1.198, 1.186, 1.188
+OA, OB, OC = 1.204, 1.189, 1.202
 add(clip("02-part-a1", B / "part-a.mp4", OA, 11.0), 11.0, [("n05", 0.6)])
 add(clip("02-part-c", B / "part-c.mp4", OC, 12.0), 12.0, [("n05b", 0.5)])
 add(clip("02-part-a2", B / "part-a.mp4", OA + 11.0, 45.5), 45.5, [("n06", 0.3), ("n07", 14.7), ("n08", 29.2), ("n09", 35.3)])
@@ -119,7 +121,8 @@ def live(name, src, off, c, d, wait_len, result_len, line):
     wchip = text_png(f"● Live on Qoder · MiniMax-M4 · {secs}-second run, sped up", "chip")
     parts = [clip(f"{name}-pre", src, off, c, chips=[(chip, 56)]),
              clip(f"{name}-wait", src, off + c, wait_len, chips=[(wchip, 56)], speed=(d - c) / wait_len),
-             clip(f"{name}-res", src, off + d, result_len, chips=[(chip, 56)])]
+             clip(f"{name}-res", src, off + d, result_len, chips=[(chip, 56)],
+                  pre=f"zoompan=z='1+0.05*on/{int(result_len / S * FPS)}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s={W}x{H}:fps={FPS}")]
     add(parts, c + wait_len + result_len, [(line, 0.4)])
 
 

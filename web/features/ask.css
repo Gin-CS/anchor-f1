@@ -73,6 +73,20 @@
   border-color: var(--accent);
   color: var(--accent-text);
 }
+.ask-more {
+  justify-content: flex-start;
+  margin: 0;
+  padding: var(--s2) var(--s4);
+  border-top: 1px solid var(--border);
+}
+.ask-more[hidden] {
+  display: none;
+}
+.ask-more .chip.ask-chip {
+  min-height: 30px;
+  padding: 5px 12px;
+  font-size: 13px;
+}
 
 /* messages */
 .ask-msg {

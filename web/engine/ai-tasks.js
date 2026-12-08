@@ -56,12 +56,12 @@ export function datesIn(text) {
     out.push({ m, d, y });
     taken.push([idx, idx + len]);
   };
-  const free = (idx) => !taken.some(([a, b]) => idx >= a && idx < b);
+  const free = (idx, len = 1) => !taken.some(([a, b]) => idx < b && idx + len > a);
   for (const x of s.matchAll(/\b(\d{4})-(\d{2})-(\d{2})\b/g)) add(Number(x[2]), Number(x[3]), Number(x[1]), x.index, x[0].length);
   for (const x of s.matchAll(new RegExp(`\\b${MONTH_RE}\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?\\b(?:,?\\s+(\\d{4})\\b)?`, "gi")))
-    if (free(x.index)) add(monthOf(x[1]), Number(x[2]), x[3] ? Number(x[3]) : null, x.index, x[0].length);
-  for (const x of s.matchAll(new RegExp(`\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+(?:of\\s+)?${MONTH_RE}\\b(?:,?\\s+(\\d{4})\\b)?`, "gi")))
-    if (free(x.index)) add(monthOf(x[2]), Number(x[1]), x[3] ? Number(x[3]) : null, x.index, x[0].length);
+    if (free(x.index, x[0].length)) add(monthOf(x[1]), Number(x[2]), x[3] ? Number(x[3]) : null, x.index, x[0].length);
+  for (const x of s.matchAll(new RegExp(`(?<![\\w-])(\\d{1,2})(?:st|nd|rd|th)?\\s+(?:of\\s+)?${MONTH_RE}\\b(?:,?\\s+(\\d{4})\\b)?`, "gi")))
+    if (free(x.index, x[0].length)) add(monthOf(x[2]), Number(x[1]), x[3] ? Number(x[3]) : null, x.index, x[0].length);
   for (const x of s.matchAll(/\b(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\b/g))
     if (free(x.index)) add(Number(x[1]), Number(x[2]), x[3] ? Number(x[3].length === 2 ? `20${x[3]}` : x[3]) : null, x.index, x[0].length);
   for (const x of s.matchAll(/\b(?:the\s+)(\d{1,2})(?:st|nd|rd|th)\b/gi)) if (free(x.index)) add(null, Number(x[1]), null, x.index, x[0].length);
@@ -72,6 +72,38 @@ export function datesIn(text) {
  * Every date in the text must match one of the allowed dates: same month and day, and the same year whenever both
  * sides state one. A bare "the 20th" must match some allowed day.
  */
+// "File after graduation" is the advice the Watcher must never give: the OPT window opens 90 days before the program
+// ends. A filing sentence fails if it points at a date or month after the program end, or at graduating itself. A date
+// that only closes a range ("until Jul 13", "by Jul 13") is the window's end, which is fine to quote.
+const FILE_VERB = /\b(?:file|filing|apply|applying|submit)\b/i;
+function filingTimingOk(text, programEnd, today) {
+  const sentences = String(text).split(/(?<=[.!?;])\s+/).filter((x) => FILE_VERB.test(x));
+  if (!sentences.length) return true;
+  if (sentences.some((x) => /\b(?:after|once|when) (?:you(?:'ve| have)? |your )?(?:graduat|program ends|finish|complet)/i.test(x))) return false;
+  if (!isIso(programEnd)) return true;
+  const base = isIso(today) ? today : programEnd;
+  const resolve = ({ m, d, y }) => {
+    if (m == null) return null;
+    let year = y ?? Number(base.slice(0, 4));
+    let iso = `${year}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+    if (y == null && iso < base) iso = `${year + 1}${iso.slice(4)}`;
+    return iso;
+  };
+  for (const x of sentences) {
+    const open = x.replace(new RegExp(`\\b(?:until|through|thru|to|before|by)\\s+${MONTH_RE}\\.?\\s+\\d{1,2}(?:st|nd|rd|th)?(?:,?\\s+\\d{4})?`, "gi"), " ")
+      .replace(new RegExp(`[-\u2013]\\s*${MONTH_RE}\\.?\\s+\\d{1,2}(?:st|nd|rd|th)?(?:,?\\s+\\d{4})?`, "gi"), " ");
+    if (datesIn(open).some((dt) => (resolve(dt) || "") > programEnd)) return false;
+    // "after May 14" when May 14 is the program end still means after graduation.
+    for (const a of open.matchAll(new RegExp(`\\bafter\\s+(${MONTH_RE}\\.?\\s+\\d{1,2}(?:st|nd|rd|th)?(?:,?\\s+\\d{4})?)`, "gi")))
+      if (datesIn(a[1]).some((dt) => (resolve(dt) || "") >= programEnd)) return false;
+    for (const mm of open.matchAll(new RegExp(`\\b(?:in|during)\\s+(${MONTH_RE})\\b(?!\\.?\\s+\\d)`, "gi"))) {
+      const first = resolve({ m: monthOf(mm[1]), d: 1, y: null });
+      if (first && first > programEnd) return false;
+    }
+  }
+  return true;
+}
+
 function shiftDays(iso, n) {
   const d = new Date(`${iso}T00:00:00Z`);
   d.setUTCDate(d.getUTCDate() + n);
@@ -258,7 +290,7 @@ ${JSON_ONLY}
       const end = input.profile.programEnd;
       const window = isIso(end) ? [shiftDays(end, -90), shiftDays(end, 60)] : [];
       const dates = [input.today, input.update.date, ...input.items.map((it) => it.date), ...Object.values(input.profile).filter(isIso), ...datesIn(input.update.body), ...window];
-      const timingOk = !/\b(?:file|apply|submit)\b[^.]{0,60}\bafter (?:you |your )?(?:graduat|program ends|finish|complet|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.? \d)/i.test(explanation);
+      const timingOk = filingTimingOk(explanation, end, input.today);
       const proposed = /proposed/i.test(`${input.update.tag} ${input.update.body}`);
       const statusOk = !proposed || !/\b(?:took effect|is (?:now )?in effect|has been finali[sz]ed|are now required|now costs?)\b/i.test(explanation);
       const valid =

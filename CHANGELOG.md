@@ -69,7 +69,7 @@ polish task's final check. The rest was finished outside Qoder:
 
 ### Review fixes (Dec 7, after the Qoder credits ran out; done outside Qoder)
 
-Three rounds of independent review (a harsh "Qoder CTO" grading plus code reviews) found real problems. All are fixed, each with a regression test (145 tests now, 15 of them for the server gateway against a fake Qoder CLI):
+Three rounds of independent review (a harsh "Qoder CTO" grading plus code reviews) found real problems. All are fixed, each with a regression test (151 tests now, 15 of them for the server gateway against a fake Qoder CLI):
 
 - **Wrong CPT advice fixed.** Mei's internship starts May 26, 2027, after her program ends May 14. CPT only covers work during the program, so the rule engine, the email extractor and the live agent check now say "file for OPT, not CPT". New rule `cpt-timing`, quoted from Study in the States (DHS).
 - **New rule `unauthorized-work`** (8 CFR 214.1(e)): self-employment and freelance questions ("Can I sell my art on Etsy?") now get a sourced answer instead of "no rule found".
@@ -105,5 +105,15 @@ Three rounds of independent review (a harsh "Qoder CTO" grading plus code review
   (Feb 13 to Jul 13, 2027) was rejected because the window dates were not on the allowed list. The window's two
   dates are now allowed, the prompt gives the model her actual window, and it is told never to suggest filing
   after graduation. New regression test from the real rejected reply.
-- **New demo video (3:49):** a short problem scene (five systems, why it matters) and three live MiniMax-M4 runs
+- **New demo video (3:34):** a short problem scene (five systems, why it matters) and three live MiniMax-M4 runs
   recorded Dec 7, with the wait sped up and labeled.
+- **Final review fixes (independent code and UI reviews, Dec 7 night):**
+  - Ask Anchor (offline) answered "How many hours can I work during winter break?" with the travel verdict. Work questions now get the work-hours rule.
+  - Agent Inbox's step and item counts now come from the same list the result cards show.
+  - The public build says "Ran offline in your browser." instead of "Live agent unavailable".
+  - Ask keeps its sample questions visible after an answer.
+  - How it's built hides the empty live-stats columns on the public build.
+  - Answer checks: an early date such as "after Feb 13" is no longer rejected, and filing after graduation is caught in more phrasings.
+  - "I-20" is no longer read as the 20th.
+  - "Do nothing about the $412" on an autopay-off loan is caught.
+- **Smoother demo video:** recorded at about 29 frames per second (was about 5), with an on-screen cursor, a slightly faster voice, and a title card instead of a black first frame.

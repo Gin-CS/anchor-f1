@@ -100,3 +100,14 @@ test("review round 2: an honest amount past the twelfth item is still accepted",
   const r = sanitizeMoneyResult({ summary: "", actions: [{ itemId: "b13", action: "Pay $113 by Dec 20", why: "" }] }, many, TODAY);
   assert.equal(r.actions.length, 1);
 });
+
+test("money check: 'do nothing' about an autopay-off loan is caught, 'autopay is not on' is a correct fix", () => {
+  const items = moneyItems(SEED_ITEMS, TODAY);
+  const loan = items.find((it) => /autopay off/i.test(it.status || ""));
+  assert.ok(loan, "demo loan with autopay off");
+  const bad = sanitizeMoneyResult({ summary: "", actions: [{ itemId: loan.id, action: "Do nothing about the $412 now.", why: "The lender takes it Dec 15." }] }, items, TODAY);
+  assert.notEqual(bad.actions[0]?.action, "Do nothing about the $412 now.", "replaced");
+  const good = sanitizeMoneyResult({ summary: "", actions: [{ itemId: loan.id, action: "Make sure the $412 gets paid by Dec 15.", why: "Autopay is not on." }] }, items, TODAY);
+  assert.equal(good.actions[0]?.action, "Make sure the $412 gets paid by Dec 15.", "kept");
+  assert.equal(good.corrections, 0);
+});

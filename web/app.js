@@ -7,6 +7,7 @@ import { deriveDeadlines, statusShield, riskOf, daysBetween, addDays, todayISO, 
 import { initI18n, langButton } from "./i18n/index.js";
 import { annotate } from "./glossary.js";
 import { AI_SETTINGS } from "./engine/ai-tasks.js";
+import { sameDeadline, timelineMatch, shownItem, retraceForShown } from "./engine/extract.js";
 
 /* ---------- helpers ---------- */
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -570,21 +571,13 @@ function traceRow(t, i) {
   }</div></li>`;
 }
 
-// An agent result and a timeline item are the same deadline when the date matches and so does the title or the rule.
-// The same deadline: same date and title, or the same rule within three weeks (the agent may estimate the date
-// differently from the rule engine, e.g. "before the Dec 19 trip" vs "today").
-const sameDeadline = (a, b) =>
-  isISO(a.date) &&
-  isISO(b.date) &&
-  ((a.date === b.date && a.title === b.title) || (a.ruleId && a.ruleId === b.ruleId && Math.abs(daysBetween(a.date, b.date)) <= 21));
-const timelineMatch = (it, timeline) => (isISO(it.date) ? timeline.find((e) => sameDeadline(it, e)) : undefined);
-
+// sameDeadline, timelineMatch and shownItem live in engine/extract.js, so the trace counts the same cards.
 function resultCard(found, idx, timeline) {
   const match = timelineMatch(found, timeline);
   // Once matched, show the timeline's own title and date so Inbox and Today never disagree.
   // The agent's "why" may describe its own date ("Rule engine set the date to Dec 16"), so a matched card uses the
   // timeline's explanation and steps too: one card, one date.
-  const it = match ? { ...found, title: match.title, date: match.date, why: match.why || found.why, steps: match.steps?.length ? match.steps : found.steps } : found;
+  const it = shownItem(found, timeline);
   const valid = isISO(it.date);
   const onTimeline = match;
   const added = state.resultAdded.has(idx);
@@ -1088,13 +1081,17 @@ function renderAiStats() {
       <button class="btn btn-sm" type="button" data-act="ai-stats">${icon("refresh")}Refresh</button></div>
     <p class="item-why" style="margin-top:0">Each feature gets its own reasoning effort and output cap, so short writing tasks stay fast and extraction gets more thought. Identical requests are cached for 15 minutes. Every reply is checked against your data; a reply that fails the checks is replaced by the offline answer and counted below.</p>
     <div class="ai-table-wrap"><table class="ai-table">
-      <thead><tr><th scope="col">Feature</th><th scope="col">Effort</th><th scope="col">Output cap</th><th scope="col">Live calls</th><th scope="col">Avg time</th><th scope="col">Cached</th><th scope="col">Corrected</th><th scope="col">Offline</th></tr></thead>
+      <thead><tr><th scope="col">Feature</th><th scope="col">Effort</th><th scope="col">Output cap</th>${st ? `<th scope="col">Live calls</th><th scope="col">Avg time</th><th scope="col">Cached</th><th scope="col">Corrected</th><th scope="col">Offline</th>` : ""}</tr></thead>
       <tbody>${AI_SETTINGS.map((s) => {
         const t = byTask[s.task] || {};
-        return `<tr><th scope="row">${esc(s.label)}</th><td>${esc(s.effort)}</td><td class="tnum">${s.maxTokens.toLocaleString("en-US")} tokens</td><td>${cell(t.live)}</td><td>${cell(t.avgMs != null ? `${(t.avgMs / 1000).toFixed(1)} s` : null)}</td><td>${cell(t.cached)}</td><td>${cell(t.corrected)}</td><td>${cell(t.offline)}</td></tr>`;
+        // With no server there are no call stats, so the empty metric columns are left out instead of showing dashes.
+        const metrics = st
+          ? `<td>${cell(t.live)}</td><td>${cell(t.avgMs != null ? `${(t.avgMs / 1000).toFixed(1)} s` : null)}</td><td>${cell(t.cached)}</td><td>${cell(t.corrected)}</td><td>${cell(t.offline)}</td>`
+          : "";
+        return `<tr><th scope="row">${esc(s.label)}</th><td>${esc(s.effort)}</td><td class="tnum">${s.maxTokens.toLocaleString("en-US")} tokens</td>${metrics}</tr>`;
       }).join("")}</tbody>
     </table></div>
-    ${st ? "" : `<p class="faint" style="font-size:12.5px;margin:var(--s3) 0 0">Live numbers appear when Anchor runs with its local server. The public link runs every feature offline in your browser.</p>`}`;
+    ${st ? "" : `<p class="faint" style="font-size:12.5px;margin:var(--s3) 0 0">Live call stats appear when Anchor runs with its Qoder server. This public copy runs offline in your browser.</p>`}`;
 }
 
 async function loadAiStats() {
@@ -1314,6 +1311,15 @@ async function runAgent() {
     state.engine = res?.engine || state.engine;
     state.results = Array.isArray(res?.items) ? res.items : [];
     state.trace = state.trace.map((t) => ({ ...t, status: "done" }));
+    // Count the offline trace from the cards as rendered (after the timeline merge), so its numbers match the screen.
+    if (res?.engine !== "qoder") {
+      const timeline = allItems();
+      const details = retraceForShown(
+        state.trace.map((t) => t.detail),
+        state.results.map((it) => shownItem(it, timeline)),
+      );
+      state.trace = state.trace.map((t, i) => ({ ...t, detail: details[i] }));
+    }
     toast(state.results.length ? `Found ${state.results.length} deadline${state.results.length > 1 ? "s" : ""}.` : "No dated obligations found in that text.");
   } catch (err) {
     console.warn("Agent run failed", err);

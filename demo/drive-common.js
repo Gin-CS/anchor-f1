@@ -12,7 +12,7 @@ const go = async (hash) => {
   window.scrollTo({ top: 0 });
 };
 const center = (el) => el && el.scrollIntoView({ behavior: "smooth", block: "center" });
-const pulse = (el, ms = 2600) => {
+let pulse = (el, ms = 2600) => {
   if (!el) return;
   el.style.transition = "box-shadow .3s";
   el.style.boxShadow = "0 0 0 3px #1f4ba5, 0 0 0 8px rgba(31,75,165,.16)";
@@ -32,3 +32,34 @@ const typeInto = async (el, text, ms = 45) => {
     await sleep(ms);
   }
 };
+// Recording aids. The headless screencast only saves a frame when the page repaints, so a 1px element that changes
+// every animation frame keeps capture at full frame rate (smooth scrolls instead of one-second jumps).
+(() => {
+  const k = document.createElement("div");
+  k.style.cssText = "position:fixed;left:0;bottom:0;width:3px;height:3px;pointer-events:none;z-index:2147483646;background:#0f1d36";
+  document.body.appendChild(k);
+  let f = 0;
+  const tick = () => { k.style.backgroundColor = f++ % 2 ? "#0f1d36" : "#0f1d37"; requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
+})();
+// A visible pointer that glides to whatever is highlighted or clicked, so viewers can follow the demo.
+const cursor = (() => {
+  const c = document.createElement("div");
+  c.innerHTML = '<svg width="30" height="30" viewBox="0 0 24 24"><path d="M4 2l15 10.5-6.6 1.3 3.9 7.3-2.6 1.4-3.9-7.4L4 20z" fill="#111" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+  c.style.cssText = "position:fixed;left:62vw;top:78vh;z-index:2147483647;pointer-events:none;transition:left .65s cubic-bezier(.3,.7,.2,1),top .65s cubic-bezier(.3,.7,.2,1);filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))";
+  document.body.appendChild(c);
+  return c;
+})();
+const pointAt = (el) => {
+  if (!el || !el.getBoundingClientRect) return;
+  const r = el.getBoundingClientRect();
+  if (!r.width && !r.height) return;
+  cursor.style.left = `${Math.min(innerWidth - 40, Math.max(8, r.left + Math.min(r.width * 0.5, 160)))}px`;
+  cursor.style.top = `${Math.min(innerHeight - 40, Math.max(8, r.top + Math.min(r.height * 0.55, 40)))}px`;
+};
+{
+  const origClick = HTMLElement.prototype.click;
+  HTMLElement.prototype.click = function () { pointAt(this); return origClick.call(this); };
+  const origPulse = pulse;
+  pulse = (el, ms) => { pointAt(el); return origPulse(el, ms); };
+}

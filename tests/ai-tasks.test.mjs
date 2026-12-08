@@ -165,3 +165,23 @@ test("watch-explain accepts the OPT window dates the prompt tells the model to u
   const invented = { ...raw, explanation: raw.explanation.replace("July 13", "Aug 30") };
   assert.equal(TASKS["watch-explain"].sanitize(invented, input).value, null, "other dates are still rejected");
 });
+
+test("watch-explain timing check: window start is fine, filing after graduation is not", () => {
+  const input = TASKS["watch-explain"].parse({
+    today: "2026-12-08",
+    update: { title: "Federal Register: Optional Practical Training Fees", tag: "Proposed rule", body: "DHS proposed new OPT fees: $70,000 for initial OPT. It is a proposal, not in effect.", date: "2026-10-08" },
+    profile: { programEnd: "2027-05-14" },
+    items: [],
+  });
+  const ok = (explanation) => Boolean(TASKS["watch-explain"].sanitize({ explanation, impact: "watch", related: [] }, input).value);
+  assert.ok(ok("You can apply after Feb 13 and before graduation; it would cost $70,000 if finalized."), "after the window opens");
+  assert.ok(ok("You can file from Feb 13 until Jul 13, 2027, so file early."), "quoting the window end is fine");
+  assert.ok(!ok("File on Jul 13, 2027."), "a filing date after graduation");
+  assert.ok(!ok("Wait and file Jul 13."), "waiting to file after graduation");
+  assert.ok(!ok("File once you have graduated."), "once you graduate");
+  assert.ok(!ok("File in June, once you graduate."), "a month after graduation");
+});
+
+test("datesIn does not read a form number like I-20 as a day", () => {
+  assert.ok(datesOk("Your I-20 May 14 end date", ["2027-05-14"]), "I-20 is not May 20");
+});

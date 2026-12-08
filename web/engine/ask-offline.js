@@ -136,6 +136,10 @@ function scoreRule(index, query) {
   return score;
 }
 
+// Rules about leaving and re-entering the U.S. A work question that only mentions a break is not about them.
+const TRAVEL_RULES = new Set(["visa-stamp", "i20-travel", "passport-validity", "avr", "five-month-absence"]);
+const BREAK_WORDS = /\b(winter|summer|spring|holiday)\s+(break|vacation)\b|\bbreaks?\b|\bholidays?\b/i;
+
 const isISO = (value) => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);
 
 function fmtDate(iso) {
@@ -222,7 +226,8 @@ function factFor(ruleId, f, ctx) {
       const verdict =
         n === null ? "" : n > 20 ? `${n} hours a week would be over that limit while school is in session. ` : `${n} hours a week is within that limit. `;
       const mine = typeof f.onCampusHours === "number" ? `Your profile shows ${f.onCampusHours} hours a week on campus.` : "";
-      return `${verdict}${mine}`.trim();
+      const onBreak = ctx.onBreak ? "Anchor's rule library covers term time only, so confirm your break hours with your DSO before you add shifts." : "";
+      return `${verdict}${onBreak ? "" : mine} ${onBreak}`.trim();
     }
     case "opt-window":
     case "opt-30day-dso":
@@ -274,6 +279,9 @@ export function answerOffline(question, { rules, items, documents, today, profil
   const trip = travelFacts(facts, day);
   const travel = ["travel", "abroad", "reentry"].some((tok) => query.set.has(tok));
   const offCampus = query.text.includes(" off campus ");
+  // "How many hours can I work during winter break?" asks about work; "winter break" alone must not pull in trip rules.
+  const workAsked = !travel && (query.set.has("work") || query.set.has("hour"));
+  const onBreak = BREAK_WORDS.test(text);
   const noIncome = /\b(no|zero|without|any)\s+(u\.?s\.?\s+)?(income|wages)\b/i.test(text);
 
   const scored = ruleList
@@ -285,6 +293,7 @@ export function answerOffline(question, { rules, items, documents, today, profil
       if (noIncome && rule.id === "form-8843" && score > 0) score += 5;
       // The library has no off-campus work rule; do not pass the on-campus limit off as one.
       if (offCampus && rule.id === "on-campus-20") score = 0;
+      if (workAsked && TRAVEL_RULES.has(rule.id)) score = 0;
       return { rule, score, order };
     })
     .filter((entry) => entry.score >= MIN_SCORE)
@@ -298,7 +307,7 @@ export function answerOffline(question, { rules, items, documents, today, profil
   if (top.rule.id === "form-8843" && facts.hasUSWages === true && wagesRule && !chosen.includes(wagesRule)) chosen[1] = wagesRule;
 
   const citations = chosen.map((rule) => rule.id);
-  const ctx = { today: day, travel, question: text, avr: citations.includes("avr"), ...trip };
+  const ctx = { today: day, travel, onBreak, question: text, avr: citations.includes("avr"), ...trip };
   const parts = [];
   chosen.forEach((rule, i) => {
     parts.push(i === 0 && top.score < HIGH_SCORE ? `The closest official rule I have: ${rule.summary}` : rule.summary);
@@ -318,7 +327,7 @@ export function answerOffline(question, { rules, items, documents, today, profil
     answer: trimWords(parts.join(" ")),
     citations,
     related: related.map((item) => item.id),
-    confidence: top.score >= HIGH_SCORE && verified ? "high" : "check-with-DSO",
+    confidence: top.score >= HIGH_SCORE && verified && !(onBreak && citations.includes("on-campus-20")) ? "high" : "check-with-DSO",
     engine: "offline",
   };
 }

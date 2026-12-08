@@ -67,6 +67,8 @@ const RULE_ZH = {
     "DSO 在 SEVIS 中批准 CPT 之前，不能开始 CPT 实习，也不能追溯生效。",
   "On-campus work: 20 hours per week in session": "校内工作：学期内每周最多 20 小时",
   "On-campus jobs may not exceed 20 hours a week while school is in session.": "学期期间，校内工作每周不得超过 20 小时。",
+  "Anchor's rule library covers term time only, so confirm your break hours with your DSO before you add shifts.":
+    "Anchor 的规则库只涵盖学期期间，因此在增加班次之前，请先向你的 DSO 确认假期的工作时数。",
   "Form 8843 (every F-1 student, even with zero income)": "Form 8843（每位 F-1 学生都要交，零收入也一样）",
   "Attach Form 8843 to your 1040-NR (April 15). With no U.S. income, many schools cite June 15.":
     "将 Form 8843 附在 1040-NR 中一并提交（4 月 15 日截止）。没有美国收入的，许多学校给出的截止日期是 6 月 15 日。",
@@ -173,7 +175,8 @@ const UI = {
   "medium": "中",
   "high": "高",
   "Each feature gets its own reasoning effort and output cap, so short writing tasks stay fast and extraction gets more thought. Identical requests are cached for 15 minutes. Every reply is checked against your data; a reply that fails the checks is replaced by the offline answer and counted below.": "每个功能都有各自的推理强度和输出上限：简短的写作任务保持快速，提取任务则获得更多思考。相同请求会缓存 15 分钟。每个回复都会与你的数据核对；未通过核对的回复会被离线答案替换，并计入下表。",
-  "Live numbers appear when Anchor runs with its local server. The public link runs every feature offline in your browser.": "Anchor 连接本地服务器运行时会显示实时数据。公开链接在你的浏览器中离线运行所有功能。",
+  "Live call stats appear when Anchor runs with its Qoder server. This public copy runs offline in your browser.": "Anchor 连接 Qoder 服务器运行时会显示实时调用数据。这个公开版本在你的浏览器中离线运行。",
+  "Ran offline in your browser.": "已在你的浏览器中离线运行。",
   "Brief failed. Try again.": "简报生成失败，请重试。",
   "Explanation failed. Try again.": "解释失败，请重试。",
   "Nothing urgent to brief on.": "目前没有需要简报的紧急事项。",
@@ -833,6 +836,7 @@ const UI = {
   "Answers come from the built-in retrieval engine": "回答来自内置的检索引擎",
   "What do you want to know?": "你想了解什么？",
   "Suggested questions": "推荐问题",
+  "More sample questions": "更多示例问题",
   "Can I fly home to Taiwan for winter break?": "寒假可以飞回台湾吗？",
   "How many hours can I work on campus?": "我在校内每周最多能工作几小时？",
   "When can I apply for OPT?": "我什么时候可以申请 OPT？",

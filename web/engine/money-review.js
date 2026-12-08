@@ -104,8 +104,8 @@ export function reviewOffline(items, today) {
 // student miss a payment, so any autopay-off action must actually tell them to turn it on or pay.
 const AUTOPAY_OFF = /autopay off/i;
 const MENTIONS_AUTO = /\b(auto[- ]?pay\w*|automatic\w*)\b/i;
-const SAYS_FIX = /\b(turn (?:it |autopay |auto-?pay )?on|enable|re-?activate|switch (?:it )?on|is (?:still )?off|turned off|set up (?:auto[- ]?pay|automatic)|pay (?:it |the \$?[\d,]+ )?(?:manually|yourself|now|today|before|by)|make (?:a |the )?(?:manual )?payment|pay \$[\d,]+)\b/i;
-const SAYS_NO_ACTION = /\b(no (?:action|need)|nothing to do|already (?:covered|set|on|handled)|is (?:set up|on|active|enabled)|(?:handles|covers) it|you(?:'re| are) (?:covered|set|all set|good)|all set|relax)\b/i;
+const SAYS_FIX = /\b(turn (?:it |autopay |auto-?pay )?on|enable|re-?activate|switch (?:it )?on|is (?:still )?off|is not (?:on|enabled|set up|active)|isn'?t (?:on|enabled|set up|active)|not turned on|turned off|set up (?:auto[- ]?pay|automatic)|pay (?:it |the \$?[\d,]+ )?(?:manually|yourself|now|today|before|by)|make (?:a |the )?(?:manual )?payment|pay \$[\d,]+)\b/i;
+const SAYS_NO_ACTION = /\b(no (?:action|need|payment (?:is )?(?:needed|required))|nothing to do|do nothing|don'?t (?:need to )?(?:pay|do anything)|(?<!n't |not )wait (?:until|for|and)|already (?:covered|set|on|handled)|is (?:set up|on|active|enabled)|(?:handles|covers) it|you(?:'re| are) (?:covered|set|all set|good)|all set|relax)\b/i;
 // "Autopay will pay $412" names a fix but has autopay doing it, which is the misreading itself.
 const AUTO_DOES_IT = /\b(?:auto[- ]?pay\w*|automatic\w*(?: payments?)?)\s+(?:will|would|should|is going to|can|then)?\s*(?:pay|cover|handle|take care|go through|clear|debit|charge)/i;
 const misreadsStatus = (it, text) =>

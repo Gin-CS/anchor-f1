@@ -74,7 +74,7 @@ date math, so a model can never miscompute a legal deadline.
 
 ```bash
 npm start            # http://localhost:5173 with the live Qoder agent (needs `npx qodercli` signed in)
-npm test             # 145 tests: rule engine, extractor, money review, AI task validators, server gateway (fake Qoder CLI), documents, travel, ask, calendar, 中文
+npm test             # 151 tests: rule engine, extractor, money review, AI task validators, server gateway (fake Qoder CLI), documents, travel, ask, calendar, 中文
 ```
 
 The static version (offline agent) works from any file server: `python3 -m http.server -d web`.

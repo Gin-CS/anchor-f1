@@ -6,9 +6,10 @@ const TRAVEL_RULES = new Set(["visa-stamp", "i20-travel", "passport-validity", "
 const TRAVEL_WORDS = /\b(travel|trip|fly|flight|home|abroad|leave|re-?enter|come back|winter break)\b|回国|回家|旅行|出国|机票/i;
 
 // For a travel question with a trip on file, lead with the same verdict Travel check shows.
-function tripLead(question, result, ctx) {
+// Only when the main citation is a travel rule, so "work hours during winter break" never opens with a trip verdict.
+export function tripLead(question, result, ctx) {
   const trip = ctx.documents?.trip;
-  if (!trip || !TRAVEL_WORDS.test(question) || !(result.citations || []).some((id) => TRAVEL_RULES.has(id))) return "";
+  if (!trip || !TRAVEL_WORDS.test(question) || !TRAVEL_RULES.has((result.citations || [])[0])) return "";
   try {
     const r = travelCheck({ documents: ctx.documents, trip, today: ctx.today, programEnd: ctx.documents?.i20?.programEnd || ctx.persona?.programEnd });
     const fails = r.checks.filter((c) => c.status === "fail").map((c) => c.label);
@@ -96,6 +97,8 @@ function engineBadge(ctx) {
   return `<span class="engine" title="Answers come from the built-in retrieval engine"><span class="dot"></span>Runs in your browser</span>`;
 }
 
+const chipsHTML = (ctx) => SUGGESTIONS.map((q) => `<button class="chip ask-chip" type="button" data-ask-q="${ctx.h.esc(q)}">${ctx.h.esc(q)}</button>`).join("");
+
 function emptyHTML(ctx) {
   const { esc, icon } = ctx.h;
   const first = String(ctx.persona?.name || "").split(" ")[0];
@@ -105,7 +108,7 @@ function emptyHTML(ctx) {
     <h2>${first ? `Hi ${esc(first)}. ` : ""}What do you want to know?</h2>
     <p class="muted">I answer from ${count} official F-1 rules and your own dates. If the rules don't cover it, I'll say so and point you to your DSO.</p>
     <div class="ask-suggest" role="group" aria-label="Suggested questions">
-      ${SUGGESTIONS.map((q) => `<button class="chip ask-chip" type="button" data-ask-q="${esc(q)}">${esc(q)}</button>`).join("")}
+      ${chipsHTML(ctx)}
     </div>
   </div>`;
 }
@@ -195,6 +198,7 @@ export function view(ctx) {
   </header>
   <section class="card ask-card" aria-label="Ask Anchor chat">
     <div class="ask-thread" id="askThread" role="log" aria-live="polite" aria-relevant="additions" aria-label="Conversation with Anchor">${threadHTML(ctx)}</div>
+    <div class="ask-suggest ask-more" role="group" aria-label="More sample questions" data-ask-more ${convo.length || pending ? "" : "hidden"}>${chipsHTML(ctx)}</div>
     <form class="ask-composer" data-ask-form>
       <label class="sr-only" for="askInput">Your question for Anchor</label>
       <textarea id="askInput" rows="1" maxlength="${MAX_QUESTION}" placeholder="Ask about work, travel, OPT…" enterkeyhint="send" ${busy}>${esc(draft)}</textarea>
@@ -244,6 +248,9 @@ function paint({ scroll = false, focus = false } = {}) {
   }
   if (send) send.disabled = Boolean(pending);
   if (clear) clear.hidden = !convo.length || Boolean(pending);
+  // Once the empty state is gone, keep the sample questions under the conversation so a second one is one click away.
+  const more = document.querySelector("[data-ask-more]");
+  if (more) more.hidden = !convo.length && !pending;
   if (scroll) {
     const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     thread.lastElementChild?.scrollIntoView({ block: "nearest", behavior: smooth ? "smooth" : "auto" });

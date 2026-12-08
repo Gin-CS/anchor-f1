@@ -72,23 +72,23 @@ also the runtime brain." → close line.
 
 ## Finalist round: video and live path
 
-The video `web/anchor-demo.mp4` (3:49, also at https://gin-cs.github.io/anchor-f1/anchor-demo.mp4) tells the whole
+The video `web/anchor-demo.mp4` (3:34, also at https://gin-cs.github.io/anchor-f1/anchor-demo.mp4) tells the whole
 story on its own, in this order:
 
-1. **Mei's story** (0:00): six thousand miles from home, a 10-day address rule nobody told her about, a flight home
+1. **Mei's story** (0:01, after a short Anchor title card): six thousand miles from home, a 10-day address rule nobody told her about, a flight home
    with an expired visa stamp.
-2. **The problem and why it matters** (0:31): one student, five systems that never talk to each other (immigration,
+2. **The problem and why it matters** (0:30): one student, five systems that never talk to each other (immigration,
    taxes, scholarships, loans, jobs). A to-do app doesn't know the rules behind them, and one missed immigration
    date can cost her status, her place at school and her plans to work here.
-3. **The app** (0:50): Today and the Status Shield, Calendar, My Documents, Travel check with the DSO email and the
+3. **The app** (0:48): Today and the Status Shield, Calendar, My Documents, Travel check with the DSO email and the
    Vietnam flip.
-4. **Three live Qoder runs on MiniMax-M4** (1:58), recorded Dec 7, with the wait sped up and labeled:
+4. **Three live Qoder runs on MiniMax-M4** (1:51), recorded Dec 7, with the wait sped up and labeled:
    - Agent Inbox reads the internship offer and says "file for OPT, not CPT".
    - The Money plan catches "Autopay off".
    - The Watcher explains the proposed $70,000 OPT fee as a proposal, with her real filing date (Feb 13, 2027).
-5. **Ask Anchor, 中文, What-if, How it's built** (2:42).
-6. **How Qoder built it** (3:18): the task list, plan-first specs, the Morning Watch automation.
-7. **Close** (3:42).
+5. **Ask Anchor, 中文, What-if, How it's built** (2:32).
+6. **How Qoder built it** (3:05): the task list, plan-first specs, the Morning Watch automation.
+7. **Close** (3:27).
 
 ### The story in your own words (30 seconds, if you tell it live)
 
@@ -105,7 +105,7 @@ How it maps to the rubric:
   features) and watches for rule changes every morning (Automation).
 - **Creativity:** "AI for understanding, code for the law": every AI answer is checked against her data before
   it is shown, and the video shows those checks working.
-- **Functionality:** 145 tests, the full flow works live and offline.
+- **Functionality:** 151 tests, the full flow works live and offline.
 - **Presentation:** the story first, then the product, then the proof.
 
 Live path if you demo by hand (about 2 minutes, `http://localhost:5173/#today`):
