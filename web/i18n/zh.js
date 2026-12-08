@@ -382,6 +382,15 @@ const UI = {
   "Qoder agent: live": "Qoder 智能体：在线",
   "Offline agent": "离线智能体",
   "Runs in your browser": "在你的浏览器中运行",
+  "Recorded live run": "录制的在线运行",
+  "Samples replay recorded live runs": "示例回放录制的在线运行",
+  "Typed text runs in your browser": "你输入的内容在浏览器中运行",
+  "A real MiniMax-M4 answer, recorded through the Qoder CLI for this exact input and replayed here. Anything you type or edit runs in your browser.":
+    "这是通过 Qoder CLI 为这一输入录制的 MiniMax-M4 真实回答，在此回放。你输入或修改的任何内容都在浏览器中运行。",
+  "The built-in samples replay real MiniMax-M4 runs recorded through the Qoder CLI. Anything you type or edit runs in your browser.":
+    "内置示例回放通过 Qoder CLI 录制的 MiniMax-M4 真实运行。你输入或修改的任何内容都在浏览器中运行。",
+  "Live call stats appear when Anchor runs with its Qoder server. On this public copy, the built-in samples replay {n} recorded live runs (MiniMax-M4 through the Qoder CLI, {n} s on average, recorded {d}). Anything you type runs in your browser.":
+    "Anchor 连接 Qoder 服务器运行时会显示实时调用数据。在这个公开版本中，内置示例回放 {n} 次录制的在线运行（通过 Qoder CLI 调用 MiniMax-M4，平均 {n} 秒，录制于 {d}）。你输入的任何内容都在浏览器中运行。",
   "In-browser agent": "浏览器内智能体",
   "Other open deadlines": "其他未完成的截止事项",
   "Open scholarships": "未结奖学金",

@@ -1,6 +1,7 @@
 // Ask Anchor: a chat grounded only in the official rule library and the student's own deadlines.
 import { answerOffline, buildProfile } from "../engine/ask-offline.js";
 import { travelCheck } from "../engine/travel.js";
+import { recordedLabel, RECORDED_TITLE, STATIC_BADGE, STATIC_BADGE_TITLE } from "../engine/replay.js";
 
 const TRAVEL_RULES = new Set(["visa-stamp", "i20-travel", "passport-validity", "avr", "five-month-absence"]);
 const TRAVEL_WORDS = /\b(travel|trip|fly|flight|home|abroad|leave|re-?enter|come back|winter break)\b|回国|回家|旅行|出国|机票/i;
@@ -24,7 +25,7 @@ export function tripLead(question, result, ctx) {
 
 export const meta = { id: "ask", label: "Ask Anchor" };
 
-const SUGGESTIONS = [
+export const SUGGESTIONS = [
   "Can I fly home to Taiwan for winter break?",
   "How many hours can I work on campus?",
   "When can I apply for OPT?",
@@ -94,6 +95,8 @@ function engineBadge(ctx) {
   const engine = engineOf(ctx);
   if (engine === "qoder") return `<span class="engine live" title="Answers come from MiniMax-M4 through the Qoder CLI"><span class="dot"></span>Qoder · MiniMax-M4 · live</span>`;
   if (engine === "checking") return `<span class="engine"><span class="spinner" style="width:10px;height:10px"></span>Checking engine</span>`;
+  if (ctx.agent?.NO_SERVER || agentMod?.NO_SERVER)
+    return `<span class="engine" title="${ctx.h.esc(STATIC_BADGE_TITLE)}"><span class="dot"></span>${ctx.h.esc(STATIC_BADGE)}</span>`;
   return `<span class="engine" title="Answers come from the built-in retrieval engine"><span class="dot"></span>Runs in your browser</span>`;
 }
 
@@ -140,9 +143,11 @@ function answerHTML(msg, ctx) {
     result.confidence === "high" && rules.length
       ? `<span class="pill plain ask-conf ask-conf-high">${icon("shield", 12)}Grounded in ${rules.length} official rule${rules.length > 1 ? "s" : ""}</span>`
       : `<span class="pill plain ask-conf ask-conf-check">${icon("info", 12)}Check with DSO</span>`;
-  const engine = live
-    ? `<span class="ask-engine ask-engine-live">${icon("spark", 12)}Qoder · ${ctx.h.esc(result.model || "MiniMax-M4")}${seconds ? ` · ${seconds}s` : ""}</span>`
-    : `<span class="ask-engine">${icon("cpu", 12)}Runs in your browser</span>`;
+  const engine = live && result.recorded
+    ? `<span class="ask-engine ask-engine-live" title="${esc(RECORDED_TITLE)}">${icon("spark", 12)}${esc(recordedLabel(result.recorded, result.model))}</span>`
+    : live
+      ? `<span class="ask-engine ask-engine-live">${icon("spark", 12)}Qoder · ${ctx.h.esc(result.model || "MiniMax-M4")}${seconds ? ` · ${seconds}s` : ""}</span>`
+      : `<span class="ask-engine">${icon("cpu", 12)}Runs in your browser</span>`;
   const fallback =
     !live && msg.expectedLive && result.reason
       ? `<p class="ask-fallback">${icon("offline", 13)}<span>Live AI is unavailable right now, so the offline rule engine answered. Same rules, same sources.</span></p>`
@@ -326,8 +331,9 @@ async function ask(raw) {
   convo.push({ role: "anchor", result: { ms: Date.now() - pending.startedAt, ...result, lead }, related, expectedLive: live });
   pending = null;
   stopTicker();
-  if (result.engine === "qoder") setEngine("qoder");
-  else if (live) {
+  // A replayed recording says so on its own answer; the page badge stays as it is.
+  if (result.engine === "qoder" && !result.recorded) setEngine("qoder");
+  else if (live && result.engine !== "qoder") {
     // Live mode failed: say so honestly from now on instead of showing a "live" badge.
     if (result.reason) console.info("[anchor] live answer unavailable:", result.reason);
     setEngine("offline");
