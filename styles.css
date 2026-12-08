@@ -2542,3 +2542,11 @@ html.sheet-open {
   align-items: center;
   gap: 8px;
 }
+
+/* How it's built: the rule engine's record on real model output */
+.date-checks { margin-top: var(--s4); padding-top: var(--s4); border-top: 1px solid var(--border); }
+.date-checks h3 { margin: 0 0 4px; font-size: 15px; }
+.dc-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s3); margin-top: var(--s3); }
+.dc-cell { display: flex; flex-direction: column; gap: 2px; }
+.dc-num { font-size: 26px; font-weight: 650; line-height: 1.1; color: var(--text); }
+.dc-label { font-size: 12.5px; color: var(--muted); }
