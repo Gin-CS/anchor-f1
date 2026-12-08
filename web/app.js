@@ -3,6 +3,7 @@ import { RULE_BY_ID, WATCH_SEED } from "./data/rules.js";
 import { PERSONA, SEED_ITEMS, SAMPLES, DOCUMENTS, DEMO_TODAY } from "./data/persona.js";
 import { FEATURES } from "./features/index.js";
 import { deriveDeadlines, statusShield, riskOf, daysBetween, addDays, todayISO, parseDate } from "./engine/rules-engine.js";
+import { initI18n, langButton } from "./i18n/index.js";
 
 /* ---------- helpers ---------- */
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -1197,7 +1198,7 @@ function render() {
   const draft = $("#agentInput")?.value;
   if (draft !== undefined) state.draft = draft;
   const memo = changed ? null : focusMemo(main);
-  const mobileTop = `<div class="mobile-top"><div class="brand"><span class="brand-mark" aria-hidden="true">${icon("today", 18).replace(P.today, '<circle cx="12" cy="5" r="2"/><path d="M12 7v14M8 11h8M5 15c0 3.3 3.1 6 7 6s7-2.7 7-6"/>')}</span><div class="brand-text"><strong>Anchor</strong><span>Demo data · ${LIVE_CLOCK ? "live clock" : "clock set to"} ${esc(utcDate(TODAY, { weekday: "short", month: "short", day: "numeric", year: "numeric" }))}</span></div></div><button class="icon-btn" type="button" data-act="theme" aria-label="Toggle light and dark theme"></button></div>`;
+  const mobileTop = `<div class="mobile-top"><div class="brand"><span class="brand-mark" aria-hidden="true">${icon("today", 18).replace(P.today, '<circle cx="12" cy="5" r="2"/><path d="M12 7v14M8 11h8M5 15c0 3.3 3.1 6 7 6s7-2.7 7-6"/>')}</span><div class="brand-text"><strong>Anchor</strong><span>Demo data · ${LIVE_CLOCK ? "live clock" : "clock set to"} ${esc(utcDate(TODAY, { weekday: "short", month: "short", day: "numeric", year: "numeric" }))}</span></div></div><div class="top-actions">${langButton()}<button class="icon-btn" type="button" data-act="theme" aria-label="Toggle light and dark theme"></button></div></div>`;
   main.innerHTML = `${mobileTop}<div class="${changed ? "view" : ""}">${views[r]()}</div>`;
   renderNav();
   renderTheme();
@@ -1407,6 +1408,7 @@ window.addEventListener("resize", () => {
 /* ---------- boot ---------- */
 for (const el of $$("[data-clock]")) el.textContent = clockLabel();
 render();
+initI18n();
 
 (async () => {
   const mod = await import("./engine/agent.js").catch(() => null);
