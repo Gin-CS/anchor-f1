@@ -1,6 +1,6 @@
 // Offline agent pipeline: deterministic date extraction, grounding and derivation, no network.
 import { RULES, RULE_BY_ID } from "../data/rules.js";
-import { addDays, addMonths, parseDate, fmt, todayISO } from "./rules-engine.js";
+import { addDays, addMonths, parseDate, fmt, todayISO, daysBetween } from "./rules-engine.js";
 import { PERSONA } from "../data/persona.js";
 
 const isoOrNull = (v) => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null);
@@ -701,28 +701,70 @@ export function extractOffline(text, { today, programEnd } = {}) {
     item.id = `agent-${index + 1}`;
   });
 
-  const counts = {};
-  for (const mention of mentions) counts[mention.category] = (counts[mention.category] || 0) + 1;
-  const categorySummary = Object.entries(counts)
-    .sort((a, b) => b[1] - a[1])
-    .map(([name, count]) => `${name} ${count}`)
-    .join(", ");
   const sentenceCount = new Set(mentions.map((mention) => mention.sentence)).size;
   const grounded = mentions.filter((mention) => mention.rule).length;
   const critical = unique.filter((item) => item.severity === "critical").length;
-  const steps = unique.reduce((total, item) => total + item.steps.length, 0);
+  const plan = planTrace(unique);
 
   const trace = [
     `Found ${mentions.length} dates in ${sentenceCount} sentences.`,
-    mentions.length
-      ? `Classified ${mentions.length} dated obligations: ${categorySummary}.`
-      : "No dated obligations to classify.",
+    plan.classify,
     `Matched ${grounded} of ${mentions.length} dates to official rules.`,
     derived.count
       ? `Derived ${derived.count} deadline${derived.count === 1 ? "" : "s"} and flagged ${critical} critical risk${critical === 1 ? "" : "s"}.`
       : `No derived deadlines; flagged ${critical} critical risk${critical === 1 ? "" : "s"}.`,
-    `Wrote ${steps} steps across ${unique.length} item${unique.length === 1 ? "" : "s"} and sorted them by date.`,
+    plan.write,
   ];
 
   return { items: unique, trace };
+}
+
+/* ---------- what the Inbox shows ---------- */
+
+// An agent result and a timeline entry are the same deadline when they match exactly, or share a rule within three
+// weeks (the agent may phrase a date differently from the rule engine, e.g. "before the Dec 19 trip" vs "today").
+export const sameDeadline = (a, b) =>
+  isoOrNull(a?.date) &&
+  isoOrNull(b?.date) &&
+  ((a.date === b.date && a.title === b.title) || (a.ruleId && a.ruleId === b.ruleId && Math.abs(daysBetween(a.date, b.date)) <= 21));
+
+export const timelineMatch = (item, timeline = []) => (isoOrNull(item?.date) ? timeline.find((entry) => sameDeadline(item, entry)) : undefined);
+
+/** The card the Inbox renders for one result: a matched timeline entry lends its title, date, why and steps. */
+export function shownItem(found, timeline = []) {
+  const match = timelineMatch(found, timeline);
+  if (!match) return found;
+  return { ...found, title: match.title, date: match.date, why: match.why || found.why, steps: match.steps?.length ? match.steps : found.steps };
+}
+
+/** The Classify and Plan trace lines, counted from a final item list. */
+export function planTrace(items = []) {
+  const list = Array.isArray(items) ? items : [];
+  const counts = {};
+  for (const item of list) counts[item.category || "other"] = (counts[item.category || "other"] || 0) + 1;
+  const summary = Object.entries(counts)
+    .sort((a, b) => b[1] - a[1])
+    .map(([name, count]) => `${name} ${count}`)
+    .join(", ");
+  const steps = list.reduce((total, item) => total + (Array.isArray(item.steps) ? item.steps.length : 0), 0);
+  return {
+    classify: list.length
+      ? `Classified ${list.length} dated obligation${list.length === 1 ? "" : "s"}: ${summary}.`
+      : "No dated obligations to classify.",
+    write: `Wrote ${steps} step${steps === 1 ? "" : "s"} across ${list.length} item${list.length === 1 ? "" : "s"} and sorted them by date.`,
+  };
+}
+
+const PLAN_LINE = /^Wrote \d+ steps? across \d+ items? and sorted them by date\./;
+const CLASSIFY_LINE = /^(Classified \d+ dated obligations?: [^.]*\.|No dated obligations to classify\.)/;
+
+/** Recount an offline trace from the cards actually shown. Any note after a line (like "Ran offline…") is kept. */
+export function retraceForShown(trace = [], shown = []) {
+  const plan = planTrace(shown);
+  return trace.map((line, i) => {
+    const text = String(line ?? "");
+    if (i === 1 && CLASSIFY_LINE.test(text)) return text.replace(CLASSIFY_LINE, plan.classify);
+    if (i === 4 && PLAN_LINE.test(text)) return text.replace(PLAN_LINE, plan.write);
+    return text;
+  });
 }

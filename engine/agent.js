@@ -11,6 +11,9 @@ const OFFLINE_TRACE = [
   "Plan: wrote next steps for each item.",
 ];
 
+// Trace note when there is no live server at all. A live call that actually failed keeps its own reason instead.
+export const OFFLINE_NOTE = "Ran offline in your browser.";
+
 const noop = () => {};
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -104,7 +107,8 @@ export async function runAgent(text, options = {}) {
     if (live.result) return live.result;
     return runOffline(input, today, step, live.fallbackReason);
   }
-  return runOffline(input, today, step, "Live agent unavailable, used offline extractor");
+  // No live server here (the public static build, or Qoder is not set up): nothing failed, so say where it ran.
+  return runOffline(input, today, step, "", OFFLINE_NOTE);
 }
 
 async function runLive(text, today, step, deadline) {
@@ -151,7 +155,7 @@ async function runLive(text, today, step, deadline) {
   return { result: { engine: "qoder", items: data.items }, fallbackReason: "" };
 }
 
-async function runOffline(text, today, step, fallbackReason = "") {
+async function runOffline(text, today, step, fallbackReason = "", note = "") {
   let result = null;
   try {
     const mod = await import("./extract.js");
@@ -171,6 +175,7 @@ async function runOffline(text, today, step, fallbackReason = "") {
     await wait(350);
     let detail = String(trace[i] || OFFLINE_TRACE[i]);
     if (i === lastStep && fallbackReason) detail = `${detail} (${fallbackReason})`;
+    else if (i === lastStep && note) detail = `${detail} ${note}`;
     step({
       index: i,
       name: STEP_NAMES[i],
