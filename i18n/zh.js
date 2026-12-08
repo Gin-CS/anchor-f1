@@ -1260,6 +1260,38 @@ const TEMPLATES = {
   "{d}, today, {n} deadlines": "{d}，今天，{n} 个截止日期",
   "{d}, today, {n} deadline, {n} done": "{d}，今天，{n1} 个截止日期，{n2} 个已完成",
   "{d}, today, {n} deadlines, {n} done": "{d}，今天，{n1} 个截止日期，{n2} 个已完成",
+  // Demo notice, inbox provenance, owed vs could win, passport reminders, source lines, What-if trip check, Form 8843
+  "Demo:": "演示：",
+  "Mei Lin is a fictional F-1 student, and the date is set to {d}. Your changes stay in this browser.":
+    "Mei Lin 是一位虚构的 F-1 学生，日期固定为 {d}。你的更改只保存在此浏览器中。",
+  "Mei Lin is a fictional F-1 student, and the clock is live. Your changes stay in this browser.":
+    "Mei Lin 是一位虚构的 F-1 学生，时钟为实时。你的更改只保存在此浏览器中。",
+  "Reset demo": "重置演示",
+  "From the email:": "来自邮件：",
+  "You owe in 30 days": "30 天内应付",
+  "You owe in the next 30 days": "未来 30 天内应付",
+  "You could win": "可能获得",
+  "{n} closes in the next {n} days": "{n1} 将在未来 {n2} 天内截止",
+  "Renewal reminders": "续签提醒",
+  "{n} months before": "到期前 {n} 个月",
+  "Passed": "已过",
+  "Next": "下一个",
+  "All three reminders have passed. Your timeline asks you to renew by {d}.": "三个提醒都已过。你的时间线要求在 {d} 前续签。",
+  "Source:": "来源：",
+  "Official links checked {d}": "官方链接核对于 {d}",
+  "Your trip returns after your program ends.": "你的行程返回日期晚于项目结束日期。",
+  "Leaving the U.S. after your program ends usually ends F-1 status unless you're re-entering on approved OPT with your EAD and a job.":
+    "项目结束后离开美国通常会终止 F-1 身份，除非你凭已获批的 OPT 重新入境，并持有 EAD 卡和工作。",
+  "Check with your DSO before you book.": "订票前请先与 DSO 确认。",
+  "Leaving the U.S. after your program ends usually ends F-1 status unless you're re-entering on approved OPT with your EAD and a job. Check with your DSO before you book.":
+    "项目结束后离开美国通常会终止 F-1 身份，除非你凭已获批的 OPT 重新入境，并持有 EAD 卡和工作。订票前请先与 DSO 确认。",
+  "Program ends {d}": "项目结束 {d}",
+  "Trip returns {d}": "行程返回 {d}",
+  "Trip returns after program end": "行程返回晚于项目结束",
+  "Form 8843 (tax year {n})": "Form 8843（{n} 纳税年度）",
+  "You had no U.S. wages, so you file Form 8843 by itself, due June 15.": "你没有美国工资收入，所以只需单独递交 Form 8843，截止日期为 6 月 15 日。",
+  "Fill in Form 8843 with your days in the U.S.": "在 Form 8843 中填写你在美国的天数",
+  "Mail it to the IRS address in the form instructions by June 15": "在 6 月 15 日前寄到表格说明中的 IRS 地址",
 };
 
 for (const k of Object.keys(TEMPLATES)) if (!TEMPLATES[k]) delete TEMPLATES[k];

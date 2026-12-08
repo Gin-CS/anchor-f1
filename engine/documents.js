@@ -407,6 +407,30 @@ export function travelReadiness(statuses) {
   };
 }
 
+// Six months ahead is the target; if that already passed, give a realistic date a month out instead of an overdue item.
+function passportRenewBy(expires, today) {
+  const sixAhead = addMonths(expires, -6);
+  return sixAhead > today ? sixAhead : addDays(today, 30) < expires ? addDays(today, 30) : today;
+}
+
+/**
+ * Renewal reminders 12, 9 and 6 months before the passport expires, each marked passed once its day is behind us,
+ * plus the renew-by date the timeline's "Renew passport" item uses. The six-month reminder passes on the same day
+ * the passport card switches to "renew soon" (exempt countries) or "Under six months of validity" (the rest).
+ */
+export function passportReminders(docs, today) {
+  const expires = docs?.passport?.expires;
+  if (!isValidISO(expires) || !isValidISO(today)) return null;
+  return {
+    expires,
+    reminders: [12, 9, 6].map((months) => {
+      const date = addMonths(expires, -months);
+      return { months, date, passed: date < today };
+    }),
+    renewBy: passportRenewBy(expires, today),
+  };
+}
+
 const item = (ruleId, extra) => ({ category: "immigration", severity: "high", ruleId, source: RULE_BY_ID[ruleId].source, origin: "documents", ...extra });
 
 /** Timeline items in the rules-engine shape. The I-20 travel-signature deadline stays with deriveDeadlines. */
@@ -419,9 +443,7 @@ export function documentItems(docs, today) {
   const p = d.passport;
   if (isValidISO(p?.expires) && p.expires <= addMonths(today, 24)) {
     const country = String(p.country || "").trim();
-    // Six months ahead is the target; if that already passed, give a realistic date a month out instead of an overdue item.
-    const sixAhead = addMonths(p.expires, -6);
-    const renewBy = sixAhead > today ? sixAhead : addDays(today, 30) < p.expires ? addDays(today, 30) : today;
+    const renewBy = passportRenewBy(p.expires, today);
     out.push(
       item("passport-validity", {
         id: "doc-passport-renew",
