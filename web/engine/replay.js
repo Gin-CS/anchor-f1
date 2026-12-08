@@ -106,9 +106,26 @@ export async function recordedSummary(runs) {
   const byPath = {};
   for (const r of list) byPath[r.path] = (byPath[r.path] || 0) + 1;
   const times = list.map((r) => r.recordedAt).sort();
+  // What the rule engine did with every deadline the model returned in the recorded Agent Inbox runs.
+  const inbox = list.filter((r) => r.path === "api/agent");
+  const dates = { runs: inbox.length, total: 0, confirmed: 0, corrected: 0, stated: 0, dropped: 0 };
+  for (const r of inbox) {
+    for (const it of r.response.items || []) {
+      dates.total += 1;
+      if (/Rule engine set the date/.test(it.why || "")) dates.corrected += 1;
+      else if (it.dateChecked) dates.confirmed += 1;
+      else dates.stated += 1;
+    }
+    const m = (r.response.trace || []).map((t) => String(t?.text ?? t)).join(" ").match(/Rule engine rejected (\d+) item/);
+    if (m) {
+      dates.dropped += Number(m[1]);
+      dates.total += Number(m[1]);
+    }
+  }
   return {
     count: list.length,
     byPath,
+    dates,
     model: list[0].model || "MiniMax-M4",
     avgMs: Math.round(list.reduce((s, r) => s + r.ms, 0) / list.length),
     first: times[0],

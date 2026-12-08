@@ -141,3 +141,21 @@ test("build log: every entry carries a full date and time, so the page shows one
   const log = JSON.parse(readFileSync(new URL("../web/qoder-log.json", import.meta.url), "utf8"));
   for (const entry of log) assert.match(entry.time, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/, entry.step);
 });
+
+test("recorded runs: the rule engine's record counts every deadline once", async () => {
+  const run = (items, trace = []) => ({ path: "api/agent", ms: 1000, recordedAt: "2026-12-08T10:00:00Z", response: { engine: "qoder", items, trace } });
+  const s = await recordedSummary({
+    a: run(
+      [
+        { title: "A", date: "2027-02-13", dateChecked: true, why: "" },
+        { title: "B", date: "2027-07-13", why: "x Rule engine set the date to 2027-07-13 (model said 2027-07-20)." },
+        { title: "C", date: "2026-12-18", why: "" },
+      ],
+      ["Extract: …", "Classify: …", "Ground: …", "Reason: … Rule engine rejected 2 items whose date is neither in the email nor computed by the rule engine."],
+    ),
+  });
+  assert.deepEqual(s.dates, { runs: 1, total: 5, confirmed: 1, corrected: 1, stated: 1, dropped: 2 });
+  const real = (await recordedSummary(RECORDED_RUNS)).dates;
+  assert.equal(real.confirmed + real.corrected + real.stated + real.dropped, real.total);
+  assert.ok(real.runs >= 5 && real.total >= 15, JSON.stringify(real));
+});

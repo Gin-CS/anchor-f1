@@ -1185,7 +1185,19 @@ function renderAiStats() {
         return `<tr><th scope="row">${esc(s.label)}</th><td>${esc(s.effort)}</td><td class="tnum">${s.maxTokens.toLocaleString("en-US")} tokens</td>${metrics}</tr>`;
       }).join("")}</tbody>
     </table></div>
-    ${st ? "" : `<p class="faint" style="font-size:12.5px;margin:var(--s3) 0 0">${recordedStatsLine(state.recordedStats)}</p>`}`;
+    ${st ? "" : `<p class="faint" style="font-size:12.5px;margin:var(--s3) 0 0">${recordedStatsLine(state.recordedStats)}</p>`}
+    ${dateChecksBlock(state.recordedDates)}`;
+}
+
+// The rule engine's record on real model output: every deadline from the recorded live Agent Inbox runs, counted.
+function dateChecksBlock(d) {
+  if (!d || !d.total) return "";
+  const cell = (n, label) => `<div class="dc-cell"><span class="dc-num tnum">${n}</span><span class="dc-label">${label}</span></div>`;
+  return `<div class="date-checks">
+      <h3>AI reads, code checks: the record</h3>
+      <p class="item-why">In ${d.runs} recorded live Agent Inbox runs, MiniMax-M4 returned ${d.total} deadlines. The rule engine checked every date before it reached the timeline.</p>
+      <div class="dc-row">${cell(d.confirmed, "matched an official rule")}${cell(d.corrected, "corrected by the rule engine")}${cell(d.stated, "stated in the email itself")}${cell(d.dropped, "dropped: no rule or email backs it")}</div>
+    </div>`;
 }
 
 // On the public copy: say that the built-in samples replay recorded live runs, with their real count, time and date.
@@ -1197,6 +1209,12 @@ function recordedStatsLine(rs) {
 async function loadAiStats() {
   if (!state.agent?.fetchAiStats) return;
   state.aiStats = await state.agent.fetchAiStats();
+  try {
+    const { recordedSummary } = await import("./engine/replay.js");
+    state.recordedDates = (await recordedSummary())?.dates || null;
+  } catch {
+    state.recordedDates = null;
+  }
   if (!state.aiStats && state.agent.fetchRecordedSummary) state.recordedStats = await state.agent.fetchRecordedSummary();
   const el = $("#aistats");
   if (el) {
@@ -1832,6 +1850,8 @@ initI18n();
     }
   } else state.engine = "offline";
   if (["inbox", "money", "travel", "watch", "whatif", "about"].includes(route())) render();
+  // Opened straight on "How it's built": its stats waited for the agent module, so load them now.
+  if (route() === "about") loadAiStats();
   if (state.agent?.fetchWatch) {
     try {
       const fresh = await state.agent.fetchWatch();
