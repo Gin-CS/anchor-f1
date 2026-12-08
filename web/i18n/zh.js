@@ -243,7 +243,7 @@ const UI = {
   "/api/ask on the Qoder CLI with input limits and output sanitizing, offline retrieval engine, chat page with citations and related deadlines, tests. About 1,590 lines.": "基于 Qoder CLI 的 /api/ask（含输入限制和输出清理）、离线检索引擎、带引用和相关截止日期的聊天页面、测试。约 1,590 行。",
   "All 21 items addressed in the existing screens; Qoder verified every route at desktop and phone sizes in light and dark.": "现有页面中的 21 项全部完成；Qoder 在桌面和手机尺寸、浅色和深色模式下检查了每个页面。",
   "Honest engine badge when live AI is unavailable, one due date per task across pages, no duplicate fix-plan items, a Status Shield that compounds risks, automatic-revalidation limits (unexpired I-94, excluded nationalities), timeline follows edited documents.": "实时 AI 不可用时如实显示引擎状态、各页面每项任务只有一个截止日期、补救计划不再重复、身份护盾按风险叠加计算、自动重新生效的限制（I-94 未过期、排除的国籍）、时间线跟随编辑后的证件更新。",
-  "Light paper look with dark mode kept, page titles that match the sidebar, a Status Shield whose listed deductions add up to the score, readable Overdue labels, Chinese mode translating every sentence. 100 tests pass.": "浅色纸张风格并保留深色模式、页面标题与侧边栏一致、身份护盾列出的扣分与分数相符、“已逾期”标签清晰可读、中文模式完整翻译每个句子。100 项测试通过。",
+  "Light paper look with dark mode kept, page titles that match the sidebar, a Status Shield whose listed deductions add up to the score, readable Overdue labels, Chinese mode translating the whole interface. 100 tests pass.": "浅色纸张风格并保留深色模式、页面标题与侧边栏一致、身份护盾列出的扣分与分数相符、“已逾期”标签清晰可读、中文模式翻译整个界面。100 项测试通过。",
   "The agent runs in your browser; with the local server it runs live on Qoder": "智能体在你的浏览器中运行；连接本地服务器时会在 Qoder 上实时运行",
   "How closely this change matches your situation, out of 100": "这项变化与你的情况的匹配程度（满分 100）",
   "Downloads a calendar file you can import into Google Calendar": "下载一个可导入 Google 日历的日历文件",
@@ -391,11 +391,12 @@ const UI = {
   "Runs in your browser": "在你的浏览器中运行",
   "Recorded live run": "录制的在线运行",
   "Samples replay recorded live runs": "示例回放录制的在线运行",
+  "Samples on the demo data replay recorded live runs": "演示数据上的示例会回放录制的在线运行",
+  "Anything you type, add or edit runs in your browser": "你输入、添加或修改的内容都在浏览器中运行",
   "Typed text runs in your browser": "你输入的内容在浏览器中运行",
   "A real MiniMax-M4 answer, recorded through the Qoder CLI for this exact input and replayed here. Anything you type or edit runs in your browser.":
     "这是通过 Qoder CLI 为这一输入录制的 MiniMax-M4 真实回答，在此回放。你输入或修改的任何内容都在浏览器中运行。",
-  "The built-in samples replay real MiniMax-M4 runs recorded through the Qoder CLI. Anything you type or edit runs in your browser.":
-    "内置示例回放通过 Qoder CLI 录制的 MiniMax-M4 真实运行。你输入或修改的任何内容都在浏览器中运行。",
+  "The built-in samples replay real MiniMax-M4 runs recorded through the Qoder CLI for the demo data as it loads. Once you type, add or edit anything, answers run in your browser.": "内置示例会回放通过 Qoder CLI 为初始演示数据录制的真实 MiniMax-M4 运行。一旦你输入、添加或修改任何内容，回答就会在浏览器中运行。",
   "Live call stats appear when Anchor runs with its Qoder server. On this public copy, the built-in samples replay {n} recorded live runs (MiniMax-M4 through the Qoder CLI, {n} s on average, recorded {d}). Anything you type runs in your browser.":
     "Anchor 连接 Qoder 服务器运行时会显示实时调用数据。在这个公开版本中，内置示例回放 {n} 次录制的在线运行（通过 Qoder CLI 调用 MiniMax-M4，平均 {n} 秒，录制于 {d}）。你输入的任何内容都在浏览器中运行。",
   "In-browser agent": "浏览器内智能体",

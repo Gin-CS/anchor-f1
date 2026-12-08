@@ -185,3 +185,19 @@ test("watch-explain timing check: window start is fine, filing after graduation 
 test("datesIn does not read a form number like I-20 as a day", () => {
   assert.ok(datesOk("Your I-20 May 14 end date", ["2027-05-14"]), "I-20 is not May 20");
 });
+
+test("watch-explain offline: a personal answer, not the card's own line", () => {
+  const T = TASKS["watch-explain"];
+  const items = [{ id: "opt-window", title: "OPT filing window opens", date: "2027-02-13" }];
+  const profile = { programEnd: "2027-05-14" };
+  const fees = T.offline({ update: { title: "Optional Practical Training Fees", body: "DHS proposed new OPT fees", tag: "Proposed rule", why: "card line" }, profile, items });
+  assert.notEqual(fees.explanation, "card line");
+  assert.match(fees.explanation, /not in effect/);
+  assert.match(fees.explanation, /Feb 13 to Jul 13/);
+  assert.deepEqual(fees.related, ["opt-window"]);
+  const ds = T.offline({ update: { title: "Duration-of-status rule vacated by federal court", body: "", tag: "Appeal watch", why: "card line" }, profile, items });
+  assert.notEqual(ds.explanation, "card line");
+  assert.match(ds.explanation, /May 14/);
+  // An update Anchor has no rule for keeps the card's explanation.
+  assert.equal(T.offline({ update: { title: "Other", body: "", tag: "", why: "card line" }, profile, items }).explanation, "card line");
+});

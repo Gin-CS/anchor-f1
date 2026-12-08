@@ -1117,18 +1117,28 @@ function localISODate() {
 // the item is invented, whatever date it carries.
 const EVENT_RULES = new Set(["sevis-address"]);
 
+// Filler words never decide a match ("Last day to file for OPT" must not beat "OPT filing window opens" on "for").
+const MATCH_STOP = new Set(["the", "for", "and", "you", "your", "day", "days", "with", "from", "this", "that", "date", "before", "after"]);
 const titleWords = (s) =>
   new Set(
-    (String(s).toLowerCase().match(/[a-z0-9-]{3,}/g) || []).map((w) =>
-      /^(?:clos\w*|last|ends?|expir\w*)$/.test(w) ? "close" : /^(?:opens?|opening|earliest|starts?)$/.test(w) ? "open" : w,
-    ),
+    (String(s).toLowerCase().match(/[a-z0-9-]{3,}/g) || [])
+      .map((w) => (/^(?:clos\w*|last|ends?|expir\w*)$/.test(w) ? "close" : /^(?:opens?|opening|earliest|first|starts?)$/.test(w) ? "open" : w))
+      .filter((w) => !MATCH_STOP.has(w)),
   );
 
-// The candidate that best matches the item's title. With no shared word, `strict` gives up; otherwise the nearest date wins.
+// The candidate that best matches the item's title. A model date equal to one of the candidates' own dates is already
+// right and stays. A title about a window opening never takes a closing date, or the other way round. With no shared
+// word, `strict` gives up; otherwise the nearest date wins.
 function bestMatch(item, candidates, strict) {
   if (candidates.length === 1) return candidates[0];
+  const exact = candidates.find((o) => o.date === item.date);
+  if (exact) return exact;
   const mine = titleWords(item.title);
-  const overlap = (o) => [...titleWords(o.title)].filter((w) => mine.has(w)).length;
+  const clash = (o) => {
+    const theirs = titleWords(o.title);
+    return (mine.has("open") && theirs.has("close")) || (mine.has("close") && theirs.has("open"));
+  };
+  const overlap = (o) => [...titleWords(o.title)].filter((w) => mine.has(w)).length - (clash(o) ? 10 : 0);
   const gap = (o) => Math.abs(Date.parse(o.date) - Date.parse(item.date));
   const best = candidates.reduce((a, b) => (overlap(b) > overlap(a) || (overlap(b) === overlap(a) && gap(b) < gap(a)) ? b : a));
   return strict && overlap(best) < 1 ? null : best;

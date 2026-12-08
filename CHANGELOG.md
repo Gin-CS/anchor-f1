@@ -168,3 +168,6 @@ section is drawn from the real Qoder sidebar, a real spec file and the real test
 - How it's built: the morning-brief entry now says what the brief did (it flagged that Dec 12 is a Saturday), instead of saying it moved the deadline.
 - Money: the "You owe" breakdown reads "loan: $412" instead of "loan ($412)".
 - README: an architecture diagram of the AI-reads, code-checks loop.
+- Rule engine: a model date that equals one of the rule's own dates is kept, filler words no longer decide which rule date a card gets, and a card about a window opening can never take the closing date (the internship card "File Form I-765 … on the earliest day of the window" had been moved from Feb 13 to Jul 13). New server test; the internship sample was re-recorded live on Qoder.
+- Watcher: the in-browser explanation now says whether the update is in effect and what it would change for Mei's own dates, instead of repeating the card's line.
+- Public site: the replay badge says that samples replay recorded live runs on the demo data, and that anything typed, added or edited runs in the browser. The "How it's built" entry now says Chinese mode translates the whole interface (agent answers stay in English).

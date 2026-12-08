@@ -178,6 +178,24 @@ test("server: the agent drops an amount the email never states and swaps CPT for
   assert.equal(dep.amount, undefined);
 });
 
+test("server: a window-opening item keeps the opening date; it is never moved to the closing date", async () => {
+  reply({
+    items: [
+      { title: "File Form I-765 for post-completion OPT on the earliest day of the window", date: "2027-02-13", category: "employment", severity: "critical", ruleId: "opt-window" },
+      { title: "Last chance: OPT window closes", date: "2027-07-20", category: "employment", severity: "critical", ruleId: "opt-window" },
+    ],
+    trace: [],
+  });
+  const text = "Congratulations, Mei! Your start date is May 26, 2027. Please sign and return the offer letter by December 18, 2026.";
+  const r = await (await post("/api/agent", { text, today: "2026-12-08", fresh: true })).json();
+  assert.equal(r.engine, "qoder");
+  const open = r.items.find((i) => /earliest/.test(i.title));
+  assert.equal(open?.date, "2027-02-13", JSON.stringify(r.items.map((i) => [i.title, i.date])));
+  assert.ok(!/Rule engine set the date/.test(open.why || ""));
+  const close = r.items.find((i) => /closes/.test(i.title));
+  assert.equal(close?.date, "2027-07-13");
+});
+
 test("server: the rule engine never moves a correct deadline into the past", async () => {
   reply({ items: [{ title: "Get a new I-20 travel signature", date: "2027-01-08", category: "immigration", severity: "high", ruleId: "i20-travel" }], trace: [] });
   const r = await (await post("/api/agent", { text: "Your travel signature from January 8, 2026 is valid for 24 months. You fly home on December 19, 2026.", today: "2026-12-08" })).json();

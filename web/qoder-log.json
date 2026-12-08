@@ -237,7 +237,7 @@
     "tool": "Independent review",
     "time": "2026-12-07T21:30:00",
     "prompt": "After the credits ran out: a design review of every page, then a calmer light look, a Calendar page with Add to Google Calendar, an Email your DSO shortcut, plain-English explanations for immigration terms, and fixes from a second code review.",
-    "result": "Light paper look with dark mode kept, page titles that match the sidebar, a Status Shield whose listed deductions add up to the score, readable Overdue labels, Chinese mode translating every sentence. 100 tests pass.",
+    "result": "Light paper look with dark mode kept, page titles that match the sidebar, a Status Shield whose listed deductions add up to the score, readable Overdue labels, Chinese mode translating the whole interface. 100 tests pass.",
     "files": [
       "web/paper.css",
       "web/features/calendar.js",
