@@ -1,4 +1,4 @@
-"""Builds demo/anchor-demo-3min.mp4 from the recorded parts, the hackathon live run, Qoder screenshots and Ava narration.
+"""Builds web/anchor-demo.mp4 from the recorded parts, the hackathon live run, Qoder screenshots and Ava narration.
 
 Run from anything: python3 demo/compose.py   (inputs in demo/build/v3, see record.sh)
 """
