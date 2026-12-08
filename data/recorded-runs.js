@@ -16,7 +16,7 @@ export const RECORDED_RUNS = {
       "items": [
         {
           "id": "q-1",
-          "title": "Update SEVIS address in student portal",
+          "title": "Report your new address to your DSO",
           "date": "2026-12-12",
           "category": "immigration",
           "severity": "high",
@@ -26,20 +26,20 @@ export const RECORDED_RUNS = {
             "url": "https://www.ecfr.gov/current/title-8/chapter-I/subchapter-B/part-214/section-214.2",
             "status": "verified"
           },
-          "why": "You moved on December 2 and F-1 rules require you to report the new address within 10 days; missing this deadline leaves your SEVIS record out of status.",
+          "why": "You moved on December 2, so the 10-day reporting deadline is December 12, and missing it leaves your SEVIS record out of date and puts your F-1 status at risk.",
           "steps": [
-            "Log in to the Berkeley student portal today and submit the address-change form.",
-            "Confirm with the International Office that SEVIS reflects the new address within 2 business days.",
-            "Keep a screenshot or confirmation email as proof of the update date."
+            "Update your address in the Berkeley student portal today.",
+            "Confirm with Berkeley International Office that your DSO has updated SEVIS.",
+            "Save a screenshot or confirmation email as proof of the update."
           ],
-          "evidence": "our records show you moved to a new apartment on December 2. Please update your address in the student portal so we can update SEVIS.",
+          "evidence": "Also, our records show you moved to a new apartment on December 2. Please update your address in the student portal so we can update SEVIS.",
           "origin": "agent",
           "dateChecked": true
         },
         {
           "id": "q-2",
-          "title": "Bring I-20 to International Office before winter-break trip",
-          "date": "2026-12-16",
+          "title": "Verify your I-20 travel signature before your December 19 flight",
+          "date": "2026-12-08",
           "category": "immigration",
           "severity": "high",
           "ruleId": "i20-travel",
@@ -48,19 +48,19 @@ export const RECORDED_RUNS = {
             "url": "https://studyinthestates.dhs.gov/schools/report/maintaining-accurate-sevis-records",
             "status": "check"
           },
-          "why": "Your current travel signature (January 8, 2026) is technically valid until January 8, 2027 and covers a December 19 departure, but the DSO is asking you to come in; if you travel without a valid signature you cannot re-enter the U.S. Rule engine set the date to 2026-12-16 (model said 2026-12-18).",
+          "why": "Your January 8, 2026 signature is valid until January 8, 2027 and already covers this trip, but traveling without a valid signature on your I-20 can prevent you from re-entering the United States. Rule engine set the date to 2026-12-08 (model said 2026-12-19).",
           "steps": [
-            "Bring your I-20 to the International Office before December 18 and ask them to confirm or issue a new travel signature.",
-            "Verify the signature date on the I-20 before you leave for the airport.",
-            "Carry the signed I-20, your passport, and your I-94 when you re-enter on the return flight."
+            "Check that your I-20 carries the January 8, 2026 travel signature and that the document is current.",
+            "Carry your I-20, passport, and visa documents in your carry-on for re-entry.",
+            "If the signature or I-20 is missing, take it to the Berkeley International Office before December 19."
           ],
           "evidence": "If you plan to travel outside the U.S. over winter break (your flight is on December 19), please bring your I-20 to our office for a travel signature.",
           "origin": "agent"
         },
         {
           "id": "q-3",
-          "title": "Attend OPT workshop",
-          "date": "2027-01-21",
+          "title": "Earliest date you can file Form I-765 for post-completion OPT",
+          "date": "2027-02-13",
           "category": "employment",
           "severity": "medium",
           "ruleId": "opt-window",
@@ -69,20 +69,20 @@ export const RECORDED_RUNS = {
             "url": "https://studyinthestates.dhs.gov/students/work/applying-for-practical-training",
             "status": "verified"
           },
-          "why": "The workshop covers the OPT filing process and timing; skipping it increases the risk of filing errors that could delay or deny your EAD.",
+          "why": "Filing earlier than February 13, 2027 would be more than 90 days before your May 14, 2027 program end date and USCIS would reject the application.",
           "steps": [
-            "Mark January 21, 2027 at 3:00 PM in Dwinelle 182 on your calendar now.",
-            "Prepare questions about your May 26 internship start date and OPT unemployment clock.",
-            "Collect the checklist of documents you will need for the I-765 packet."
+            "Attend the OPT workshop on January 21, 2027 at 3:00 PM in Dwinelle 182.",
+            "Ask your DSO to enter the OPT recommendation in SEVIS close to the date you plan to file.",
+            "Assemble your I-765 packet, photos, and supporting documents before February 13, 2027."
           ],
-          "evidence": "Optional Practical Training workshop: January 21, 2027, 3:00 PM in Dwinelle 182.",
+          "evidence": "Students graduating in May 2027 can file the I-765 starting February 13, 2027.",
           "origin": "agent",
           "dateChecked": true
         },
         {
           "id": "q-4",
-          "title": "Earliest date to mail Form I-765 for post-completion OPT",
-          "date": "2027-02-13",
+          "title": "Final deadline to file Form I-765 for post-completion OPT",
+          "date": "2027-07-13",
           "category": "employment",
           "severity": "high",
           "ruleId": "opt-window",
@@ -91,11 +91,11 @@ export const RECORDED_RUNS = {
             "url": "https://studyinthestates.dhs.gov/students/work/applying-for-practical-training",
             "status": "verified"
           },
-          "why": "USCIS will reject an OPT application received more than 90 days before your program end date (May 14, 2027); filing on or after February 13 keeps you inside the window.",
+          "why": "July 13, 2027 is 60 days after your May 14, 2027 program end date, and filing after that date can cost you post-completion OPT eligibility.",
           "steps": [
-            "Prepare the full I-765 packet (photos, fee, I-20 with OPT recommendation, passport copies) the week of February 8.",
-            "Mail via USPS Priority Express with tracking so you have a delivery receipt.",
-            "Confirm USCIS receipt by checking the tracking number and waiting for the I-797 notice."
+            "File as soon as your DSO enters the OPT recommendation, and no earlier than February 13, 2027.",
+            "Track the 30-day clock that starts when your DSO enters the recommendation in SEVIS, since that deadline can fall well before July 13, 2027.",
+            "Confirm USCIS received your application and keep your receipt notice."
           ],
           "evidence": "Students graduating in May 2027 can file the I-765 starting February 13, 2027.",
           "origin": "agent",
@@ -103,63 +103,21 @@ export const RECORDED_RUNS = {
         },
         {
           "id": "q-5",
-          "title": "File I-765 within 30 days of DSO OPT recommendation",
-          "date": "2027-02-13",
-          "category": "employment",
-          "severity": "critical",
-          "ruleId": "opt-30day-dso",
-          "source": {
-            "label": "Study in the States (DHS)",
-            "url": "https://studyinthestates.dhs.gov/students/work/applying-for-practical-training",
-            "status": "verified"
-          },
-          "why": "Once your DSO enters the OPT recommendation in SEVIS, USCIS must receive your I-765 within 30 days; a late filing is denied even if you are otherwise inside the 90-day window.",
-          "steps": [
-            "Ask your DSO the exact date they enter the OPT recommendation in SEVIS.",
-            "Count 30 days from that date and treat it as your absolute mailing deadline.",
-            "Mail the I-765 early enough that USPS delivery falls well within the 30-day window."
-          ],
-          "evidence": "Students graduating in May 2027 can file the I-765 starting February 13, 2027.",
-          "origin": "agent"
-        },
-        {
-          "id": "q-6",
-          "title": "Internship start requires OPT EAD, not CPT",
-          "date": "2027-02-13",
-          "category": "employment",
-          "severity": "critical",
-          "ruleId": "cpt-timing",
-          "source": {
-            "label": "Study in the States (DHS)",
-            "url": "https://studyinthestates.dhs.gov/2019/07/read-these-curricular-practical-training-reminders",
-            "status": "verified"
-          },
-          "why": "Your internship starts after your program end date (May 14), so CPT is unavailable; working on May 26 without an approved OPT EAD is unauthorized employment and violates F-1 status. Rule engine set the date to 2027-02-13 (model said 2027-05-26).",
-          "steps": [
-            "File the I-765 as early as possible (February 13) so the EAD arrives before May 26.",
-            "If the EAD has not arrived by mid-May, ask your DSO about premium processing or contacting your employer to defer the start date.",
-            "Do not begin any work — even one hour — until you have the physical EAD card in hand."
-          ],
-          "evidence": "internship starts 2027-05-26 (after the program ends, so it needs post-completion OPT, not CPT)",
-          "origin": "agent"
-        },
-        {
-          "id": "q-7",
-          "title": "Latest date to file Form I-765 for post-completion OPT",
+          "title": "Last day of your 60-day grace period if you do not file for OPT",
           "date": "2027-07-13",
-          "category": "employment",
-          "severity": "critical",
-          "ruleId": "opt-window",
+          "category": "immigration",
+          "severity": "high",
+          "ruleId": "grace-60",
           "source": {
-            "label": "Study in the States (DHS)",
-            "url": "https://studyinthestates.dhs.gov/students/work/applying-for-practical-training",
-            "status": "verified"
+            "label": "8 CFR 214.2(f)(5)",
+            "url": "https://www.ecfr.gov/current/title-8/chapter-I/subchapter-B/part-214/section-214.2",
+            "status": "check"
           },
-          "why": "USCIS must receive your OPT application no later than 60 days after your program end date (May 14, 2027); missing this deadline means you lose OPT eligibility entirely and cannot start the May 26 internship.",
+          "why": "If you finish your program on May 14, 2027 without OPT, a transfer, or a change of status, you must leave the United States by July 13, 2027 to avoid falling out of status.",
           "steps": [
-            "Treat July 13, 2027 as the absolute last day — aim to file by March 2027 instead to allow processing time before the internship start.",
-            "If you have not received your EAD by May 26, contact your DSO and an immigration attorney immediately.",
-            "Track your case status online weekly after filing."
+            "Decide before May 14, 2027 whether you will file for OPT, transfer programs, change status, or leave the country.",
+            "If you file for OPT, track that application instead of planning around the grace period.",
+            "Book any departure before July 13, 2027 if you have no other status option."
           ],
           "evidence": "Students graduating in May 2027 can file the I-765 starting February 13, 2027.",
           "origin": "agent",
@@ -167,16 +125,16 @@ export const RECORDED_RUNS = {
         }
       ],
       "trace": [
-        "Extract: found four explicit dates — December 19 flight, December 2 move, January 21 2027 workshop, February 13 2027 earliest OPT filing — plus the May 26 2027 internship start and the May 14 2027 program end date already on file.",
-        "Classify: address update and travel signature are immigration; OPT filing window, workshop, DSO 30-day rule, and internship authorization are employment; no tax, money, scholarship, or academic items in this message.",
-        "Ground: sevis-address for the 10-day address report, i20-travel for the travel signature, opt-window for the 90-day-before / 60-day-after filing window, opt-30day-dso for the 30-day post-recommendation deadline, cpt-timing because the internship starts after the program end date.",
-        "Reason: December 2 move + 10 days = December 12 address deadline; I-20 signed January 8 2026 + 12 months = January 8 2027 validity (covers December 19 trip, but DSO still asks you to come in); program end May 14 2027 minus 90 days = February 13 2027 earliest filing; May 14 + 60 days = July 13 2027 latest filing; internship May 26 falls after program end so CPT is impossible and OPT EAD is required before day one; filing early (February) is critical because OPT processing can take 2–4 months and the EAD must arrive before May 26.",
-        "Plan: (1) Update address in the student portal today — deadline December 12. (2) Bring I-20 to the International Office by December 18 to confirm or get a new travel signature. (3) Attend the OPT workshop January 21 and prepare the I-765 packet. (4) Mail the I-765 on or shortly after February 13 via tracked express mail, coordinating with the DSO on the SEVIS recommendation date to stay within the 30-day window."
+        "Extract: a December 19 flight with an existing I-20 travel signature dated January 8, 2026, a move on December 2 requiring a SEVIS address update, an OPT workshop on January 21, 2027, and an OPT I-765 filing start date of February 13, 2027.",
+        "Classify: the travel signature and address report are immigration items, and the OPT filing window items are employment items; the grace-period fallback is immigration.",
+        "Ground: i20-travel covers the 12-month signature validity, sevis-address covers the 10-day address report, opt-window covers the 90-days-before to 60-days-after filing range, opt-30day-dso limits filing to 30 days after the DSO recommendation, and grace-60 covers the 60 days after program end.",
+        "Reason: your December 2 move makes the address report due December 12, 2026; your January 8, 2026 signature is valid until January 8, 2027, so the office's request for a new signature is not needed for this trip; with a May 14, 2027 program end date, the OPT window runs February 13 to July 13, 2027, and the 30-day post-recommendation deadline could cut that window short.",
+        "Plan: update your address today, verify your I-20 and travel documents before December 19, attend the January 21 OPT workshop, and file I-765 as soon as your DSO enters the recommendation while staying inside the February 13 to July 13, 2027 window."
       ]
     },
-    "ms": 42901,
+    "ms": 39279,
     "model": "MiniMax-M4",
-    "recordedAt": "2026-12-08T11:35:02.048Z"
+    "recordedAt": "2026-12-08T22:56:57.997Z"
   },
   "400115086f4d18e4": {
     "path": "api/agent",
