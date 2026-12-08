@@ -91,7 +91,7 @@ function watchEngine() {
 
 function engineBadge(ctx) {
   const engine = engineOf(ctx);
-  if (engine === "qoder") return `<span class="engine live"><span class="dot"></span>Qoder · live</span>`;
+  if (engine === "qoder") return `<span class="engine live" title="Answers come from MiniMax-M4 through the Qoder CLI"><span class="dot"></span>Qoder · MiniMax-M4 · live</span>`;
   if (engine === "checking") return `<span class="engine"><span class="spinner" style="width:10px;height:10px"></span>Checking engine</span>`;
   return `<span class="engine" title="Answers come from the built-in retrieval engine"><span class="dot"></span>Runs in your browser</span>`;
 }
@@ -138,7 +138,7 @@ function answerHTML(msg, ctx) {
       ? `<span class="pill plain ask-conf ask-conf-high">${icon("shield", 12)}Grounded in ${rules.length} official rule${rules.length > 1 ? "s" : ""}</span>`
       : `<span class="pill plain ask-conf ask-conf-check">${icon("info", 12)}Check with DSO</span>`;
   const engine = live
-    ? `<span class="ask-engine ask-engine-live">${icon("spark", 12)}Qoder · live${seconds ? ` · ${seconds}s` : ""}</span>`
+    ? `<span class="ask-engine ask-engine-live">${icon("spark", 12)}Qoder · ${ctx.h.esc(result.model || "MiniMax-M4")}${seconds ? ` · ${seconds}s` : ""}</span>`
     : `<span class="ask-engine">${icon("cpu", 12)}Runs in your browser</span>`;
   const fallback =
     !live && msg.expectedLive && result.reason

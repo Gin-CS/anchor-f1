@@ -209,6 +209,8 @@ export function view(ctx) {
         </div>
         <div class="tc-dialog-foot">
           <span class="tc-copy-status" role="status" data-tc-copy-status>Check the details and fill in anything in [brackets] before you send it.</span>
+          <span class="tc-polish-badge" data-tc-polish-badge></span>
+          <button class="btn" type="button" data-tc="polish" data-tc-polish title="Qoder rewrites the wording; Anchor checks that every date, amount, placeholder and status term is still there" ${ctx.engine === "qoder" ? "" : "hidden"}>${ic(ctx, "spark")}<span data-tc-polish-label>Polish with Qoder</span></button>
           <button class="btn" type="button" data-tc="close">Close</button>
           <button class="btn btn-primary" type="button" data-tc="copy">${ic(ctx, "copy")}<span data-tc-copy-label>Copy</span></button>
         </div>
@@ -251,6 +253,10 @@ export function mount(root, ctx) {
   const body = el.querySelector("[data-tc-body]");
   const copyStatus = el.querySelector("[data-tc-copy-status]");
   const copyLabel = el.querySelector("[data-tc-copy-label]");
+  const polishBtn = el.querySelector("[data-tc-polish]");
+  const polishLabel = el.querySelector("[data-tc-polish-label]");
+  const polishBadge = el.querySelector("[data-tc-polish-badge]");
+  let beforePolish = null;
 
   let documents = ctx.documents;
   let trip = tripOf(documents);
@@ -275,11 +281,14 @@ export function mount(root, ctx) {
   function openEmail() {
     const r = runCheck(ctx, documents, trip);
     const key = JSON.stringify([trip, r.checks.map((c) => c.status), documents.i20?.travelSigned, documents.visa?.expires]);
-    if (draftCache.key !== key) draftCache = { key, ...draftDsoEmail({ persona: ctx.persona, documents, trip, checks: r.checks }) };
+    if (draftCache.key !== key) draftCache = { key, ...draftDsoEmail({ persona: ctx.persona, documents, trip, checks: r.checks, today: ctx.today }) };
     subject.value = draftCache.subject;
     body.value = draftCache.body;
     copyStatus.textContent = "Check the details and fill in anything in [brackets] before you send it.";
     copyLabel.textContent = "Copy";
+    beforePolish = null;
+    if (polishLabel) polishLabel.textContent = "Polish with Qoder";
+    if (polishBadge) polishBadge.innerHTML = "";
     if (typeof dialog.showModal === "function") dialog.showModal();
     else dialog.setAttribute("open", "");
   }
@@ -287,6 +296,50 @@ export function mount(root, ctx) {
   function closeEmail() {
     if (typeof dialog.close === "function") dialog.close();
     else dialog.removeAttribute("open");
+  }
+
+  async function polishEmail() {
+    if (!polishBtn || polishBtn.getAttribute("aria-disabled") === "true") return;
+    if (beforePolish) {
+      subject.value = beforePolish.subject;
+      body.value = beforePolish.body;
+      draftCache = { ...draftCache, ...beforePolish };
+      beforePolish = null;
+      polishLabel.textContent = "Polish with Qoder";
+      polishBadge.innerHTML = "";
+      copyStatus.textContent = "Back to Anchor's draft.";
+      return;
+    }
+    polishBtn.setAttribute("aria-disabled", "true");
+    polishBtn.setAttribute("aria-busy", "true");
+    polishLabel.textContent = "Polishing with Qoder";
+    copyStatus.textContent = "Rewriting the wording. Dates, names and [brackets] stay exactly as they are.";
+    try {
+      const { runAiTask } = await import("../engine/agent.js");
+      const original = { subject: subject.value, body: body.value };
+      const key = draftCache.key;
+      const r = await runAiTask("dso-email", original);
+      // Apply only to the draft that was sent: not if the student edited it, closed the dialog or changed the trip.
+      const unchanged = dialog.open && draftCache.key === key && subject.value === original.subject && body.value === original.body;
+      if (!unchanged) {
+        polishLabel.textContent = "Polish with Qoder";
+        copyStatus.textContent = "You edited the draft while Qoder was working, so your version was kept.";
+      } else if (r && r.engine === "qoder") {
+        beforePolish = original;
+        subject.value = r.subject;
+        body.value = r.body;
+        draftCache = { ...draftCache, subject: r.subject, body: r.body };
+        polishLabel.textContent = "Undo polish";
+        polishBadge.innerHTML = `<span class="ask-engine ask-engine-live">${ic(ctx, "spark", 12)}Qoder · ${ctx.h.esc(r.model)} · ${Math.max(1, Math.round(r.ms / 1000))}s</span>`;
+        copyStatus.textContent = "Polished. Anchor checked that every date, amount, placeholder and status term (F-1, I-20, SEVIS) is still there.";
+      } else {
+        polishLabel.textContent = "Polish with Qoder";
+        copyStatus.textContent = r?.reason ? `${r.reason}. Your draft is unchanged.` : "Live polish is not available here. Your draft is unchanged.";
+      }
+    } finally {
+      polishBtn.removeAttribute("aria-disabled");
+      polishBtn.removeAttribute("aria-busy");
+    }
   }
 
   async function copyEmail() {
@@ -337,6 +390,7 @@ export function mount(root, ctx) {
     if (act === "email") openEmail();
     else if (act === "close") closeEmail();
     else if (act === "copy") copyEmail();
+    else if (act === "polish") polishEmail();
     else if (act === "add-plan") addPlan();
   });
 

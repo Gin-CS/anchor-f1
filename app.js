@@ -1,10 +1,12 @@
 // Anchor front end: hash-routed single page, no build step.
+import { scoreUpdate } from "./engine/watch-score.js";
 import { RULE_BY_ID, WATCH_SEED } from "./data/rules.js";
 import { PERSONA, SEED_ITEMS, SAMPLES, DOCUMENTS, DEMO_TODAY } from "./data/persona.js";
 import { FEATURES } from "./features/index.js";
 import { deriveDeadlines, statusShield, riskOf, daysBetween, addDays, todayISO, parseDate } from "./engine/rules-engine.js";
 import { initI18n, langButton } from "./i18n/index.js";
 import { annotate } from "./glossary.js";
+import { AI_SETTINGS } from "./engine/ai-tasks.js";
 
 /* ---------- helpers ---------- */
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -158,6 +160,15 @@ const state = {
   watch: [...WATCH_SEED],
   lastScan: new Date(),
   scanning: false,
+  moneyReview: null,
+  aiBrief: null,
+  aiBriefing: false,
+  watchExplain: {},
+  watchExplaining: {},
+  wiExplain: null,
+  wiExplaining: false,
+  aiStats: null,
+  moneyReviewing: false,
   log: null,
   wi: {
     programEnd: PERSONA.programEnd,
@@ -172,6 +183,10 @@ const state = {
 let lastRoute = null;
 
 // The rule engine reads the saved documents, so editing My Documents moves the timeline too.
+// Every watch update is scored against the student's own profile (engine/watch-score.js), highest match first.
+const scoredWatch = () =>
+  state.watch.map((w) => ({ ...w, ...scoreUpdate(w, baseProfile(), TODAY) })).sort((a, b) => b.relevance - a.relevance);
+
 const baseProfile = () => {
   const d = loadDocuments() || {};
   const iso = (v, fallback) => (isISO(v) ? v : fallback);
@@ -527,9 +542,13 @@ function viewInbox() {
   <div class="tl" id="results">
     ${
       state.results.length
-        ? state.results.map((it, idx) => resultCard(it, idx, timeline)).join("")
+        ? state.results
+            .map((it, idx) => ({ it, idx, shown: timelineMatch(it, timeline)?.date || it.date || "9999" }))
+            .sort((a, b) => a.shown.localeCompare(b.shown))
+            .map(({ it, idx }) => resultCard(it, idx, timeline))
+            .join("")
         : state.running
-          ? `<div class="skel-wrap" aria-live="polite"><p class="muted skel-note"><span class="spinner"></span>${live ? "The Qoder agent is reading your text. Live runs take about 20 seconds." : "Reading your text."}</p>${[0, 1].map(() => `<div class="item skel"><div class="datebox"></div><div><div class="sk sk-t"></div><div class="sk sk-m"></div><div class="sk sk-l"></div></div></div>`).join("")}</div>`
+          ? `<div class="skel-wrap" aria-live="polite"><p class="muted skel-note"><span class="spinner"></span>${live ? "The Qoder agent is reading your text. Live runs usually take 15 to 60 seconds." : "Reading your text."}</p>${[0, 1].map(() => `<div class="item skel"><div class="datebox"></div><div><div class="sk sk-t"></div><div class="sk sk-m"></div><div class="sk sk-l"></div></div></div>`).join("")}</div>`
           : empty(missing ? "offline" : "inbox", missing ? "Agent offline" : "No results yet", missing ? "Results appear here once the agent is connected." : "Pick a sample above or paste your own text, then run the agent.")
     }
   </div>`;
@@ -563,7 +582,9 @@ const timelineMatch = (it, timeline) => (isISO(it.date) ? timeline.find((e) => s
 function resultCard(found, idx, timeline) {
   const match = timelineMatch(found, timeline);
   // Once matched, show the timeline's own title and date so Inbox and Today never disagree.
-  const it = match ? { ...found, title: match.title, date: match.date } : found;
+  // The agent's "why" may describe its own date ("Rule engine set the date to Dec 16"), so a matched card uses the
+  // timeline's explanation and steps too: one card, one date.
+  const it = match ? { ...found, title: match.title, date: match.date, why: match.why || found.why, steps: match.steps?.length ? match.steps : found.steps } : found;
   const valid = isISO(it.date);
   const onTimeline = match;
   const added = state.resultAdded.has(idx);
@@ -624,6 +645,9 @@ function viewWhatIf() {
   </div>
   <div class="card" style="margin-top:var(--s4)" id="wi-opt"></div>`;
 }
+const wiDefaults = () => ({ programEnd: PERSONA.programEnd, moveDate: "2026-12-02", internshipStart: PERSONA.internshipStart, plannedTrip: PERSONA.plannedTrip, cptAuthorized: PERSONA.cptAuthorized, onCampusHours: PERSONA.onCampusHours });
+const WI_LABELS = { programEnd: "Program end", moveDate: "Move date", internshipStart: "Internship start", plannedTrip: "Trip departure", cptAuthorized: "CPT authorized", onCampusHours: "On-campus hours per week" };
+
 const dateField = (k, label, v) =>
   `<div class="field"><label for="wi-${k}">${label}</label><input type="date" id="wi-${k}" data-wi="${k}" value="${esc(v || "")}"/></div>`;
 
@@ -641,6 +665,16 @@ function updateWhatIf(pulse = false) {
     else if (b.date !== n.date || b.title !== n.title || b.severity !== n.severity) rows.push({ kind: "moved", it: n, from: b });
   }
   for (const b of base) if (!nextIds.has(b.id)) rows.push({ kind: "gone", it: b });
+  const def = wiDefaults();
+  const fmt = (v) => (typeof v === "boolean" ? (v ? "yes" : "no") : String(v ?? ""));
+  state.wiCtx = {
+    changes: Object.keys(WI_LABELS).filter((k) => fmt(w[k]) !== fmt(def[k])).map((k) => ({ label: WI_LABELS[k], from: fmt(def[k]), to: fmt(w[k]) })),
+    rows: rows.map((r) => ({ kind: r.kind, title: r.it.title, date: r.it.date, ...(r.kind === "moved" && r.from.date !== r.it.date ? { from: r.from.date } : {}) })),
+    hours: Number(w.onCampusHours),
+  };
+  const sig = JSON.stringify(state.wiCtx);
+  if (state.wiExplain && state.wiExplain.sig !== sig) state.wiExplain = null;
+  state.wiSig = sig;
 
   const hours = Number(w.onCampusHours);
   const over = hours > 20;
@@ -673,7 +707,12 @@ function updateWhatIf(pulse = false) {
   }
 
   $("#wi-diff").innerHTML = `
-    <div class="card-head"><h2>What changed</h2><span class="hint tnum">${rows.length ? `${rows.length} vs. the demo plan` : "No changes"}</span></div>
+    <div class="card-head"><h2>What changed <span class="hint tnum">${rows.length ? `${rows.length} ${rows.length === 1 ? "change" : "changes"}` : "No changes"}</span></h2>${
+      rows.length || Number(w.onCampusHours) > 20
+        ? aiButton("wi-explain", { busy: state.wiExplaining, since: state.wiSince, done: state.wiExplain, idle: "Explain with Qoder", again: "Explain again", busyText: "Explaining with Qoder" })
+        : ""
+    }</div>
+    ${state.wiExplain ? aiAnswer(state.wiExplain, `<p class="ai-text">${esc(state.wiExplain.explanation)}</p>`, "wi-explain") : ""}
     ${
       rows.length
         ? `<ul class="diff">${rows
@@ -734,6 +773,104 @@ function progressOf(status) {
   return 35;
 }
 
+/** Badge for a live or offline AI result: "Qoder · MiniMax-M4 · 12s" or "Runs in your browser". */
+function aiBadge(r) {
+  if (!r) return "";
+  if (r.engine === "qoder") {
+    const secs = `${Math.max(1, Math.round((r.ms || 0) / 1000))}s`;
+    const title = `MiniMax-M4 through the Qoder CLI${r.effort ? ` at ${r.effort} reasoning effort` : ""}${r.cached ? ", reused from a run a few minutes ago" : ""}. Checked against your data.`;
+    return `<span class="ask-engine ask-engine-live" title="${esc(title)}">${icon("spark", 12)}Qoder · ${esc(r.model || "MiniMax-M4")} · ${secs}</span>`;
+  }
+  return `<span class="ask-engine" title="The offline engine wrote this in your browser">${icon("cpu", 12)}Runs in your browser</span>`;
+}
+
+/** An AI answer, marked as one everywhere: tinted panel, badge inside, polite live region on the answer only. */
+function aiAnswer(r, inner, cls = "") {
+  if (!r) return "";
+  return `<div class="ai-answer ${cls}" role="status" aria-live="polite">
+    <div class="ai-answer-head">${aiBadge(r)}</div>
+    ${inner}
+    ${r.reason ? `<p class="ai-reason">${esc(r.reason)}.</p>` : ""}
+  </div>`;
+}
+
+/** AI button. While busy it stays focusable (aria-disabled) and counts seconds so a 15-60 s wait feels alive. */
+function aiButton(act, { busy, since, done, idle, again, busyText, extra = "" }) {
+  const live = state.engine === "qoder";
+  const label = busy
+    ? `<span class="spinner" aria-hidden="true"></span>${busyText}<span class="ai-elapsed tnum" data-since="${since || Date.now()}"></span>`
+    : `${icon("spark")}${done ? again : live ? idle : idle.replace(/,? with Qoder/, "")}`;
+  return `<button class="btn btn-sm ai-btn" type="button" data-act="${act}" ${extra} ${busy ? 'aria-disabled="true" aria-busy="true"' : ""}>${label}</button>`;
+}
+
+setInterval(() => {
+  for (const el of document.querySelectorAll("[data-since]")) el.textContent = ` · ${Math.max(0, Math.round((Date.now() - Number(el.dataset.since)) / 1000))}s`;
+}, 1000);
+
+/** A short fingerprint of the open deadlines, so a plan or brief made for other data is not shown as current. */
+const itemsSig = () =>
+  openItems()
+    .map((i) => `${i.id}:${i.date}:${i.status || ""}`)
+    .join("|");
+
+async function runAi(task, body) {
+  if (state.agent?.runAiTask) return state.agent.runAiTask(task, body);
+  const { TASKS } = await import("./engine/ai-tasks.js");
+  const input = TASKS[task].parse(body);
+  return input ? { ...TASKS[task].offline(input), engine: "offline", ms: 0 } : null;
+}
+
+function moneyPlanCard(items) {
+  if (state.moneyReview && state.moneyReview.sig !== itemsSig()) state.moneyReview = null;
+  const r = state.moneyReview;
+  const live = state.engine === "qoder";
+  const byId = Object.fromEntries(items.map((i) => [String(i.id), i]));
+  const body = r
+    ? aiAnswer(
+        r,
+        `<p class="ai-text">${esc(r.summary)}</p>${
+          r.engine === "qoder" && r.summarySource === "rules"
+            ? `<p class="ai-reason">This summary is from Anchor's rule engine, because Qoder's summary failed the checks. The ranked steps are from Qoder.</p>`
+            : ""
+        }
+      <ol class="money-actions">${r.actions
+        .map((a) => {
+          const it = byId[a.itemId];
+          return `<li><div class="ma-main"><b>${esc(a.action)}</b><span class="item-why">${esc(a.why)}</span></div>
+            ${it ? `<div class="ma-meta"><span class="when tnum">${shortDate(it.date)}</span>${it.amount ? `<span class="amount">${money(it.amount)}</span>` : ""}</div>` : ""}</li>`;
+        })
+        .join("")}</ol>`,
+      )
+    : `<p class="muted" style="margin:0">${live ? "Qoder reads your bills, loan and scholarships and ranks what to do first. Takes 15 to 60 seconds." : "Ranks your bills, loan and scholarships by what to do first."}</p>`;
+  return `<section class="card money-plan">
+    <div class="card-head"><h2>Money plan</h2>${aiButton("money-review", { busy: state.moneyReviewing, since: state.moneySince, done: r, idle: "Review with Qoder", again: "Review again", busyText: "Reviewing with Qoder" })}</div>
+    ${body}
+  </section>`;
+}
+
+async function reviewMoneyNow() {
+  if (state.moneyReviewing) return;
+  state.moneyReviewing = true;
+  state.moneySince = Date.now();
+  if (route() === "money") render();
+  const sig = itemsSig();
+  try {
+    // "Review again" asks the model for a new answer instead of replaying the cached one.
+    const fresh = Boolean(state.moneyReview);
+    if (state.agent?.reviewMoney) state.moneyReview = { ...(await state.agent.reviewMoney(allItems(), TODAY, { fresh })), sig };
+    else {
+      const m = await import("./engine/money-review.js");
+      state.moneyReview = { ...m.reviewOffline(allItems(), TODAY), engine: "offline", ms: 0, sig };
+    }
+  } catch (err) {
+    console.warn("Money review failed", err);
+    toast("Review failed. Try again.", "error");
+  } finally {
+    state.moneyReviewing = false;
+    if (route() === "money") render();
+  }
+}
+
 function viewMoney() {
   const items = allItems();
   const open = items.filter((i) => !i.done);
@@ -753,6 +890,7 @@ function viewMoney() {
       <p class="sub">F-1 students can't use FAFSA, so scholarships, loans and tuition timing carry more weight.</p>
     </div>
   </header>
+  ${moneyPlanCard(items)}
   <section class="grid g-2">
     <div class="card"><div class="faint" style="font-size:12.5px">At stake in the next 30 days</div><div class="big" style="margin-top:4px">${money(stakeTotal)}</div>
       <div class="muted" style="font-size:13px;margin-top:6px">${stake.length ? stake.map((s) => `${esc(s.title.split(":")[0])} (${money(s.amount)})`).join(" · ") : "Nothing due in 30 days."}</div></div>
@@ -801,6 +939,77 @@ function viewMoney() {
   </section>`;
 }
 
+const watchKey = (w) => String(w.id || w.url || w.title).slice(0, 120);
+const aiItems = () =>
+  openItems()
+    .filter((i) => daysBetween(TODAY, i.date) >= -7 && daysBetween(TODAY, i.date) <= 14)
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .slice(0, 8)
+    .map((i) => ({ id: String(i.id), title: i.title, date: i.date, severity: risk(i), ...(i.amount ? { amount: i.amount } : {}) }));
+
+async function wiExplainNow() {
+  if (state.wiExplaining || !state.wiCtx) return;
+  state.wiExplaining = true;
+  state.wiSince = Date.now();
+  updateWhatIf();
+  const sig = state.wiSig;
+  try {
+    const r = await runAi("whatif", { ...state.wiCtx, ...(state.wiExplain ? { fresh: true } : {}) });
+    // Ignore a reply for inputs the student has already changed again.
+    if (r && sig === state.wiSig) state.wiExplain = { ...r, sig };
+  } catch (err) {
+    console.warn("What-if explain failed", err);
+    toast("Explanation failed. Try again.", "error");
+  } finally {
+    state.wiExplaining = false;
+    if (route() === "whatif") updateWhatIf();
+  }
+}
+
+async function aiBriefNow() {
+  if (state.aiBriefing) return;
+  state.aiBriefing = true;
+  state.briefSince = Date.now();
+  render();
+  const sig = itemsSig();
+  try {
+    const updates = scoredWatch().slice(0, 2).map((w) => ({ title: w.title, tag: w.tag || "" }));
+    const r = await runAi("brief", { today: TODAY, items: aiItems(), updates, ...(state.aiBrief ? { fresh: true } : {}) });
+    state.aiBrief = r ? { ...r, sig } : null;
+    if (!r) toast("Nothing urgent to brief on.");
+  } catch (err) {
+    console.warn("Brief failed", err);
+    toast("Brief failed. Try again.", "error");
+  } finally {
+    state.aiBriefing = false;
+    if (route() === "watch") render();
+  }
+}
+
+async function watchExplainNow(key) {
+  const w = scoredWatch().find((x) => watchKey(x) === key);
+  if (!w || state.watchExplaining[key]) return;
+  state.watchExplaining[key] = Date.now();
+  render();
+  try {
+    const p = baseProfile();
+    const fresh = Boolean(state.watchExplain[key]);
+    state.watchExplain[key] = await runAi("watch-explain", {
+      ...(fresh ? { fresh: true } : {}),
+      today: TODAY,
+      update: { id: w.id || "", title: w.title, body: w.body || "", tag: w.tag || "", date: w.date || "", why: w.why || "" },
+      profile: { program: PERSONA.program, programEnd: p.programEnd, country: p.country, onOPT: Boolean(p.onOPT), tripDepart: p.plannedTrip, tripReturn: p.plannedReturn, visaExpires: loadDocuments()?.visa?.expires, i20TravelSigned: p.i20TravelSigned },
+      items: aiItems(),
+    });
+  } catch (err) {
+    console.warn("Explain failed", err);
+    toast("Explanation failed. Try again.", "error");
+  } finally {
+    delete state.watchExplaining[key];
+    if (route() === "watch") render();
+  }
+}
+
 function morningBrief() {
   const open = openItems().filter((i) => daysBetween(TODAY, i.date) >= -14);
   const week = open.filter((i) => daysBetween(TODAY, i.date) <= 7);
@@ -810,7 +1019,8 @@ function morningBrief() {
 }
 
 function viewWatch() {
-  const list = state.watch.slice().sort((a, b) => (b.relevance || 0) - (a.relevance || 0));
+  if (state.aiBrief && state.aiBrief.sig !== itemsSig()) state.aiBrief = null;
+  const list = scoredWatch();
   const brief = morningBrief();
   return `
   <header class="page-head">
@@ -825,7 +1035,9 @@ function viewWatch() {
     </div>
   </header>
   <div class="card brief" style="margin-bottom:var(--s4)">
-    <div class="card-head"><h2>${icon("sun")} Morning brief</h2><span class="hint">Top 3 things this week</span></div>
+    <div class="card-head"><h2>${icon("sun")}Morning brief</h2>${aiButton("ai-brief", { busy: state.aiBriefing, since: state.briefSince, done: state.aiBrief, idle: "Write with Qoder", again: "Write again", busyText: "Writing with Qoder" })}</div>
+    ${state.aiBrief ? aiAnswer(state.aiBrief, `<p class="ai-text">${esc(state.aiBrief.brief)}</p>`) : ""}
+    ${state.aiBrief ? `<details class="brief-list"><summary>${icon("chevron", 12)}Show the 3 items as a list</summary>` : ""}
     ${
       brief.length
         ? `<ol>${brief
@@ -836,6 +1048,7 @@ function viewWatch() {
             .join("")}</ol>`
         : `<div class="muted">Nothing urgent this week. Enjoy it.</div>`
     }
+    ${state.aiBrief ? "</details>" : ""}
   </div>
   <div class="watch">
     ${
@@ -849,7 +1062,13 @@ function viewWatch() {
           <h3>${esc(w.title)}</h3>
           ${w.body ? `<p class="item-why">${txt(w.body)}</p>` : ""}
           ${w.why ? `<div class="why-line">${icon("info", 14)}<span><strong>Why this matters to you:</strong> ${txt(w.why)}</span></div>` : ""}
-          <div class="item-foot">${w.url ? `<a class="src" href="${esc(w.url)}" target="_blank" rel="noopener">${icon("external", 12)}${esc(w.sourceLabel || "Source")}</a>` : ""}</div>
+          ${(() => {
+            const r = state.watchExplain[watchKey(w)];
+            if (!r) return "";
+            const impact = { "affects-you": ["risk-high", "Affects you now"], watch: ["risk-medium", "Watch it"], "no-action": ["risk-low", "No action needed"] }[r.impact] || ["risk-medium", "Watch it"];
+            return aiAnswer(r, `<p class="ai-text"><span class="pill ${impact[0]} ai-impact">${impact[1]}</span>${esc(r.explanation)}</p>`, "ai-explain");
+          })()}
+          <div class="item-foot">${w.url ? `<a class="src" href="${esc(w.url)}" target="_blank" rel="noopener">${icon("external", 12)}${esc(w.sourceLabel || "Source")}</a>` : `<span class="src">${esc(w.sourceLabel || "")}</span>`}${aiButton("watch-explain", { busy: state.watchExplaining[watchKey(w)], since: state.watchExplaining[watchKey(w)], done: state.watchExplain[watchKey(w)], idle: "What it means for me, with Qoder", again: "Explain again", busyText: "Reading with Qoder", extra: `data-key="${esc(watchKey(w))}"` })}</div>
         </div>
         <div class="rel" title="How closely this change matches your situation, out of 100"><strong>${Math.round(w.relevance || 0)}</strong><span>match for you</span>
           <div class="progress ${w.relevance >= 85 ? "" : w.relevance >= 60 ? "amber" : "blue"}"><span style="width:${Math.min(100, w.relevance || 0)}%"></span></div></div>
@@ -859,6 +1078,33 @@ function viewWatch() {
         : empty("watch", "No updates", "Scan again later.")
     }
   </div>`;
+}
+
+function renderAiStats() {
+  const st = state.aiStats;
+  const byTask = Object.fromEntries((st?.tasks || []).map((t) => [t.task, t]));
+  const cell = (v) => (st ? `<span class="tnum">${v ?? "—"}</span>` : `<span class="faint">—</span>`);
+  return `<div class="card-head"><h2>${st ? `${esc(st.model)} · ${st.engine === "qoder" ? "live" : "offline right now"}` : "MiniMax-M4 through the Qoder CLI"}</h2>
+      <button class="btn btn-sm" type="button" data-act="ai-stats">${icon("refresh")}Refresh</button></div>
+    <p class="item-why" style="margin-top:0">Each feature gets its own reasoning effort and output cap, so short writing tasks stay fast and extraction gets more thought. Identical requests are cached for 15 minutes. Every reply is checked against your data; a reply that fails the checks is replaced by the offline answer and counted below.</p>
+    <div class="ai-table-wrap"><table class="ai-table">
+      <thead><tr><th scope="col">Feature</th><th scope="col">Effort</th><th scope="col">Output cap</th><th scope="col">Live calls</th><th scope="col">Avg time</th><th scope="col">Cached</th><th scope="col">Corrected</th><th scope="col">Offline</th></tr></thead>
+      <tbody>${AI_SETTINGS.map((s) => {
+        const t = byTask[s.task] || {};
+        return `<tr><th scope="row">${esc(s.label)}</th><td>${esc(s.effort)}</td><td class="tnum">${s.maxTokens.toLocaleString("en-US")} tokens</td><td>${cell(t.live)}</td><td>${cell(t.avgMs != null ? `${(t.avgMs / 1000).toFixed(1)} s` : null)}</td><td>${cell(t.cached)}</td><td>${cell(t.corrected)}</td><td>${cell(t.offline)}</td></tr>`;
+      }).join("")}</tbody>
+    </table></div>
+    ${st ? "" : `<p class="faint" style="font-size:12.5px;margin:var(--s3) 0 0">Live numbers appear when Anchor runs with its local server. The public link runs every feature offline in your browser.</p>`}`;
+}
+
+async function loadAiStats() {
+  if (!state.agent?.fetchAiStats) return;
+  state.aiStats = await state.agent.fetchAiStats();
+  const el = $("#aistats");
+  if (el) {
+    el.innerHTML = renderAiStats();
+    annotate(el);
+  }
 }
 
 function viewAbout() {
@@ -891,10 +1137,12 @@ function viewAbout() {
     </div>
   </div>
   <section class="grid g-3" style="margin-top:var(--s4)">
-    <div class="card"><h3>Qoder agent (live)</h3><p class="item-why">With the local server running, Extract, Classify and Plan call the Qoder CLI in headless mode and return strict JSON.</p></div>
+    <div class="card"><h3>Qoder agent (live)</h3><p class="item-why">With the local server running, ${AI_SETTINGS.length} features call MiniMax-M4 through the Qoder CLI in headless mode. Each returns strict JSON that Anchor checks against your own data before showing it.</p></div>
     <div class="card"><h3>In-browser agent</h3><p class="item-why">On the public static link, a deterministic in-browser extractor produces the same schema, so the demo never breaks.</p></div>
     <div class="card"><h3>Rule library</h3><p class="item-why">${Object.keys(RULE_BY_ID).length} F-1 rules with source links, each marked verified or check with your DSO.</p></div>
   </section>
+  <div class="section-head"><h2>Live AI on Qoder</h2><span class="faint" style="font-size:12.5px">One gateway for every model call</span></div>
+  <div class="card" id="aistats">${renderAiStats()}</div>
   <div class="section-head"><h2>Built with Qoder</h2><span class="faint" style="font-size:12.5px">Prompt log from the build</span></div>
   <div class="card" id="qlog">${renderLog()}</div>`;
 }
@@ -1233,6 +1481,7 @@ function render() {
   renderTheme();
   if (r === "whatif") updateWhatIf();
   if (r === "inbox") fitTrace();
+  if (r === "about" && changed) loadAiStats();
   restoreFocus(main, memo);
   if (FEATURES[r]?.mount) {
     try {
@@ -1321,6 +1570,11 @@ document.addEventListener("click", (e) => {
   }
   const act = t.dataset.act;
   if (act === "ics") exportICS();
+  else if (act === "money-review") reviewMoneyNow();
+  else if (act === "ai-brief") aiBriefNow();
+  else if (act === "ai-stats") loadAiStats();
+  else if (act === "wi-explain") wiExplainNow();
+  else if (act === "watch-explain") watchExplainNow(t.dataset.key);
   else if (act === "dso-email") {
     // Travel check owns the drafted email; ask it to open the draft as soon as it renders.
     sessionStorage.setItem("anchor.openDsoEmail", "1");
@@ -1356,7 +1610,7 @@ document.addEventListener("click", (e) => {
   else if (act === "scan") scan();
   else if (act === "theme") toggleTheme();
   else if (act === "wireset") {
-    state.wi = { programEnd: PERSONA.programEnd, moveDate: "2026-12-02", internshipStart: PERSONA.internshipStart, plannedTrip: PERSONA.plannedTrip, cptAuthorized: PERSONA.cptAuthorized, onCampusHours: PERSONA.onCampusHours };
+    state.wi = wiDefaults();
     render();
     toast("Reset to the demo plan.");
   }
@@ -1459,7 +1713,7 @@ initI18n();
       state.engine = "offline";
     }
   } else state.engine = "offline";
-  if (route() === "inbox") render();
+  if (["inbox", "money", "travel", "watch", "whatif", "about"].includes(route())) render();
   if (state.agent?.fetchWatch) {
     try {
       const fresh = await state.agent.fetchWatch();

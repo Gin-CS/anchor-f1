@@ -8,6 +8,8 @@ const SITS_CPT =
   "https://studyinthestates.dhs.gov/sevis-help-hub/student-records/fm-student-employment/f-1-curricular-practical-training-cpt";
 const ICE_TRAVEL = "https://www.ice.gov/sevis/travel";
 const ECFR = "https://www.ecfr.gov/current/title-8/chapter-I/subchapter-B/part-214/section-214.2";
+const ECFR_2141 = "https://www.ecfr.gov/current/title-8/chapter-I/subchapter-B/part-214/section-214.1";
+const SITS_CPT_REMINDERS = "https://studyinthestates.dhs.gov/2019/07/read-these-curricular-practical-training-reminders";
 
 export const RULES = [
   {
@@ -37,9 +39,9 @@ export const RULES = [
     title: "OPT unemployment limit: 90 days total",
     category: "employment",
     severity: "critical",
-    summary: "On post-completion OPT you may be unemployed for at most 90 days in total (150 with STEM OPT).",
-    quote: "A student on post-completion OPT can be unemployed for a total of 90 days.",
-    source: { label: "Study in the States (DHS)", url: SITS_OPT, status: "verified" },
+    summary: "On post-completion OPT you may be unemployed for at most 90 days in total (150 across OPT and the STEM extension).",
+    quote: "Students may not accrue an aggregate of more than 90 days of unemployment during any post-completion OPT period",
+    source: { label: "8 CFR 214.2(f)(10)(ii)(E)", url: ECFR, status: "verified" },
     keywords: ["unemployment", "unemployed", "job offer", "laid off"],
   },
   {
@@ -59,7 +61,7 @@ export const RULES = [
     category: "immigration",
     severity: "critical",
     summary: "After your program (or OPT) ends you generally have 60 days to leave, transfer, or change status.",
-    quote: "Widely published 60-day rule (8 CFR 214.2(f)(5)(iv)). Confirm your exact date with your DSO.",
+    quote: "60-day rule (8 CFR 214.2(f)(5)(iv)). The eCFR page may still show the 2026 rule's 30-day text, which a federal court vacated on Nov 16, 2026. Confirm your exact date with your DSO.",
     source: { label: "8 CFR 214.2(f)(5)", url: ECFR, status: "check" },
     keywords: ["grace period", "leave the us", "depart", "transfer"],
   },
@@ -70,7 +72,7 @@ export const RULES = [
     severity: "critical",
     summary: "Tell your DSO about any address or name change within 10 days so SEVIS is updated.",
     quote: "within 10 days of the change, in a manner prescribed by the school (8 CFR 214.2(f)(17))",
-    source: { label: "Study in the States (DHS)", url: SITS_OPT, status: "verified" },
+    source: { label: "8 CFR 214.2(f)(17)", url: ECFR, status: "verified" },
     keywords: ["move", "moved", "moving", "new address", "lease", "apartment", "address"],
   },
   {
@@ -107,6 +109,26 @@ export const RULES = [
     quote: "Students cannot legally work before CPT is authorized in SEVIS.",
     source: { label: "Study in the States (DHS)", url: SITS_CPT, status: "verified" },
     keywords: ["internship", "cpt", "offer letter", "start date", "intern"],
+  },
+  {
+    id: "cpt-timing",
+    title: "CPT only before your program end date",
+    category: "employment",
+    severity: "high",
+    summary: "CPT must happen before the program end date on your I-20, so a job that starts after graduation needs post-completion OPT instead.",
+    quote: "Occurs before a student's program end date on the Form I-20",
+    source: { label: "Study in the States (DHS)", url: SITS_CPT_REMINDERS, status: "verified" },
+    keywords: ["after graduation", "after i graduate", "program end", "full-time job", "summer job after", "start after"],
+  },
+  {
+    id: "unauthorized-work",
+    title: "No work without authorization, including self-employment",
+    category: "employment",
+    severity: "critical",
+    summary: "F-1 students may only work as their status allows. Any unauthorized job, freelance gig or business income counts as a status violation.",
+    quote: "Any unauthorized employment by a nonimmigrant constitutes a failure to maintain status",
+    source: { label: "8 CFR 214.1(e)", url: ECFR_2141, status: "check" },
+    keywords: ["self-employed", "self employment", "freelance", "etsy", "side hustle", "uber", "doordash", "business", "sell", "gig", "off-campus job", "off campus", "remote job", "paid"],
   },
   {
     id: "on-campus-20",
@@ -216,25 +238,22 @@ export const WATCH_SEED = [
   {
     id: "ds-rule",
     date: "2026-11-16",
-    title: "Duration-of-status rule vacated by federal court (appeal watch)",
+    title: "Duration-of-status rule vacated by federal court",
     body:
-      "DHS's 2026 final rule would have cut the grace period to 30 days and replaced duration of status with fixed admission periods. A federal court vacated it on Nov 16, 2026 (reported by NAFSA). Unless the ruling is stayed or reversed, today's 60-day rules stay in effect.",
-    url: "https://www.govinfo.gov/app/collection/fr",
-    sourceLabel: "Federal Register / NAFSA",
-    relevance: 96,
-    why: "Your grace period and OPT start window depend on which rule is in force.",
+      "DHS's 2026 final rule for F-1 students would have cut the grace period to 30 days and replaced duration of status with fixed admission periods. A federal court vacated it on Nov 16, 2026 (reported by NAFSA). Unless the ruling is stayed or reversed, today's 60-day rules stay in effect.",
+    sourceLabel: "Curated by Anchor from a NAFSA report. Confirm with your DSO",
+    curated: true,
     tag: "Appeal watch",
   },
   {
     id: "opt-fees",
     date: "2026-10-08",
     title: "Federal Register: Optional Practical Training Fees",
-    body: "A new Federal Register document about OPT fees was published. Check the fee amount before you file your I-765.",
+    body: "DHS proposed new OPT fees: $70,000 for initial OPT and $30,000 for any later OPT. It is a proposal, not in effect. The comment period closed Nov 9, 2026.",
     url: "https://www.federalregister.gov/documents/2026/10/08/2026-20660/optional-practical-training-fees",
     sourceLabel: "Federal Register",
-    relevance: 88,
-    why: "You plan to file for OPT in spring 2027; the filing fee may change.",
-    tag: "Fee change",
+    curated: true,
+    tag: "Proposed rule",
   },
 ];
 
