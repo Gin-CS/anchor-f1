@@ -197,7 +197,7 @@ export const RULES = [
     title: "Passport valid 6 months past re-entry",
     category: "immigration",
     severity: "critical",
-    summary: "To re-enter, your passport must be valid at least six months after the re-entry date, unless your country is on ICE's exemption list (then it only has to be current).",
+    summary: "To re-enter, your passport must be valid at least six months after the re-entry date, unless your country is on the U.S. six-month exemption list (then it only has to be current).",
     quote: "you must have a passport that is valid for at least six months after the date you enter or re-enter.",
     source: { label: "ICE SEVP: Travel", url: ICE_TRAVEL, status: "verified" },
     keywords: ["passport", "expire", "expiration", "renew passport", "six months"],

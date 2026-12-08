@@ -25,9 +25,11 @@ def text_layer(s, font, color):
     return img
 
 
-def render(out, voice_at, W=1920, H=1200, FPS=30, length=8.3):
+def render(out, voice_at, W=1920, H=1200, FPS=30, length=8.3, beats=None):
     v = voice_at
     t_card, t_cpt, t_line, t_bad = v + 0.15, v + 2.7, v + 4.7, v + 6.2
+    if beats:  # explicit times for a different narration
+        t_card, t_cpt, t_line, t_bad = beats["t_card"], beats["t_cpt"], beats["t_line"], beats["t_bad"]
     bg = background(W, H)
     # The email card
     cw, chh = 1180, 360

@@ -1067,6 +1067,8 @@ export function readableRuleIds(text) {
   return String(text ?? "").replace(ID_PATTERN, (id) => ID_TITLE[id] || id);
 }
 
+// Older replies carried the server's amount-guard note in the text; the card already shows no amount, so the note goes.
+const AMOUNT_NOTE = /\s*Amount removed: the email doesn't state it\./g;
 const ENGINE_CHECK = /\s*Date matches the rule engine's (?:reading of this email|date for your profile)\./g;
 
 /**
@@ -1074,7 +1076,7 @@ const ENGINE_CHECK = /\s*Date matches the rule engine's (?:reading of this email
  * (by such a sentence or the server's dateChecked flag). "Rule engine set the date to …" corrections stay.
  */
 export function engineNotes(why, item = {}) {
-  const text = String(why ?? "");
+  const text = String(why ?? "").replace(AMOUNT_NOTE, "").trim();
   const cleaned = text.replace(ENGINE_CHECK, "").trim();
-  return { why: cleaned, checked: cleaned !== text.trim() || item?.dateChecked === true };
+  return { why: cleaned, checked: cleaned !== text || item?.dateChecked === true };
 }

@@ -159,3 +159,12 @@ stops at the app's 4 days, the live Qoder run starts on the agent's five steps, 
 screen, transitions dip through dark, the music sits under the voice instead of under the noise floor, and the Qoder
 section is drawn from the real Qoder sidebar, a real spec file and the real test run (215 tests).
 
+
+### Demo video rebuilt and last review fixes (Dec 8, outside Qoder)
+
+- New demo video structure: the problem in the first 8 seconds, the product right after, then one end-to-end story (the internship email read live by Qoder MiniMax-M4, checked by the rule engine, added to the plan), a short tour, the "AI reads, code checks" idea as a diagram, how Qoder built it, and the close. App footage is recorded at 2560x1600 and shown in one browser-window frame, with captions in their own strip.
+- Agent Inbox: a quote that doesn't state the card's date is labeled "Based on the email" instead of "From the email". The server's amount guard no longer writes a note into the card text.
+- The six-month passport exemption is called "the U.S. six-month exemption list" (it is not an ICE list).
+- How it's built: the morning-brief entry now says what the brief did (it flagged that Dec 12 is a Saturday), instead of saying it moved the deadline.
+- Money: the "You owe" breakdown reads "loan: $412" instead of "loan ($412)".
+- README: an architecture diagram of the AI-reads, code-checks loop.

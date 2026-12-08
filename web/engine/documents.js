@@ -133,7 +133,7 @@ function passportStatus(docs, today, trip) {
     return entry("passport", {
       ...base,
       headline: soon ? "Valid for re-entry" : "Valid for travel",
-      detail: `${country} is on ICE's six-month exemption list, so your passport only needs to be valid through the day you re-enter the U.S. ${
+      detail: `${country} is on the U.S. six-month exemption list, so your passport only needs to be valid through the day you re-enter the U.S. ${
         soon ? `It expires ${on}, so start the renewal soon.` : `Yours is good until ${on}.`
       }`,
     });
@@ -452,7 +452,7 @@ export function documentItems(docs, today) {
         severity: passport.status === "bad" ? "critical" : "high",
         source: passport.source,
         why: isSixMonthExempt(country)
-          ? `Your ${country} passport expires ${longDate(p.expires)}. ${country} is on ICE's exemption list, so it only has to be valid on the day you re-enter the U.S., but renewing six months ahead keeps every trip simple.`
+          ? `Your ${country} passport expires ${longDate(p.expires)}. ${country} is on the U.S. exemption list, so it only has to be valid on the day you re-enter the U.S., but renewing six months ahead keeps every trip simple.`
           : `Your ${country ? `${country} ` : ""}passport expires ${longDate(p.expires)}. To re-enter the U.S. it must be valid for six months past your re-entry date, so after ${longDate(renewBy)} any trip abroad puts your return at risk.`,
         steps: [
           `Check renewal processing times with ${country ? `the ${country} consulate or representative office` : "your country's consulate"}`,

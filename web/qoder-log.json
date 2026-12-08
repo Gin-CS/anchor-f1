@@ -134,7 +134,7 @@
     "tool": "Qoder Automation",
     "time": "2026-12-04T19:36:00",
     "prompt": "Every day at 9:00: scan the Federal Register for F-1/OPT changes, compute every deadline in the next 21 days with the rule engine, flag conflicts as CRITICAL, and write a 2-minute morning brief with a source link for every item.",
-    "result": "First run wrote docs/briefs/morning-brief-2026-12-04.md: flagged the I-20 travel signature expiring 4 days before the return flight, and moved the address report to Friday because Dec 12 is a Saturday.",
+    "result": "First run wrote docs/briefs/morning-brief-2026-12-04.md: flagged the I-20 travel signature expiring 4 days before the return flight, and noted that the Dec 12 address deadline falls on a Saturday, so it told Mei to report the move that day.",
     "files": [
       "docs/briefs/morning-brief-2026-12-04.md"
     ]

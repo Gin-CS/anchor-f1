@@ -153,7 +153,11 @@ def render(out, beats, total_tests, suites, assets, W=1920, H=1200, FPS=30):
                 sa_ = ease_out_cubic((t - b["t_tests"] - 0.35 - 0.12 * i) / 0.35)
                 if sa_ > 0:
                     place(fr, s, W / 2 - tcard.width / 2 + 54 + s.width / 2, top + 48 * i + 8 * (1 - sa_), 1.0, 0, sa_ * ta)
-        proc.stdin.write(fr.convert("RGB").tobytes())
+        # slow push-in over the whole scene, so no beat ever sits still
+        z = 1 + 0.04 * t / length
+        bw, bh = W / z, H / z
+        out_fr = fr.convert("RGB").resize((W, H), Image.LANCZOS, box=((W - bw) / 2, (H - bh) / 2, (W + bw) / 2, (H + bh) / 2))
+        proc.stdin.write(out_fr.tobytes())
     proc.stdin.close()
     if proc.wait():
         raise SystemExit("qoder scene encode failed")

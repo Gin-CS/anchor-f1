@@ -3,7 +3,7 @@
 **A personal AI agent that keeps international students in status.**
 Built at the Berkeley AI Builders Hackathon (Qoder x BCSSA), December 4, 2026. Top-10 finalist.
 
-**Live demo:** https://gin-cs.github.io/anchor-f1/ · **Video (1:50):** https://gin-cs.github.io/anchor-f1/anchor-demo.mp4 · **What changed since the hackathon:** [CHANGELOG.md](CHANGELOG.md)
+**Live demo:** https://gin-cs.github.io/anchor-f1/ · **Video (1:41):** https://gin-cs.github.io/anchor-f1/anchor-demo.mp4 · **What changed since the hackathon:** [CHANGELOG.md](CHANGELOG.md)
 
 F-1 students juggle deadlines from five systems that never talk to each other: immigration (OPT window, the 10-day
 SEVIS address rule, I-20 travel signatures, the 90-day unemployment clock), taxes (Form 8843, 1040-NR), money
@@ -19,10 +19,10 @@ Anchor reads those paragraphs and turns them into a plan with a source for every
 | Score-sheet row | Where to see it |
 | --- | --- |
 | **Functionality & Completion** | All 10 pages work on the [live site](https://gin-cs.github.io/anchor-f1/) with no sign-in. There, the built-in samples replay 17 recorded live MiniMax-M4 runs (labeled with their real time and date), and anything you type runs offline in your browser. 215 automated tests (`npm test`) cover the rule engine, every AI answer check and the server gateway. |
-| **Practical Value** | The problem in under a minute: [video 0:00](https://gin-cs.github.io/anchor-f1/anchor-demo.mp4#t=0). Twenty real rules, each linked to DHS, ICE, eCFR, IRS or USCIS. On the site, open **Travel check**: Mei's trip home fails two re-entry checks, with a dated fix plan and a drafted email to her advisor. |
-| **AI / Qoder Integration** | *Built in Qoder:* 10 agent tasks in the Qoder desktop ([screenshot](#how-qoder-built-it)), each finalist feature planned first in `.qoder/specs/`, prompts in `docs/qoder-prompts/`, and a daily Qoder Automation. *Runs on Qoder:* seven features call MiniMax-M4 through the Qoder CLI; three live runs at [video 1:00](https://gin-cs.github.io/anchor-f1/anchor-demo.mp4#t=60). |
+| **Practical Value** | The problem in under a minute: [video 0:00](https://gin-cs.github.io/anchor-f1/anchor-demo.mp4#t=0). The [AI reads, code checks idea at 1:13](https://gin-cs.github.io/anchor-f1/anchor-demo.mp4#t=73). Twenty real rules, each linked to DHS, ICE, eCFR, IRS or USCIS. On the site, open **Travel check**: Mei's trip home fails two re-entry checks, with a dated fix plan and a drafted email to her advisor. |
+| **AI / Qoder Integration** | *Built in Qoder:* 10 agent tasks in the Qoder desktop ([screenshot](#how-qoder-built-it)), each finalist feature planned first in `.qoder/specs/`, prompts in `docs/qoder-prompts/`, and a daily Qoder Automation. *Runs on Qoder:* seven features call MiniMax-M4 through the Qoder CLI; the live Agent Inbox run at [video 0:22](https://gin-cs.github.io/anchor-f1/anchor-demo.mp4#t=22), three more recorded live runs at [0:53](https://gin-cs.github.io/anchor-f1/anchor-demo.mp4#t=53). |
 | **Creativity & Innovation** | AI reads, code checks: the rule engine re-dates every deadline the model returns and blocks unsafe advice (CPT for a job that starts after graduation becomes OPT). Plus the Status Shield score, a go / no-go Travel check, a What-if simulator and a Chinese interface that keeps official terms in English. |
-| **Presentation & Demo** | The [1:50 video](https://gin-cs.github.io/anchor-f1/anchor-demo.mp4) (the hook 0:00, what Anchor is 0:08, Mei's three problems 0:15, live Qoder 1:00, how Qoder built it 1:25) and the app's **How it's built** page with the full build log. |
+| **Presentation & Demo** | The [1:41 video](https://gin-cs.github.io/anchor-f1/anchor-demo.mp4) (the problem 0:00, what Anchor is 0:09, the internship offer read live on Qoder 0:22, the rest of the app 0:53, the idea 1:13, how Qoder built it 1:19) and the app's **How it's built** page with the full build log. |
 
 ## The AI workflow: input → AI process → output
 
@@ -34,6 +34,19 @@ Anchor reads those paragraphs and turns them into a plan with a source for every
 | **Ground** | Items are matched to a library of 20 official rules (DHS Study in the States, ICE SEVP, eCFR, IRS, USCIS), each with its source and a Verified / Check-with-DSO label. |
 | **Reason** | A deterministic rule engine does the legal date math (moved Dec 2 → report by Dec 12; trip returns after the travel signature expires → critical). |
 | **Plan** | 2-3 concrete next steps per item, then one click adds it to the timeline and the Status Shield. |
+
+```mermaid
+flowchart LR
+  A["Email or any text<br/>she pastes in"] --> B["Qoder · MiniMax-M4<br/>extract, classify, plan"]
+  B --> C{"Rule engine<br/>20 official rules"}
+  C -->|"date stated in the email"| D["kept"]
+  C -->|"date set by a rule"| E["recomputed"]
+  C -->|"anything else"| F["dropped"]
+  D --> G["Her plan: timeline,<br/>Status Shield, calendar"]
+  E --> G
+  C -.->|"reply fails a check"| H["offline answer<br/>for that one request"]
+  H --> G
+```
 
 **Live AI on Qoder:** with the local server running, seven features call **MiniMax-M4 through the Qoder CLI** (`QODER_MODEL` overrides the model). All of them go through one gateway in `server/server.mjs` that sets a per-task reasoning effort and output cap, caches checked replies for 15 minutes ("again" buttons skip the cache), runs at most two calls per feature at once, refuses requests from other websites (Origin and Host checks), and counts live calls, cache hits, corrections and fallbacks (shown on the "How it's built" page). Every reply is checked against the student's own data before it is shown: dates and dollar figures must come from the data or the cited rules, the Money plan can't contradict a status, the email polish must keep every date, name, ID and status term, and Agent Inbox items are re-dated by the rule engine (which also swaps CPT for OPT when a job starts after graduation). A reply that fails is replaced by the offline answer for that one request; only a real CLI failure switches live AI off. The public link runs every feature offline in the browser.
 

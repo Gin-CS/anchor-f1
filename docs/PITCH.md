@@ -72,21 +72,15 @@ also the runtime brain." → close line.
 
 ## Finalist round: video and live path
 
-The video `web/anchor-demo.mp4` (1:50, also at https://gin-cs.github.io/anchor-f1/anchor-demo.mp4) tells the whole story on its own, with no part repeated:
+The video `web/anchor-demo.mp4` (1:41, also at https://gin-cs.github.io/anchor-f1/anchor-demo.mp4) tells one story from start to end, with no part repeated:
 
-1. **The hook** (0:00): an animated cold open. Fifteen of Mei's real deadlines burst onto the screen, sort into the
-   five systems that never talk to each other, and one immigration card turns red.
-2. **What Anchor is** (0:08), over the My Documents page, with a promise: "In a minute, you will watch it catch a
-   costly mistake, live on Qoder."
-3. **Mei** (0:15), then three problems, each tagged "Problem 1 of 3" and answered by Anchor ("Handled by Anchor"):
-   - **The address rule** (0:20): a 10-day countdown, then Today and the Status Shield.
-   - **The trip home** (0:35): an expired visa stamp, then Travel check and the drafted DSO email.
-   - **The job offer** (0:52): an animated email and timeline showing why CPT can't cover a job after graduation.
-4. **The promised catch, live on Qoder's MiniMax-M4** (1:00): Agent Inbox reads the offer and says "file for OPT,
-   not CPT". The wait is sped up and labeled.
-5. **More of what runs on Qoder** (1:08): the Money plan, the Watcher, Ask Anchor, then Calendar, What-if and 中文.
-6. **How Qoder built it** (1:25): the task list, plan-first specs, the Morning Watch automation, 215 tests.
-7. **Close** (1:41).
+1. **The problem** (0:00): Mei's internship offer asks for CPT paperwork, but the job starts after she graduates. File the wrong form and she can lose her status.
+2. **What Anchor is** (0:09), over Today: fifteen deadlines across immigration, taxes, scholarships, loans and jobs, each checked against official rules.
+3. **The catch, live on Qoder's MiniMax-M4** (0:22): Mei pastes the offer into Agent Inbox. The real run is sped up and labeled with its length. The rule engine checks each date (0:32), quotes the email, and gives the verdict: file for OPT, not CPT (0:40). One click adds the plan and the Status Shield updates (0:46).
+4. **The rest of the app** (0:53): Travel check and the drafted advisor email, then the Money plan, the Watcher and Ask Anchor (recorded live runs), and the whole app in Chinese.
+5. **The idea** (1:13): AI reads, code checks. The model never gets the last word on a legal date.
+6. **How Qoder built it** (1:19): 10 agent tasks, four in parallel for the finals, plan-first specs, the Morning Watch automation, 215 tests.
+7. **Close** (1:35).
 
 ### The story in your own words (30 seconds, if you tell it live)
 

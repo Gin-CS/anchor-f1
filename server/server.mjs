@@ -1185,7 +1185,7 @@ async function crossCheckDates(items, text, today) {
   for (const item of items) {
     if (item.amount != null && !dollarsOk(`$${Math.round(item.amount)}`, stated)) {
       item.amount = undefined;
-      item.why = `${item.why || ""} Amount removed: the email doesn't state it.`.trim();
+      item.amountRemoved = true;
       noteAi("agent", "corrected");
     }
   }

@@ -82,8 +82,8 @@ const RULE_ZH = {
   "Your employer registers you in a March window. FY 2027 ran March 4-19, 2026; FY 2028 dates not announced.":
     "由雇主在 3 月的窗口期为你注册。FY 2027 的注册期是 2026 年 3 月 4 日至 19 日；FY 2028 的日期尚未公布。",
   "Passport valid 6 months past re-entry": "护照有效期须比入境日多出 6 个月",
-  "To re-enter, your passport must be valid at least six months after the re-entry date, unless your country is on ICE's exemption list (then it only has to be current).":
-    "重新入境时，护照须在入境日之后仍有至少六个月有效期；如果你的国家或地区在 ICE 豁免名单上，则只需入境时有效。",
+  "To re-enter, your passport must be valid at least six months after the re-entry date, unless your country is on the U.S. six-month exemption list (then it only has to be current).":
+    "重新入境时，护照须在入境日之后仍有至少六个月有效期；如果你的国家或地区在美国六个月豁免名单上，则只需入境时有效。",
   "Valid F-1 visa stamp to return from abroad": "从海外返美须持有效 F-1 签证",
   "An expired visa is fine while you stay in the U.S. To come back from a trip home, you need a valid visa (unless automatic revalidation applies).":
     "人在美国期间，签证过期没有关系。但出境后要返回美国，就需要有效签证（适用签证自动重新生效的情况除外）。",
@@ -320,6 +320,8 @@ const UI = {
 
   // Shared bits
   "Check with DSO": "请向 DSO 确认",
+  "Check with the IRS": "请向美国国税局（IRS）核实",
+  "Check the source": "请查看原始来源",
   "Date checked": "日期已核对",
   "From the email": "来自邮件",
   "The rule engine read the same date from this email or your profile": "规则引擎从这封邮件或你的资料中读出了相同的日期",
@@ -1066,10 +1068,10 @@ const TEMPLATES = {
   "Enter a whole number from {n} to {n}.": "请输入 {n} 到 {n} 之间的整数。",
   "Keep this under {n} characters.": "请控制在 {n} 个字符以内。",
   "OPT filing window · {d}": "OPT 申请窗口 · {d}",
-  "{c} is on ICE's six-month exemption list: the passport only has to be valid on the day you re-enter.":
-    "{c}在 ICE 的六个月豁免名单上：护照只需在重新入境当天有效。",
-  "{c} is not on ICE's exemption list: the passport must be valid six months past re-entry.":
-    "{c}不在 ICE 的豁免名单上：护照有效期须比重新入境日多出六个月。",
+  "{c} is on the U.S. six-month exemption list: the passport only has to be valid on the day you re-enter.":
+    "{c}在 美国的六个月豁免名单上：护照只需在重新入境当天有效。",
+  "{c} is not on the U.S. exemption list: the passport must be valid six months past re-entry.":
+    "{c}不在 美国的豁免名单上：护照有效期须比重新入境日多出六个月。",
   "Add your passport's expiry date so Anchor can count down to it.": "添加护照到期日期，Anchor 就能开始倒计时。",
   "Add your visa's expiry date so Anchor can count down to it.": "添加签证到期日期，Anchor 就能开始倒计时。",
   "Add your I-94 admit-until date, or mark it D/S, so Anchor can count down to it.": "添加 I-94 准许停留截止日期或标记为 D/S，Anchor 就能开始倒计时。",
@@ -1080,10 +1082,10 @@ const TEMPLATES = {
     "你的护照 {d1} 到期，早于你 {d2} 从{c1}返美的日期。请在出发前续办。",
   "Your passport expires {d}, before you come back from your trip on {d}. Renew it before you fly.":
     "你的护照 {d1} 到期，早于你 {d2} 返美的日期。请在出发前续办。",
-  "{c} is on ICE's six-month exemption list, so your passport only needs to be valid through the day you re-enter the U.S. Yours is good until {d}.":
-    "{c}在 ICE 的六个月豁免名单上，所以护照只需在你重新入境美国当天有效。你的护照有效期至 {d}。",
-  "{c} is on ICE's six-month exemption list, so your passport only needs to be valid through the day you re-enter the U.S. It expires {d}, so start the renewal soon.":
-    "{c}在 ICE 的六个月豁免名单上，所以护照只需在你重新入境美国当天有效。你的护照 {d} 到期，请尽快开始续办。",
+  "{c} is on the U.S. six-month exemption list, so your passport only needs to be valid through the day you re-enter the U.S. Yours is good until {d}.":
+    "{c}在 美国的六个月豁免名单上，所以护照只需在你重新入境美国当天有效。你的护照有效期至 {d}。",
+  "{c} is on the U.S. six-month exemption list, so your passport only needs to be valid through the day you re-enter the U.S. It expires {d}, so start the renewal soon.":
+    "{c}在 美国的六个月豁免名单上，所以护照只需在你重新入境美国当天有效。你的护照 {d} 到期，请尽快开始续办。",
   "To re-enter, your passport must be valid for six months after you come back on {d}: that is through {d}. Yours expires {d}. Renew it before you travel.":
     "重新入境时，护照须在你 {d1} 返美之后仍有六个月有效期，也就是至少到 {d2}。你的护照 {d3} 到期，请在出行前续办。",
   "To re-enter the U.S. after a trip, your passport must be valid for at least six months past the re-entry date. Yours expires {d}, so renew it before you travel.":
@@ -1123,8 +1125,8 @@ const TEMPLATES = {
   "Your I-94 shows you are admitted until {d}.": "你的 I-94 显示准许停留至 {d}。",
   "No OPT card yet. Your OPT filing window opens {d}.": "还没有 OPT 卡。你的 OPT 申请窗口在 {d} 开启。",
   "Your OPT filing window opens {d}.": "你的 OPT 申请窗口在 {d} 开启。",
-  "Your {c} passport expires {d}. {c} is on ICE's exemption list, so it only has to be valid on the day you re-enter the U.S., but renewing six months ahead keeps every trip simple.":
-    "你的{c1}护照 {d} 到期。{c1}在 ICE 豁免名单上，护照只需在重新入境美国当天有效，但提前六个月续办会让每次出行都更省心。",
+  "Your {c} passport expires {d}. {c} is on the U.S. exemption list, so it only has to be valid on the day you re-enter the U.S., but renewing six months ahead keeps every trip simple.":
+    "你的{c1}护照 {d} 到期。{c1}在美国六个月豁免名单上，护照只需在重新入境美国当天有效，但提前六个月续办会让每次出行都更省心。",
   "Your {c} passport expires {d}. To re-enter the U.S. it must be valid for six months past your re-entry date, so after {d} any trip abroad puts your return at risk.":
     "你的{c1}护照 {d1} 到期。重新入境美国时，护照须在入境日之后仍有六个月有效期，所以 {d2} 之后任何出国行程都可能影响你返美。",
   "Check renewal processing times with the {c} consulate or representative office": "向{c}的领事馆或代表处查询续办所需时间",
@@ -1169,8 +1171,8 @@ const TEMPLATES = {
     "你的 I-20 没有旅行签名日期记录。DSO 一般需要 5 到 10 个工作日，而你 {d} 就要出发，请今天就申请并要求加急处理。",
   "There is no travel signature date on file for your I-20. DSOs take 5-10 business days, so ask at least {n} business days before your {d} flight.":
     "你的 I-20 没有旅行签名日期记录。DSO 一般需要 5 到 10 个工作日，请在 {d} 的航班前至少 10 个工作日申请。",
-  "{c} is on ICE's six-month exemption list, so your passport only has to be valid through your return on {d}. It expires {d}.":
-    "{c}在 ICE 的六个月豁免名单上，所以护照只需在你 {d1} 返美时有效。你的护照 {d2} 到期。",
+  "{c} is on the U.S. six-month exemption list, so your passport only has to be valid through your return on {d}. It expires {d}.":
+    "{c}在 美国的六个月豁免名单上，所以护照只需在你 {d1} 返美时有效。你的护照 {d2} 到期。",
   "{c} is exempt from the six-month rule, but your passport expires {d}, before your return on {d}.":
     "{c}不受六个月规则限制，但你的护照 {d1} 到期，早于你 {d2} 返美。",
   "Six-month rule: it must be valid through {d}, six months after your return. It expires {d}.":
@@ -1273,6 +1275,7 @@ const TEMPLATES = {
     "Mei Lin 是一位虚构的 F-1 学生，时钟为实时。你的更改只保存在此浏览器中。",
   "Reset demo": "重置演示",
   "From the email:": "来自邮件：",
+  "Based on the email:": "依据邮件：",
   "You owe in 30 days": "30 天内应付",
   "You owe in the next 30 days": "未来 30 天内应付",
   "You could win": "可能获得",

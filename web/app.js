@@ -319,10 +319,14 @@ function sourceChip(src, item) {
   if (!s) return `<span class="src">${icon("info", 13)}Check with DSO</span>`;
   if (s.status === "verified" && s.url && s.url !== "#")
     return `<a class="src src-verified" href="${esc(s.url)}" target="_blank" rel="noopener" title="${esc(s.label)}">${icon("shield", 13)}Verified source${icon("external", 12)}</a>`;
-  if (s.status === "check")
+  if (s.status === "check") {
+    // Who confirms it: the DSO for status and work rules, the IRS for taxes, else the linked source itself.
+    const cat = item?.category || (item?.ruleId && RULE_BY_ID[item.ruleId]?.category) || "immigration";
+    const who = cat === "tax" ? "Check with the IRS" : cat === "immigration" || cat === "employment" ? "Check with DSO" : "Check the source";
     return s.url && s.url !== "#"
-      ? `<a class="src src-check" href="${esc(s.url)}" target="_blank" rel="noopener" title="${esc(s.label)}">${icon("info", 13)}Check with DSO${icon("external", 12)}</a>`
-      : `<span class="src src-check">${icon("info", 13)}Check with DSO</span>`;
+      ? `<a class="src src-check" href="${esc(s.url)}" target="_blank" rel="noopener" title="${esc(s.label)}">${icon("info", 13)}${who}${icon("external", 12)}</a>`
+      : `<span class="src src-check">${icon("info", 13)}${who}</span>`;
+  }
   if (s.status === "agent") return `<span class="src src-agent" title="${esc(s.label || "")}">${icon("spark", 13)}${esc(s.label || "Agent found")}</span>`;
   return `<span class="src src-demo" title="${esc(s.label || "")}">Demo data</span>`;
 }
@@ -670,7 +674,9 @@ function provenance(found, shown) {
   if (!p) return "";
   const s = p.sentence;
   const quote = p.start >= 0 ? `${esc(s.slice(0, p.start))}<mark>${esc(s.slice(p.start, p.end))}</mark>${esc(s.slice(p.end))}` : esc(s);
-  return `<p class="prov"><span class="prov-label">From the email:</span> <q class="prov-quote term-skip" data-i18n-skip>${quote}</q></p>`;
+  // A quote that states the card's date proves it; one that doesn't is only the basis the date was worked out from.
+  const label = p.start >= 0 ? "From the email:" : "Based on the email:";
+  return `<p class="prov"><span class="prov-label">${label}</span> <q class="prov-quote term-skip" data-i18n-skip>${quote}</q></p>`;
 }
 
 function viewWhatIf() {
@@ -968,7 +974,7 @@ function viewMoney() {
   ${moneyPlanCard(items)}
   <section class="grid g-2">
     <div class="card"><div class="faint" style="font-size:12.5px">You owe in the next 30 days</div><div class="big" style="margin-top:4px">${money(owe.total)}</div>
-      <div class="muted" style="font-size:13px;margin-top:6px">${owe.items.length ? owe.items.map((s) => `${esc(s.title.split(":")[0])} (${money(s.amount)})`).join(" · ") : "Nothing due in 30 days."}</div></div>
+      <div class="muted" style="font-size:13px;margin-top:6px">${owe.items.length ? owe.items.map((s) => `${esc(s.title.split(":")[0])}: ${money(s.amount)}`).join(" · ") : "Nothing due in 30 days."}</div></div>
     <div class="card"><div class="faint" style="font-size:12.5px">You could win</div><div class="big" style="margin-top:4px;color:var(--text)">${money(win.total)}</div>
       <div class="muted" style="font-size:13px;margin-top:6px">${win.items.length} open application${win.items.length === 1 ? "" : "s"}${win.soon ? ` · ${money(win.soon)} closes in the next 30 days` : ""}</div></div>
   </section>
