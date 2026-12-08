@@ -72,6 +72,12 @@ export function datesIn(text) {
  * Every date in the text must match one of the allowed dates: same month and day, and the same year whenever both
  * sides state one. A bare "the 20th" must match some allowed day.
  */
+function shiftDays(iso, n) {
+  const d = new Date(`${iso}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+
 export function datesOk(text, allowed) {
   const ok = (Array.isArray(allowed) ? allowed : []).flatMap((a) => (typeof a === "string" ? (isIso(a) ? datesIn(a) : []) : a ? [a] : []));
   return datesIn(text).every((x) => ok.some((a) => a.d === x.d && (x.m == null || a.m === x.m) && (x.y == null || a.y == null || a.y === x.y)));
@@ -234,7 +240,9 @@ Explain what this update means for this student specifically:
 - At most 55 words, plain English, speak to the student as "you", no markdown.
 - Say whether it changes anything today, and what would change if it took effect. Name the affected deadline if one is listed.
 - Use only the facts above; do not invent rules, dates or numbers. Write dates like "Nov 16".
-- Facts you may rely on: the student can file Form I-765 for OPT from 90 days before the program end date until 60 days after it. A "Proposed Rule" is not in effect; say it "would" apply if finalized.
+- Facts you may rely on: the student can file Form I-765 for OPT from 90 days before the program end date until 60 days after it${
+        isIso(profile.programEnd) ? ` (for this student: ${sayY(shiftDays(profile.programEnd, -90))} to ${sayY(shiftDays(profile.programEnd, 60))}). Filing early in the window is safest, so never tell the student to file after graduation` : ""
+      }. A "Proposed Rule" is not in effect; say it "would" apply if finalized.
 - "impact": "affects-you" if it changes the student's dates or options now, "watch" if it could later, "no-action" if not relevant.
 - "related": ids of up to 2 listed deadlines it touches, exactly as listed.
 
@@ -246,7 +254,10 @@ ${JSON_ONLY}
       const explanation = oneLine(raw?.explanation, 500);
       const impact = ["affects-you", "watch", "no-action"].includes(raw?.impact) ? raw.impact : "watch";
       const related = [...new Set((Array.isArray(raw?.related) ? raw.related : []).map((id) => oneLine(id, 80)).filter((id) => ids.has(id)))].slice(0, 2);
-      const dates = [input.today, input.update.date, ...input.items.map((it) => it.date), ...Object.values(input.profile).filter(isIso), ...datesIn(input.update.body)];
+      // The prompt gives the OPT filing window rule, so its two ends (90 days before and 60 after the program end) are fair to quote.
+      const end = input.profile.programEnd;
+      const window = isIso(end) ? [shiftDays(end, -90), shiftDays(end, 60)] : [];
+      const dates = [input.today, input.update.date, ...input.items.map((it) => it.date), ...Object.values(input.profile).filter(isIso), ...datesIn(input.update.body), ...window];
       const timingOk = !/\b(?:file|apply|submit)\b[^.]{0,60}\bafter (?:you |your )?(?:graduat|program ends|finish|complet|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.? \d)/i.test(explanation);
       const proposed = /proposed/i.test(`${input.update.tag} ${input.update.body}`);
       const statusOk = !proposed || !/\b(?:took effect|is (?:now )?in effect|has been finali[sz]ed|are now required|now costs?)\b/i.test(explanation);
