@@ -214,7 +214,8 @@ const UI = {
   "Full test run": "完整测试运行",
   "Finalist round: four Qoder agent tasks in parallel": "决赛轮：四个 Qoder 智能体任务并行",
   "Polish pass": "打磨",
-  "Credits used up, review fixes": "额度用完，审查修复",
+  "Review fixes": "审查修复",
+  "Recorded live runs for the public demo": "为公开演示录制的在线运行",
   "Design review, Calendar, final fixes": "设计审查、日历、最终修复",
   "Qoder desktop": "Qoder 桌面版",
   "Qoder agent task": "Qoder 智能体任务",
@@ -319,6 +320,10 @@ const UI = {
 
   // Shared bits
   "Check with DSO": "请向 DSO 确认",
+  "Date checked": "日期已核对",
+  "From the email": "来自邮件",
+  "The rule engine read the same date from this email or your profile": "规则引擎从这封邮件或你的资料中读出了相同的日期",
+  "Saved snapshot": "已保存的快照",
   "Verified source": "已核实来源",
   "Agent found": "智能体发现",
   Overdue: "已逾期",
@@ -910,7 +915,7 @@ const UI = {
   "Save the confirmation email": "保存确认邮件",
   "I-20 travel signature expires": "I-20 旅行签名到期",
   "Get a new I-20 travel signature before your trip": "出行前取得新的 I-20 旅行签名",
-  "Request a new signature 2 weeks before any trip": "任何出行前 2 周申请新签名",
+  "Request a new signature at least 10 business days before any trip": "任何出行前至少 10 个工作日申请新签名",
   "Get CPT authorized before your internship": "实习开始前取得 CPT 批准",
   "Send the offer letter to your DSO": "把录用信发给 DSO",
   "Enroll in the required internship course": "选修规定的实习课程",
@@ -1042,8 +1047,8 @@ const TEMPLATES = {
   "Your DSO signed your I-20 on {d}; it is valid {n} months for re-entry.": "DSO 于 {d} 在你的 I-20 上签名，重新入境有效期为 {n} 个月。",
   "Your DSO signed your I-20 on {d}; it is valid {n} months for re-entry. You return around {d}, after it expires, so get a new signature before your {d} flight.":
     "DSO 于 {d1} 在你的 I-20 上签名，重新入境有效期为 {n1} 个月。你大约在 {d2} 返美，那时签名已过期，所以请在 {d3} 的航班前取得新签名。",
-  "Your DSO signed your I-20 on {d}; it is valid {n} months for re-entry. You return around {d}, after it expires, so get a new signature before your {d} flight. The usual two-week lead time ended {d}, so ask your DSO today.":
-    "DSO 于 {d1} 在你的 I-20 上签名，重新入境有效期为 {n1} 个月。你大约在 {d2} 返美，那时签名已过期，所以请在 {d3} 的航班前取得新签名。通常的两周准备期已于 {d4} 结束，请今天就联系 DSO。",
+  "Your DSO signed your I-20 on {d}; it is valid {n} months for re-entry. You return around {d}, after it expires, so get a new signature before your {d} flight. DSOs take 5-10 business days, and that lead time ended {d}, so ask your DSO today.":
+    "DSO 于 {d1} 在你的 I-20 上签名，重新入境有效期为 {n1} 个月。你大约在 {d2} 返美，那时签名已过期，所以请在 {d3} 的航班前取得新签名。DSO 通常需要 5-10 个工作日，这段准备时间已于 {d4} 结束，请今天就联系 DSO。",
   "Your internship starts {d}. Working even one day before CPT is in SEVIS is a status violation.": "你的实习从 {d} 开始。CPT 录入 SEVIS 之前，哪怕工作一天也属于违反身份规定。",
   "Confirm {n} is in checking by {d}": "{d} 前确认支票账户里有 {n}",
 
@@ -1317,6 +1322,7 @@ export const PATTERNS = [
   [/^Run agent on: (.+)$/, (m, t) => `运行智能体：${t(m[1])}`],
   [/^Go to (.+)$/, (m, t) => `前往${t(m[1])}`],
   [/^Last scan: (.+)$/, (m) => `上次扫描：${zhTime(m[1])}`],
+  [/^Snapshot from (.+)$/, (m) => `快照日期：${zhDate(m[1])}`],
   [/^clock set to (.+)$/, (m, t) => `日期设定为 ${t(m[1])}`],
   [/^live clock (.+)$/, (m, t) => `实时时钟 ${t(m[1])}`],
   [/^Added “(.+)” to your timeline\.$/, (m, t) => `已将“${t(m[1])}”加入你的时间线。`],

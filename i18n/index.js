@@ -94,7 +94,8 @@ export function translate(raw) {
   const str = String(raw ?? "");
   if (!/[A-Za-z]/.test(str)) return str;
   const m = /^(\s*)([\s\S]*?)(\s*)$/.exec(str);
-  const core = m[2].replace(/\s+/g, " ");
+  // Display text may use non-breaking hyphens ("I‑20" in calendar cells); the dictionary uses plain ones.
+  const core = m[2].replace(/\s+/g, " ").replace(/\u2011/g, "-");
   let zh = cache.get(core);
   if (zh === undefined) {
     zh = lookup(core);
