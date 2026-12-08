@@ -44,6 +44,16 @@ polish task's final check. The rest was finished outside Qoder:
 - **Demo clock**: the fictional story is pinned to Tue, Dec 8, 2026, so judges see the same situation whenever they
   open the app (`?clock=live` uses the real date).
 
+- **Calmer interface** after a design review: a light paper look by default (dark mode stays one click away),
+  plain page titles that match the sidebar, status shown as colored text instead of badges, one timeline list
+  instead of separate boxes, no gradients or glows, and wording made consistent across pages.
+- **Calendar page**: every deadline on a month view, a day panel with the reason and official source, the next
+  30 days, and one-click **Add to Google Calendar** for any deadline (no sign-in), plus **Add all** as a file.
+- **Email your DSO** from Today: the most urgent task opens Travel check's drafted email to the advisor.
+- **Plain-English terms**: the first DSO, I-20, OPT, SEVIS, D/S, EAD or AIT on a page explains itself on hover.
+- **Fixes**: the Status Shield's listed deductions now add up to the score, "Overdue" is readable in the light
+  theme, and the countdown colors match the status labels.
+
 ### Tests
 
-13 at the hackathon, 88 after this round, all passing (`npm test`).
+13 at the hackathon, 100 after this round, all passing (`npm test`).

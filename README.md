@@ -28,7 +28,9 @@ date math, so a model can never miscompute a legal deadline.
 
 ## Features
 
-- **Today**: Status Shield score (how safe your status is), next 3 moves, risk-ranked timeline, .ics calendar export.
+- **Today**: Status Shield score (how safe your status is), next 3 moves, risk-ranked timeline, one-click email
+  to your DSO for the most urgent task.
+- **Calendar**: every deadline on a month view with its reason and source, and one-click **Add to Google Calendar**.
 - **My Documents**: passport, visa stamp, I-20, I-94 and OPT card as ID-style cards with countdowns, what each date
   means in plain English, and deadlines that flow into Today.
 - **Travel check**: enter a trip, get a go / no-go verdict from the ICE re-entry rules (six-month passport rule,
@@ -60,7 +62,7 @@ date math, so a model can never miscompute a legal deadline.
 
 ```bash
 npm start            # http://localhost:5173 with the live Qoder agent (needs `npx qodercli` signed in)
-npm test             # 88 tests: rule engine, extractor, documents, travel, ask, 中文
+npm test             # 100 tests: rule engine, extractor, documents, travel, ask, calendar, 中文
 ```
 
 The static version (offline agent) works from any file server: `python3 -m http.server -d web`.
