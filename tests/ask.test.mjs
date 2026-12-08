@@ -64,7 +64,7 @@ test("offline: accepts the rule library as an id map and works with a flat profi
 });
 
 test("offline: an unknown question gets an honest no-match answer with no citations", () => {
-  for (const question of ["What is the best pizza near campus?", "Can I get a driver's license?", ""]) {
+  for (const question of ["What is the best pizza near campus?", "Who won the game last night?", ""]) {
     const result = ask(question);
     assert.equal(result.answer, NO_MATCH_ANSWER, question);
     assert.deepEqual(result.citations, []);
@@ -73,6 +73,26 @@ test("offline: an unknown question gets an honest no-match answer with no citati
     assert.match(result.answer, /DSO/);
   }
 });
+
+const OFF_TOPIC = [
+  ["Can I get a California driver's license?", /California DMV/, "https://www.dmv.ca.gov"],
+  ["How do I get a Social Security number?", /job offer letter/, "https://www.ssa.gov"],
+  ["Do I need health insurance?", /UC SHIP/, "https://uhs.berkeley.edu"],
+];
+
+for (const [question, authority, link] of OFF_TOPIC) {
+  test(`offline: "${question}" points to the right office instead of a bare no-match`, () => {
+    const result = ask(question);
+    assert.notEqual(result.answer, NO_MATCH_ANSWER);
+    assert.match(result.answer, /^This isn't an F-1 rule/);
+    assert.match(result.answer, authority);
+    assert.ok(result.answer.includes(link), result.answer);
+    assert.ok((result.answer.match(/[.!?](\s|$)/g) || []).length <= 2, "one or two sentences");
+    assert.deepEqual(result.citations, []);
+    assert.deepEqual(result.related, []);
+    assert.equal(result.confidence, "check-with-DSO");
+  });
+}
 
 test("sanitizeAskResult drops unknown ids and dedupes", () => {
   const clean = sanitizeAskResult(

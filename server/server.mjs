@@ -4,10 +4,11 @@ import { spawn } from "node:child_process";
 import { promises as fsp } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { answerOffline, sanitizeAskResult, NO_MATCH_ANSWER } from "../web/engine/ask-offline.js";
+import { answerOffline, sanitizeAskResult, offTopicAnswer, NO_MATCH_ANSWER } from "../web/engine/ask-offline.js";
 import { createHash } from "node:crypto";
 import { TASKS, TASK_NAMES, AI_SETTING, AI_SETTINGS, datesIn, datesOk, dollarsIn, dollarsOk } from "../web/engine/ai-tasks.js";
 import { PERSONA } from "../web/data/persona.js";
+import { deriveDeadlines } from "../web/engine/rules-engine.js";
 import { SIX_MONTH_EXEMPT } from "../web/data/rules.js";
 
 // The agent prompt describes the demo student from the same data the app shows, so the two can never disagree.
@@ -727,8 +728,11 @@ async function handleAgent(req, res) {
       throw new Error("Qoder CLI returned JSON without an items array");
     }
 
-    const items = await crossCheckDates(normalizeItems(answer.items, rulesById), text, today);
+    const { items, rejected } = await crossCheckDates(normalizeItems(answer.items, rulesById), text, today);
     const trace = normalizeTrace(answer.trace);
+    if (rejected) {
+      trace[3] = `${trace[3]} Rule engine rejected ${rejected} item${rejected === 1 ? "" : "s"} whose date is neither in the email nor computed by the rule engine.`;
+    }
     if (items.length) cacheAi(run);
     const fixed = items.filter((it) => /Rule engine set the date/.test(it.why || "")).length;
     for (let i = 0; i < fixed; i++) noteAi("agent", "corrected");
@@ -1071,10 +1075,11 @@ async function handleAsk(req, res) {
       noteAi("ask", "corrected");
       throw new Error("The live answer failed Anchor's checks (a date or amount not in the data)");
     }
-    // No citation, no answer: an ungrounded reply is replaced by the fixed honest decline (and never cached).
+    // No citation, no answer: an ungrounded reply is replaced by the fixed honest decline, or the office that does answer
+    // a common non-immigration question (and never cached).
     if (!clean.citations.length) {
       noteAi("ask", "corrected");
-      clean.answer = NO_MATCH_ANSWER;
+      clean.answer = offTopicAnswer(input.question)?.answer || NO_MATCH_ANSWER;
       clean.related = [];
     } else cacheAi(run);
     // A deadline is related only through a cited rule, the same test the offline engine applies.
@@ -1098,73 +1103,156 @@ async function handleAsk(req, res) {
   }
 }
 
-// The model reads the text; deterministic code owns the legal date math. For every rule-grounded item, compare the
-// model's date with the offline extractor (which applies the rule engine) and keep the code-computed date.
+// The model reads the text; deterministic code owns the legal date math. Every item the model returns ends up with a
+// date the code vouches for: the rule engine's reading of this email, the rule engine's date for the student's profile,
+// or a date the email itself states (directly or as "within 30 days"). Anything else is dropped and counted.
 function localISODate() {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
+// Rules that only apply after a specific event (a move). If neither the profile nor the email reading shows the event,
+// the item is invented, whatever date it carries.
+const EVENT_RULES = new Set(["sevis-address"]);
+
+const titleWords = (s) =>
+  new Set(
+    (String(s).toLowerCase().match(/[a-z0-9-]{3,}/g) || []).map((w) =>
+      /^(?:clos\w*|last|ends?|expir\w*)$/.test(w) ? "close" : /^(?:opens?|opening|earliest|starts?)$/.test(w) ? "open" : w,
+    ),
+  );
+
+// The candidate that best matches the item's title. With no shared word, `strict` gives up; otherwise the nearest date wins.
+function bestMatch(item, candidates, strict) {
+  if (candidates.length === 1) return candidates[0];
+  const mine = titleWords(item.title);
+  const overlap = (o) => [...titleWords(o.title)].filter((w) => mine.has(w)).length;
+  const gap = (o) => Math.abs(Date.parse(o.date) - Date.parse(item.date));
+  const best = candidates.reduce((a, b) => (overlap(b) > overlap(a) || (overlap(b) === overlap(a) && gap(b) < gap(a)) ? b : a));
+  return strict && overlap(best) < 1 ? null : best;
+}
+
+function redate(item, date) {
+  const modelDate = item.date;
+  item.date = date;
+  item.why = `${item.why || ""} Rule engine set the date to ${date} (model said ${modelDate}).`.trim();
+}
+
+// Windows (inclusive ISO ranges) that relative wording in the email allows, counted from today.
+function relativeWindows(text, today) {
+  const s = String(text).toLowerCase();
+  const out = [];
+  const day = (n) => addDaysIso(today, n);
+  const weekday = new Date(`${today}T00:00:00Z`).getUTCDay();
+  const toSunday = (7 - weekday) % 7;
+  if (/\b(today|tonight|immediately|asap|right away)\b/.test(s)) out.push([today, today]);
+  if (/\btomorrow\b/.test(s)) out.push([day(1), day(1)]);
+  const anchor = /\byesterday\b/.test(s) ? day(-1) : today;
+  for (const m of s.matchAll(/\bwithin (\d{1,3}) (business |calendar )?(days?|weeks?|months?)\b/g)) {
+    const n = Number(m[1]);
+    const end = m[3].startsWith("month") ? addMonthsIso(today, n) : day(m[3].startsWith("week") ? n * 7 : m[2] === "business " ? Math.ceil((n * 7) / 5) + 2 : n);
+    out.push([anchor, end]);
+  }
+  if (/\bthis week\b/.test(s)) out.push([today, day(toSunday)]);
+  if (/\bnext (week|mon|tue|wed|thu|fri|sat|sun)\w*/.test(s)) out.push([day(toSunday + 1), day(toSunday + 7)]);
+  const [y, mo] = today.split("-").map(Number);
+  const monthEnd = (yy, mm) => new Date(Date.UTC(yy, mm, 0)).toISOString().slice(0, 10);
+  if (/\bthis month\b/.test(s)) out.push([today, monthEnd(y, mo)]);
+  if (/\bnext month\b/.test(s)) out.push([addMonthsIso(`${y}-${String(mo).padStart(2, "0")}-01`, 1), monthEnd(y, mo + 1)]);
+  return out;
+}
+
 async function crossCheckDates(items, text, today) {
+  let found = [];
   try {
     const { extractOffline } = await import(pathToFileURL(path.join(ROOT, "web", "engine", "extract.js")).href);
-    const offline = extractOffline(text, { today }).items.filter((it) => it.ruleId);
+    found = extractOffline(text, { today }).items;
+  } catch (error) {
+    log(`offline reading skipped: ${error.message}`);
+  }
+  const offline = found.filter((it) => it.ruleId);
+  let derived = [];
+  try {
+    derived = deriveDeadlines(PERSONA, today);
+  } catch (error) {
+    log(`rule engine skipped: ${error.message}`);
+  }
 
-    // A dollar figure the email never states is the model's invention: keep the item, drop the amount.
-    const stated = dollarsIn(text);
+  // A dollar figure the email never states is the model's invention: keep the item, drop the amount.
+  const stated = dollarsIn(text);
+  for (const item of items) {
+    if (item.amount != null && !dollarsOk(`$${Math.round(item.amount)}`, stated)) {
+      item.amount = undefined;
+      item.why = `${item.why || ""} Amount removed: the email doesn't state it.`.trim();
+      noteAi("agent", "corrected");
+    }
+  }
+
+  // The email may ask for CPT for a job that starts after graduation. CPT can't cover that, so the rule engine's
+  // OPT item replaces the model's CPT item whenever the engine found only the after-graduation case.
+  const optItem = offline.find((o) => o.ruleId === "cpt-timing" && /OPT, not CPT/.test(o.title));
+  const engineCpt = offline.some((o) => /Get CPT authorized/.test(o.title));
+  if (optItem && !engineCpt) {
     for (const item of items) {
-      if (item.amount != null && !dollarsOk(`$${Math.round(item.amount)}`, stated)) {
-        item.amount = undefined;
-        item.why = `${item.why || ""} Amount removed: the email doesn't state it.`.trim();
+      if (item.ruleId === "cpt-auth" || /\bCPT\b/.test(item.title)) {
+        const modelTitle = item.title;
+        Object.assign(item, { title: optItem.title, date: optItem.date, ruleId: optItem.ruleId, severity: optItem.severity, steps: optItem.steps });
+        item.why = `${optItem.why} Rule engine replaced the model's "${modelTitle}".`;
         noteAi("agent", "corrected");
       }
     }
-
-    // The email may ask for CPT for a job that starts after graduation. CPT can't cover that, so the rule engine's
-    // OPT item replaces the model's CPT item whenever the engine found only the after-graduation case.
-    const optItem = offline.find((o) => o.ruleId === "cpt-timing" && /OPT, not CPT/.test(o.title));
-    const engineCpt = offline.some((o) => /Get CPT authorized/.test(o.title));
-    if (optItem && !engineCpt) {
-      for (const item of items) {
-        if (item.ruleId === "cpt-auth" || /\bCPT\b/.test(item.title)) {
-          const modelTitle = item.title;
-          Object.assign(item, { title: optItem.title, date: optItem.date, ruleId: optItem.ruleId, severity: optItem.severity, steps: optItem.steps });
-          item.why = `${optItem.why} Rule engine replaced the model's "${modelTitle}".`;
-          noteAi("agent", "corrected");
-        }
-      }
-    }
-
-    for (const item of items) {
-      if (!item.ruleId) continue;
-      const peers = offline.filter((o) => o.ruleId === item.ruleId);
-      if (!peers.length) continue;
-      if (peers.some((o) => o.date === item.date)) {
-        item.why = `${item.why || ""} Date matches the rule engine's reading of this email.`.trim();
-      } else {
-        const words = (s) => new Set(String(s).toLowerCase().match(/[a-z0-9-]{3,}/g) || []);
-        const mine = words(item.title);
-        const overlap = (o) => [...words(o.title)].filter((w) => mine.has(w)).length;
-        const best = peers.length === 1 ? peers[0] : peers.reduce((a, b) => (overlap(b) > overlap(a) ? b : a));
-        if (peers.length > 1 && overlap(best) < 1) continue;
-        // The offline reading can pick up a date the email merely mentions (a signing date, say). Never let it move a
-        // deadline into the past; the model's date stands and the item is not marked as confirmed.
-        if (best.date < today) continue;
-        const modelDate = item.date;
-        item.date = best.date;
-        item.why = `${item.why || ""} Rule engine set the date to ${item.date} (model said ${modelDate}).`.trim();
-      }
-    }
-  } catch (error) {
-    log(`cross-check skipped: ${error.message}`);
   }
+
+  // 1. The rule engine's reading of this email. It can pick up a date the email merely mentions (a signing date,
+  // say), so it never moves a deadline into the past; that item goes on to the next check instead.
+  const fromEmail = (item) => {
+    const peers = offline.filter((o) => o.ruleId === item.ruleId);
+    if (!item.ruleId || !peers.length) return false;
+    if (peers.some((o) => o.date === item.date)) {
+      item.why = `${item.why || ""} Date matches the rule engine's reading of this email.`.trim();
+      return true;
+    }
+    const best = bestMatch(item, peers, true);
+    if (!best || best.date < today) return false;
+    redate(item, best.date);
+    return true;
+  };
+  // 2. The rule engine's dates for the student's profile: a rule it derives always gets the engine's date.
+  const fromProfile = (item) => {
+    const own = derived.filter((d) => d.ruleId === item.ruleId);
+    if (!item.ruleId || !own.length) return false;
+    const best = bestMatch(item, own, false);
+    if (best.date === item.date) item.why = `${item.why || ""} Date matches the rule engine's date for your profile.`.trim();
+    else redate(item, best.date);
+    return true;
+  };
+  // 3. Anything else must carry a date the email states, or one its relative wording ("within 30 days") allows.
+  const textDates = datesIn(text);
+  const windows = relativeWindows(text, today);
+  const offlineDates = new Set(found.map((o) => o.date));
+  const fromText = (item) => {
+    if (EVENT_RULES.has(item.ruleId)) return false;
+    return datesOk(item.date, textDates) || offlineDates.has(item.date) || windows.some(([a, b]) => item.date >= a && item.date <= b);
+  };
+
+  const kept = [];
+  let rejected = 0;
+  for (const item of items) {
+    if (fromEmail(item) || fromProfile(item) || fromText(item)) kept.push(item);
+    else {
+      rejected += 1;
+      noteAi("agent", "corrected");
+      log(`agent: rejected "${item.title}" (${item.date}): date not in the email or the rule engine`);
+    }
+  }
+
   // An email with no date and no "today/immediately" has no deadline; a dated item would be the model's invention.
   const relative = /\b(today|tonight|tomorrow|yesterday|immediately|asap|right away|this (?:week|month)|next (?:week|month|mon|tue|wed|thu|fri|sat|sun)\w*|within \d+ (?:business )?days?)\b/i;
-  if (!datesIn(text).length && !relative.test(text) && items.length) {
-    noteAi("agent", "corrected");
-    return [];
+  if (!textDates.length && !relative.test(text) && kept.length) {
+    for (let i = 0; i < kept.length; i++) noteAi("agent", "corrected");
+    return { items: [], rejected: rejected + kept.length };
   }
-  return items;
+  return { items: kept, rejected };
 }
 
 async function handleWatch(res) {
