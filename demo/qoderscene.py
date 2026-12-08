@@ -82,11 +82,11 @@ def render(out, beats, total_tests, suites, assets, W=1920, H=1200, FPS=30):
     side = Image.open(assets / "sidebar.png").convert("RGBA")
     crop_top = 180  # start at the "Anchor" workspace row
     side = side.crop((0, crop_top, side.width, side.height))
-    k = 1.6
+    k = 1.3
     side = side.resize((round(side.width * k), round(side.height * k)), Image.LANCZOS)
     side_card = panel(side.width + 40, side.height + 40, fill=(246, 246, 248), edge=(210, 212, 220))
     side_card.alpha_composite(side, (20, 20))
-    sx, sy = 520, 600  # centre of the sidebar card
+    sx, sy = 540, 530  # centre of the sidebar card (clear of the captions)
     h_build = text_img("10 Qoder agent tasks built Anchor", ImageFont.truetype(BOLD, 52), TXT)
     sub_build = text_img("rules engine · extraction engine · server · tests", ImageFont.truetype(REG, 32), DIM)
     h_fin = text_img("Finals: 4 agents in parallel", ImageFont.truetype(BOLD, 52), TEAL)

@@ -72,7 +72,7 @@ also the runtime brain." → close line.
 
 ## Finalist round: video and live path
 
-The video `web/anchor-demo.mp4` (1:46, also at https://gin-cs.github.io/anchor-f1/anchor-demo.mp4) tells the whole story on its own, with no part repeated:
+The video `web/anchor-demo.mp4` (1:50, also at https://gin-cs.github.io/anchor-f1/anchor-demo.mp4) tells the whole story on its own, with no part repeated:
 
 1. **The hook** (0:00): an animated cold open. Fifteen of Mei's real deadlines burst onto the screen, sort into the
    five systems that never talk to each other, and one immigration card turns red.
@@ -85,8 +85,8 @@ The video `web/anchor-demo.mp4` (1:46, also at https://gin-cs.github.io/anchor-f
 4. **The promised catch, live on Qoder's MiniMax-M4** (1:00): Agent Inbox reads the offer and says "file for OPT,
    not CPT". The wait is sped up and labeled.
 5. **More of what runs on Qoder** (1:08): the Money plan, the Watcher, Ask Anchor, then Calendar, What-if and 中文.
-6. **How Qoder built it** (1:23): the task list, plan-first specs, the Morning Watch automation, 203 tests.
-7. **Close** (1:35).
+6. **How Qoder built it** (1:25): the task list, plan-first specs, the Morning Watch automation, 203 tests.
+7. **Close** (1:41).
 
 ### The story in your own words (30 seconds, if you tell it live)
 

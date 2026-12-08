@@ -154,3 +154,8 @@ probed the code. What it found, and what changed:
 
 Tests: 203, all passing.
 
+Video (Dec 8, after the judge panel): 1:50. It opens on the calendar instead of reusing a later shot, the countdown
+stops at the app's 4 days, the live Qoder run starts on the agent's five steps, chips fade out instead of covering the
+screen, transitions dip through dark, the music sits under the voice instead of under the noise floor, and the Qoder
+section is drawn from the real Qoder sidebar, a real spec file and the real test run (203 tests).
+

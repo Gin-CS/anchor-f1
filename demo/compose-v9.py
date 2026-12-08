@@ -36,8 +36,8 @@ def esc(s):
     return s.replace("\\", "\\\\").replace(":", "\\:").replace("'", "’").replace("%", "\\%")
 
 
-ENC = ["-c:v", "libx264", "-preset", "slow", "-crf", "17", "-pix_fmt", "yuv420p", "-r", str(FPS), "-an"]
-NORM = f"fps={FPS},scale={W}:{H}:force_original_aspect_ratio=decrease,pad={W}:{H}:(ow-iw)/2:(oh-ih)/2:color=0x0b1020,setsar=1"
+ENC = ["-c:v", "libx264", "-preset", "slow", "-crf", "17", "-pix_fmt", "yuv420p", "-color_range", "tv", "-r", str(FPS), "-an"]
+NORM = f"fps={FPS},scale={W}:{H}:force_original_aspect_ratio=decrease:out_range=tv,format=yuv420p,pad={W}:{H}:(ow-iw)/2:(oh-ih)/2:color=0x0b1020,setsar=1"
 
 
 from PIL import Image, ImageDraw, ImageFont
@@ -182,8 +182,13 @@ D1, D2, D3 = R / "part-d1.mp4", R / "part-d2.mp4", R / "part-d3.mp4"
 _log = Path("/tmp/anchor-predeploy.log").read_text()
 TESTS_TOTAL = int(re.search(r"ℹ pass (\d+)", _log).group(1))
 assert re.search(r"ℹ fail 0", _log), "the last test run had failures"
-TEST_SUITES = sorted(((f.name, len(re.findall(r"^\s*(?:test|it)\(", f.read_text(), re.M))) for f in (DEMO.parent / "tests").glob("*.test.mjs")),
-                     key=lambda x: -x[1])
+TEST_SUITES = []
+for f in sorted((DEMO.parent / "tests").glob("*.test.mjs")):
+    r = subprocess.run(["node", "--test", str(f)], cwd=DEMO.parent, capture_output=True, text=True)
+    assert r.returncode == 0, f"{f.name} failed"
+    TEST_SUITES.append((f.name, int(re.search(r"ℹ pass (\d+)", r.stdout).group(1))))
+assert sum(c for _, c in TEST_SUITES) == TESTS_TOTAL, (TEST_SUITES, TESTS_TOTAL)
+TEST_SUITES.sort(key=lambda x: -x[1])
 TEST_SUITES = [f"{n:<26}{c} tests" for n, c in TEST_SUITES]
 chip_y = round(56 * K)
 text = {k: v for k, v in (l.split("|", 1) for l in (B / "lines.txt").read_text().strip().splitlines())}
@@ -248,15 +253,17 @@ for gi, grp in enumerate(groups):
     lst = SEG / f"list-{gi}.txt"
     lst.write_text("".join(f"file '{p}'\n" for p in grp))
     gf = SEG / f"group-{gi}.mp4"
-    run(["ffmpeg", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", str(lst), "-c", "copy", str(gf)])
+    run(["ffmpeg", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", str(lst), "-vf", "setsar=1", *ENC, str(gf)])  # re-encode: pieces differ in encoder settings
     gfiles.append(gf)
 ins, g, acc = [], "", 0.0
 for gi, gf in enumerate(gfiles):
     ins += ["-i", str(gf)]
+# One pixel format, colour range and timebase for every group: mixed full/limited range breaks xfade
+g = ";".join(f"[{gi}:v]scale=out_range=tv,format=yuv420p,fps=30,settb=1/15360[n{gi}]" for gi in range(len(gfiles)))
 for gi in range(1, len(gfiles)):
     acc += dur(gfiles[gi - 1]) - D
-    left = "[0:v]" if gi == 1 else f"[x{gi - 1}]"
-    g += f"{';' if g else ''}{left}[{gi}:v]xfade=transition=fadeblack:duration={D}:offset={acc:.3f}[x{gi}]"
+    left = "[n0]" if gi == 1 else f"[x{gi - 1}]"
+    g += f";{left}[n{gi}]xfade=transition=fadeblack:duration={D}:offset={acc:.3f}[x{gi}]"
 run(["ffmpeg", "-v", "error", "-y", *ins, "-filter_complex", g, "-map", f"[x{len(gfiles) - 1}]", *ENC, str(B / "video.mp4")])
 print(f"video {dur(B / 'video.mp4'):.2f}s vs timeline {total:.2f}s")
 
