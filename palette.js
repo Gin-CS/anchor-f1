@@ -213,6 +213,7 @@ function build() {
 
   input = document.createElement("input");
   input.className = "ak-input";
+  input.name = "command-search";
   input.type = "text";
   input.placeholder = "Search commands…";
   input.setAttribute("role", "combobox");

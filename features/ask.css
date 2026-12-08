@@ -93,8 +93,8 @@
   align-items: center;
   justify-content: center;
   color: var(--accent-text);
-  background: rgba(45, 212, 191, 0.12);
-  border: 1px solid rgba(45, 212, 191, 0.3);
+  background: rgb(var(--accent-rgb) / 0.12);
+  border: 1px solid rgb(var(--accent-rgb) / 0.3);
 }
 .ask-empty .ask-avatar {
   width: 40px;
@@ -214,8 +214,7 @@
 .ask-label {
   font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
   color: var(--faint);
 }
 .ask-rel {
@@ -267,16 +266,16 @@
 }
 .ask-conf-high {
   color: var(--accent-text);
-  background: rgba(45, 212, 191, 0.1);
-  border-color: rgba(45, 212, 191, 0.3);
+  background: rgb(var(--accent-rgb) / 0.1);
+  border-color: rgb(var(--accent-rgb) / 0.3);
 }
 .ask-conf-check {
-  color: #fbbf24;
-  background: rgba(245, 158, 11, 0.1);
-  border-color: rgba(245, 158, 11, 0.3);
+  color: var(--amber-text);
+  background: rgb(var(--amber-rgb) / 0.1);
+  border-color: rgb(var(--amber-rgb) / 0.3);
 }
 [data-theme="light"] .ask-conf-check {
-  color: #b45309;
+  color: var(--amber-text);
 }
 .ask-engine {
   display: inline-flex;
@@ -290,7 +289,7 @@
   color: var(--violet);
 }
 [data-theme="light"] .ask-engine-live {
-  color: #6d28d9;
+  color: var(--violet);
 }
 .ask-fallback {
   margin: var(--s2) 0 0;
@@ -372,7 +371,7 @@
 .ask-composer textarea:focus-visible {
   outline: none;
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px rgba(45, 212, 191, 0.18);
+  box-shadow: 0 0 0 3px rgb(var(--accent-rgb) / 0.18);
 }
 .ask-composer textarea:disabled {
   opacity: 0.6;

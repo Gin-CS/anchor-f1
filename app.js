@@ -4,6 +4,7 @@ import { PERSONA, SEED_ITEMS, SAMPLES, DOCUMENTS, DEMO_TODAY } from "./data/pers
 import { FEATURES } from "./features/index.js";
 import { deriveDeadlines, statusShield, riskOf, daysBetween, addDays, todayISO, parseDate } from "./engine/rules-engine.js";
 import { initI18n, langButton } from "./i18n/index.js";
+import { annotate } from "./glossary.js";
 
 /* ---------- helpers ---------- */
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -104,8 +105,12 @@ const icon = (name, size = 16) =>
 
 /* ---------- state ---------- */
 // `primary` routes sit in the phone bottom bar; the rest live in the "More" sheet.
+// Tasks whose fix is a request to the school's international office (DSO); they get an "Email your DSO" action.
+const DSO_RULES = new Set(["i20-travel"]);
+
 const ROUTES = [
   { id: "today", label: "Today", icon: "today", group: "Your status", primary: true },
+  { id: "calendar", label: "Calendar", icon: "calendar", group: "Your status", desc: "Every deadline on one month view" },
   { id: "docs", label: "My Documents", short: "Docs", icon: "docs", group: "Your status", primary: true },
   { id: "travel", label: "Travel check", icon: "travel", group: "Your status", desc: "Can you leave and come back safely?" },
   { id: "inbox", label: "Agent Inbox", short: "Inbox", icon: "inbox", kbd: "/", group: "Agent", primary: true },
@@ -122,8 +127,8 @@ const STEP_NAMES = ["Extract", "Classify", "Ground", "Reason", "Plan"];
 const STEP_HINTS = [
   "Find every dated obligation",
   "Sort into immigration, tax, money, school, work",
-  "Match the official rule library",
-  "Compute derived deadlines and risk",
+  "Match each deadline to an official rule",
+  "Work out the dates and the risk",
   "Write the next concrete steps",
 ];
 
@@ -287,8 +292,8 @@ function stepsBlock(steps) {
 function countdown(iso) {
   const d = daysBetween(TODAY, iso);
   const cls = d <= 3 ? "urgent" : d <= 10 ? "soon" : "";
-  if (d < 0) return `<div class="countdown urgent"><strong>${-d}</strong><span>days late</span></div>`;
-  if (d === 0) return `<div class="countdown urgent"><strong>Today</strong><span>due</span></div>`;
+  if (d < 0) return `<div class="countdown urgent due-now"><strong>${-d}</strong><span>days late</span></div>`;
+  if (d === 0) return `<div class="countdown urgent due-now"><strong>Today</strong><span>due</span></div>`;
   return `<div class="countdown ${cls}"><strong>${d}</strong><span>${d === 1 ? "day" : "days"}</span></div>`;
 }
 function empty(ic, title, body) {
@@ -331,11 +336,11 @@ function viewToday() {
     <div>
       <p class="eyebrow">${esc(utcDate(TODAY, { weekday: "long", month: "long", day: "numeric" }))}</p>
       <h1>${greeting()}, Mei</h1>
-      <p class="sub">${crit.length ? `${crit.length} status-critical deadline${crit.length > 1 ? "s" : ""} need you soon. Everything else is on track.` : "Nothing status-critical in the next two weeks."}</p>
+      <p class="sub">${crit.length ? `${crit.length} deadline${crit.length > 1 ? "s" : ""} could affect your visa status soon. Everything else is on track.` : "Nothing status-critical in the next two weeks."}</p>
     </div>
     <div class="chips">
-      <a class="btn" href="#inbox">${icon("spark")}Add from email</a>
-      <button class="btn btn-primary" type="button" data-act="ics">${icon("calendar")}Export .ics</button>
+      <button class="btn" type="button" data-act="ics">${icon("calendar")}Add to Google Calendar</button>
+      <a class="btn btn-primary" href="#inbox">${icon("inbox")}Add from an email</a>
     </div>
   </header>
 
@@ -356,7 +361,11 @@ function viewToday() {
           <div class="shield-note">${shield.reasons.length ? "What is pulling your score down:" : "No open critical items in the next 60 days."}</div>
           <ul class="reasons">${shield.reasons
             .map((r) => `<li><span>${txt(r.title)}</span><span class="pen">−${r.penalty}</span></li>`)
-            .join("")}</ul>
+            .join("")}${(() => {
+            // Small risks are not listed one by one; show their total so the list adds up to the score.
+            const rest = 100 - score - shield.reasons.reduce((n, r) => n + r.penalty, 0);
+            return rest > 0 ? `<li class="reasons-rest"><span>Other open deadlines</span><span class="pen">−${rest}</span></li>` : "";
+          })()}</ul>
         </div>
       </div>
     </div>
@@ -373,6 +382,7 @@ function viewToday() {
             <div style="min-width:0">
               <div class="move-title">${txt(m.title)}</div>
               <div class="move-meta"><span class="tnum">${when(m.date)}</span>${riskPill(risk(m))}</div>
+              ${DSO_RULES.has(m.ruleId) && !m.done ? `<button class="btn btn-sm move-action" type="button" data-act="dso-email">${icon("arrow", 14)}Email your DSO</button>` : ""}
             </div>
             ${countdown(m.date)}
           </div>`,
@@ -388,7 +398,7 @@ function viewToday() {
     <div class="card stat"><div class="label">Deadlines</div><div class="value">${open.length}<small> open</small></div></div>
     <div class="card stat"><div class="label">Due in 14 days</div><div class="value">${in14.length}</div></div>
     <div class="card stat"><div class="label">Critical in 14 days</div><div class="value" style="color:${crit.length ? "var(--red-text)" : "inherit"}">${crit.length}</div></div>
-    <div class="card stat"><div class="label">Money due in 30 days</div><div class="value">${money(stake)}</div></div>
+    <div class="card stat"><div class="label">Money at stake in 30 days</div><div class="value">${money(stake)}</div></div>
   </section>
 
   <div class="section-head" id="timeline-head">
@@ -425,11 +435,11 @@ function itemCard(it) {
       <div class="item-title">${txt(it.title)}</div>
       <div class="item-meta">
         <span class="when">${when(it.date)}</span>
-        ${riskPill(r)} ${catPill(it.category)}
+        ${riskPill(r)}
         ${it.origin === "agent" ? `<span class="pill plain src-agent" style="border:1px solid">${icon("spark", 11)}Agent</span>` : ""}
       </div>
       ${it.why ? `<p class="item-why">${txt(it.why)}</p>` : ""}
-      <div class="item-foot">${sourceChip(it.source, it)}${stepsBlock(it.steps)}</div>
+      <div class="item-foot">${sourceChip(it.source, it)}${stepsBlock(it.steps)}${DSO_RULES.has(it.ruleId) && !it.done ? `<button class="btn btn-sm" type="button" data-act="dso-email">${icon("arrow", 14)}Email your DSO</button>` : ""}</div>
     </div>
     <div class="item-side">
       ${it.amount ? `<span class="amount">${money(it.amount)}</span>` : "<span></span>"}
@@ -450,12 +460,12 @@ function viewInbox() {
       ? `<span class="engine"><span class="spinner" style="width:10px;height:10px"></span>Checking engine</span>`
       : live
         ? `<span class="engine live"><span class="dot"></span>Qoder agent: live</span>`
-        : `<span class="engine"><span class="dot"></span>Offline agent</span>`;
+        : `<span class="engine" title="The agent runs in your browser; with the local server it runs live on Qoder"><span class="dot"></span>Runs in your browser</span>`;
   return `
   <header class="page-head">
     <div>
       <p class="eyebrow">Agent Inbox</p>
-      <h1>Paste anything. Get a plan.</h1>
+      <h1>Agent Inbox</h1>
       <p class="sub">The agent extracts every dated obligation, grounds it in official F-1 rules, and turns it into steps on your timeline.</p>
     </div>
     ${badge}
@@ -478,7 +488,7 @@ function viewInbox() {
       <div class="composer-foot">
         <span class="kbd-hint"><span class="kbd">/</span> to focus · <span class="kbd">${MOD_KEY}</span> <span class="kbd">Enter</span> to run</span>
         <div class="chips">
-          <button class="btn btn-ghost" type="button" data-act="clear">Clear</button>
+          <button class="btn" type="button" data-act="clear">Clear</button>
           <button class="btn btn-primary" type="button" data-act="run" ${missing || state.running ? "disabled" : ""}>
             ${state.running ? `<span class="spinner" style="border-color:rgba(4,47,43,.25);border-top-color:var(--accent-ink)"></span>Running` : `${icon("spark")}Run agent`}
           </button>
@@ -486,7 +496,7 @@ function viewInbox() {
       </div>
     </div>
     <div class="card">
-      <div class="card-head"><h2>Pipeline trace</h2><span class="hint">${state.running ? `Working <span class="tnum" id="elapsed">${elapsedText()}</span>` : state.results.length ? "Finished" : "Waiting for input"}</span></div>
+      <div class="card-head"><h2>What the agent does</h2><span class="hint">${state.running ? `Working <span class="tnum" id="elapsed">${elapsedText()}</span>` : state.results.length ? "Finished" : "Waiting for input"}</span></div>
       ${state.running ? `<div class="run-progress" aria-hidden="true"><span></span></div>` : ""}
       <ol class="trace" id="trace">${state.trace.map((t, i) => traceRow(t, i)).join("")}</ol>
     </div>
@@ -564,10 +574,10 @@ function viewWhatIf() {
   <header class="page-head">
     <div>
       <p class="eyebrow">What-if simulator</p>
-      <h1>Change a date. See every rule move.</h1>
+      <h1>What-if</h1>
       <p class="sub">The rule engine recomputes your OPT window, grace period, CPT deadline and address report as you edit.</p>
     </div>
-    <button class="btn" type="button" data-act="wireset">${icon("refresh")}Reset to Mei's plan</button>
+    <button class="btn" type="button" data-act="wireset">${icon("refresh")}Reset to the demo plan</button>
   </header>
   <button class="wi-sum" id="wi-sum" type="button" data-act="wi-jump" aria-label="Jump to what changed">${icon("whatif", 15)}<span id="wi-sum-t" aria-live="polite"></span>${icon("down", 14)}</button>
   <div class="grid g-2" style="align-items:start">
@@ -628,7 +638,7 @@ function updateWhatIf(pulse = false) {
     const n = rows.length;
     const verb = rows.every((r) => r.kind === "moved") ? "moved" : "changed";
     const parts = [
-      n ? `${n} deadline${n > 1 ? "s" : ""} ${verb}` : "Same as Mei's plan",
+      n ? `${n} deadline${n > 1 ? "s" : ""} ${verb}` : "Same as the demo plan",
       over ? `${hours} h is over the 20 h limit` : "",
       isISO(w.programEnd) ? `OPT window ${shortDate(addDays(w.programEnd, -90))} – ${shortDate(addDays(w.programEnd, 60))}` : "No program end date",
     ];
@@ -642,7 +652,7 @@ function updateWhatIf(pulse = false) {
   }
 
   $("#wi-diff").innerHTML = `
-    <div class="card-head"><h2>What changed</h2><span class="hint tnum">${rows.length} vs. Mei's plan</span></div>
+    <div class="card-head"><h2>What changed</h2><span class="hint tnum">${rows.length ? `${rows.length} vs. the demo plan` : "No changes"}</span></div>
     ${
       rows.length
         ? `<ul class="diff">${rows
@@ -652,10 +662,10 @@ function updateWhatIf(pulse = false) {
               <div class="to">${r.kind === "moved" && r.from.date !== r.it.date ? `<div class="from">${shortDate(r.from.date)}</div>` : ""}<span ${r.kind === "gone" ? 'class="faint"' : ""}>${when(r.it.date)}</span></div></li>`,
             )
             .join("")}</ul>`
-        : empty("check", "Same as Mei's plan", "Edit a date or the toggles to see deadlines move.")
+        : empty("check", "Same as the demo plan", "Edit a date or the toggles to see deadlines move.")
     }
     <div style="margin-top:var(--s4)">
-      <div class="faint" style="font-size:12px;margin-bottom:var(--s2)">All derived deadlines</div>
+      <div class="faint" style="font-size:12px;margin-bottom:var(--s2)">Deadlines from your plan</div>
       ${next
         .slice()
         .sort((a, b) => a.date.localeCompare(b.date))
@@ -698,7 +708,7 @@ function progressOf(status) {
   if (!status) return 0;
   const m = /(\d+)\s*of\s*(\d+)/i.exec(status);
   if (m) return Math.round((Number(m[1]) / Number(m[2])) * 100);
-  if (/not started/i.test(status)) return 4;
+  if (/not started/i.test(status)) return 0;
   if (/submit|done|paid|scheduled/i.test(status)) return 100;
   return 35;
 }
@@ -718,14 +728,14 @@ function viewMoney() {
   <header class="page-head">
     <div>
       <p class="eyebrow">Money</p>
-      <h1>Every dollar with a deadline</h1>
+      <h1>Money</h1>
       <p class="sub">F-1 students can't use FAFSA, so scholarships, loans and tuition timing carry more weight.</p>
     </div>
   </header>
   <section class="grid g-2">
     <div class="card"><div class="faint" style="font-size:12.5px">At stake in the next 30 days</div><div class="big" style="margin-top:4px">${money(stakeTotal)}</div>
       <div class="muted" style="font-size:13px;margin-top:6px">${stake.length ? stake.map((s) => `${esc(s.title.split(":")[0])} (${money(s.amount)})`).join(" · ") : "Nothing due in 30 days."}</div></div>
-    <div class="card"><div class="faint" style="font-size:12.5px">Scholarships in progress</div><div class="big" style="margin-top:4px;color:var(--accent-text)">${money(schTotal)}</div>
+    <div class="card"><div class="faint" style="font-size:12.5px">Open scholarships</div><div class="big" style="margin-top:4px;color:var(--text)">${money(schTotal)}</div>
       <div class="muted" style="font-size:13px;margin-top:6px">${schOpen.length} open application${schOpen.length === 1 ? "" : "s"}</div></div>
   </section>
   <div class="section-head"><h2>Scholarships</h2></div>
@@ -737,7 +747,7 @@ function viewMoney() {
               const p = progressOf(s.status);
               return `<div class="row"><div style="min-width:0"><div class="item-title">${txt(s.title)}</div>
                 <div class="item-meta"><span class="when">Due ${when(s.date)}</span>${riskPill(risk(s))}</div>
-                <div class="prog-line"><div class="progress" aria-hidden="true"><span style="width:${p}%"></span></div><span class="prog-txt tnum"><b>${p}%</b>${s.status ? ` · ${txt(s.status)}` : ""}</span></div></div>
+                <div class="prog-line"><div class="progress" aria-hidden="true"><span style="width:${p}%"></span></div><span class="prog-txt tnum">${p > 0 && p < 100 ? `<b>${p}%</b> · ` : ""}${s.status ? txt(s.status) : ""}</span></div></div>
                 <div style="text-align:right"><div class="amount" style="font-size:18px">${s.amount ? money(s.amount) : "—"}</div></div></div>`;
             })
             .join("")}</div>`
@@ -785,7 +795,7 @@ function viewWatch() {
   <header class="page-head">
     <div>
       <p class="eyebrow">Watcher</p>
-      <h1>Official updates, filtered for you</h1>
+      <h1>Watcher</h1>
       <p class="sub">Anchor scans the Federal Register for F-1 and OPT changes and scores each one against your profile.</p>
     </div>
     <div class="scanline">
@@ -817,10 +827,10 @@ function viewWatch() {
           <div class="item-meta" style="margin:0 0 var(--s2)"><span class="pill plain cat">${icon("tag", 11)}${esc(w.tag || "Update")}</span><span class="when">${w.date ? when(w.date) : ""}</span></div>
           <h3>${esc(w.title)}</h3>
           ${w.body ? `<p class="item-why">${txt(w.body)}</p>` : ""}
-          ${w.why ? `<div class="why-line">${icon("spark", 14)}<span><strong>Why this matters to you:</strong> ${txt(w.why)}</span></div>` : ""}
+          ${w.why ? `<div class="why-line">${icon("info", 14)}<span><strong>Why this matters to you:</strong> ${txt(w.why)}</span></div>` : ""}
           <div class="item-foot">${w.url ? `<a class="src" href="${esc(w.url)}" target="_blank" rel="noopener">${icon("external", 12)}${esc(w.sourceLabel || "Source")}</a>` : ""}</div>
         </div>
-        <div class="rel"><strong>${Math.round(w.relevance || 0)}</strong><span>Relevance</span>
+        <div class="rel" title="How closely this change matches your situation, out of 100"><strong>${Math.round(w.relevance || 0)}</strong><span>match for you</span>
           <div class="progress ${w.relevance >= 85 ? "" : w.relevance >= 60 ? "amber" : "blue"}"><span style="width:${Math.min(100, w.relevance || 0)}%"></span></div></div>
       </article>`,
             )
@@ -844,12 +854,12 @@ function viewAbout() {
   <header class="page-head">
     <div>
       <p class="eyebrow">How it's built</p>
-      <h1>Input → agent → a plan you can trust</h1>
+      <h1>How it's built</h1>
       <p class="sub">Every deadline is grounded in a cited rule. The model reads; a deterministic rule engine does the date math, so the dates are never hallucinated.</p>
     </div>
   </header>
   <div class="card">
-    <div class="card-head"><h2>Agent pipeline</h2><span class="hint">Same schema live or offline</span></div>
+    <div class="card-head"><h2>Agent pipeline</h2><span class="hint">The same steps run live on Qoder or offline</span></div>
     <div class="pipeline">
       ${nodes
         .map(
@@ -861,7 +871,7 @@ function viewAbout() {
   </div>
   <section class="grid g-3" style="margin-top:var(--s4)">
     <div class="card"><h3>Qoder agent (live)</h3><p class="item-why">With the local server running, Extract, Classify and Plan call the Qoder CLI in headless mode and return strict JSON.</p></div>
-    <div class="card"><h3>Offline agent</h3><p class="item-why">On the public static link, a deterministic in-browser extractor produces the same schema, so the demo never breaks.</p></div>
+    <div class="card"><h3>In-browser agent</h3><p class="item-why">On the public static link, a deterministic in-browser extractor produces the same schema, so the demo never breaks.</p></div>
     <div class="card"><h3>Rule library</h3><p class="item-why">${Object.keys(RULE_BY_ID).length} F-1 rules with source links, each marked verified or check with your DSO.</p></div>
   </section>
   <div class="section-head"><h2>Built with Qoder</h2><span class="faint" style="font-size:12.5px">Prompt log from the build</span></div>
@@ -883,7 +893,7 @@ function renderLog() {
       return `<li>
         <div class="log-head"><h3>${esc(title)}</h3><div class="log-meta">${tool ? `<span class="tool-badge">${icon("cpu", 12)}${esc(tool)}</span>` : ""}${t ? `<span class="lt tnum">${esc(fmtTime(t))}</span>` : ""}</div></div>
         ${out ? `<p class="item-why log-result">${txt(out)}</p>` : ""}
-        ${prompt ? `<details class="log-prompt"><summary>Prompt</summary><pre>${esc(prompt)}</pre></details>` : ""}
+        ${prompt ? `<details class="log-prompt steps"><summary>${icon("chevron", 12)}Prompt</summary><pre>${esc(prompt)}</pre></details>` : ""}
         ${files.length ? `<div class="log-files">${files.map((f) => `<span class="src" title="${esc(f)}">${icon("file", 12)}<span>${esc(f)}</span></span>`).join("")}</div>` : ""}
       </li>`;
     })
@@ -1164,7 +1174,7 @@ function renderTheme() {
   const t = document.documentElement.dataset.theme;
   const btns = $$("[data-act='theme'], #themeToggle");
   for (const b of btns) b.innerHTML = icon(t === "dark" ? "sun" : "moon", 16);
-  document.querySelector('meta[name="theme-color"]').content = t === "dark" ? "#0b1020" : "#f5f7fb";
+  document.querySelector('meta[name="theme-color"]').content = t === "dark" ? "#0d131f" : "#f2f4f7";
 }
 
 // A re-render replaces #main, so remember which control had focus and hand it back afterwards.
@@ -1212,6 +1222,7 @@ function render() {
       console.error("feature mount failed", r, err);
     }
   }
+  annotate($("#main"));
   const bar = $(".ring .bar");
   if (bar) {
     if (changed) requestAnimationFrame(() => requestAnimationFrame(() => (bar.style.strokeDashoffset = bar.dataset.target)));
@@ -1241,6 +1252,8 @@ function markSample(id) {
 }
 
 document.addEventListener("click", (e) => {
+  // The language toggle translates the page in place; re-render after it so glossary-split sentences translate whole.
+  if (e.target.closest?.("[data-lang-toggle]")) setTimeout(() => render(), 0);
   if (e.target.closest("a.skip")) {
     // The hash router would treat #main as an unknown route and jump to Today.
     e.preventDefault();
@@ -1289,6 +1302,11 @@ document.addEventListener("click", (e) => {
   }
   const act = t.dataset.act;
   if (act === "ics") exportICS();
+  else if (act === "dso-email") {
+    // Travel check owns the drafted email; ask it to open the draft as soon as it renders.
+    sessionStorage.setItem("anchor.openDsoEmail", "1");
+    location.hash = "#travel";
+  }
   else if (act === "run") runAgent();
   else if (act === "clear") {
     state.draft = "";
@@ -1321,7 +1339,7 @@ document.addEventListener("click", (e) => {
   else if (act === "wireset") {
     state.wi = { programEnd: PERSONA.programEnd, moveDate: "2026-12-02", internshipStart: PERSONA.internshipStart, plannedTrip: PERSONA.plannedTrip, cptAuthorized: PERSONA.cptAuthorized, onCampusHours: PERSONA.onCampusHours };
     render();
-    toast("Reset to Mei's plan.");
+    toast("Reset to the demo plan.");
   }
 });
 

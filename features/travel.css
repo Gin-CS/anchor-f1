@@ -1,15 +1,15 @@
 /* Travel check (#travel). Built on the tokens in styles.css. */
 .tc {
-  --tc-go: #34d399;
-  --tc-go-ink: #34d399;
-  --tc-warn-ink: #fbbf24;
-  --tc-fail-ink: #fb7185;
+  --tc-go: var(--green);
+  --tc-go-ink: var(--green);
+  --tc-warn-ink: var(--amber-text);
+  --tc-fail-ink: var(--red-text);
 }
 [data-theme="light"] .tc {
   --tc-go: #10b981;
   --tc-go-ink: #047857;
-  --tc-warn-ink: #b45309;
-  --tc-fail-ink: #be123c;
+  --tc-warn-ink: var(--amber-text);
+  --tc-fail-ink: var(--red-text);
 }
 
 /* Trip form */
@@ -61,7 +61,7 @@
 .tc .field textarea:focus-visible {
   outline: none;
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px rgba(45, 212, 191, 0.25);
+  box-shadow: 0 0 0 3px rgb(var(--accent-rgb) / 0.25);
 }
 .tc-hint {
   display: flex;
@@ -128,8 +128,7 @@
   margin: 0 0 2px;
   font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
   color: var(--ink);
 }
 .tc-headline {
@@ -324,8 +323,7 @@
   flex: none;
   font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
   color: var(--ink);
 }
 .tc-detail {
