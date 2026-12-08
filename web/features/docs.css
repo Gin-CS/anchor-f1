@@ -308,6 +308,9 @@
   background: var(--track);
   overflow: hidden;
 }
+.doc-bar.doc-bar-none {
+  visibility: hidden;
+}
 .doc-bar span {
   display: block;
   height: 100%;

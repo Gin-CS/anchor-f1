@@ -167,3 +167,74 @@ test("Add all keeps timeline items as 'on timeline' and counts only what it adds
   const again = extract.addAllPlan(results, timeline, added);
   assert.deepEqual(again.add, [], "a second Add all adds nothing");
 });
+
+/* ---------- 5. tax filing rules, duplicates by amount or form, readable wording ---------- */
+
+const sample = (id) => SAMPLES.find((s) => s.id === id).text;
+const FILING_RULES = new Set(["form-8843", "1040nr"]);
+
+test("offline tax email: the workshop and the software date are not filing deadlines", () => {
+  const items = run(sample("tax"));
+  const filing = items.filter((item) => FILING_RULES.has(item.ruleId)).map((item) => [item.title, item.date]);
+  assert.deepEqual(filing, [["File Form 1040-NR", "2027-04-15"]]);
+});
+
+test("offline samples: no event, workshop or opening date carries a tax filing rule", () => {
+  for (const s of SAMPLES) {
+    for (const item of run(s.text)) {
+      if (!FILING_RULES.has(item.ruleId)) continue;
+      assert.ok(!/workshop|webinar|session|opens|interview/i.test(`${item.title} ${item.evidence}`), `${s.id}: ${item.title} ${item.date}`);
+    }
+  }
+});
+
+test("a live loan result with the same date, category and amount is already on the timeline", () => {
+  const live = { title: "Student loan payment of $412", date: "2026-12-15", category: "money", severity: "high", amount: 412 };
+  assert.equal(extract.resultStatus(live, 0, TIMELINE), "on-timeline");
+  for (const offline of run(sample("loan")).filter((i) => i.date === "2026-12-15")) {
+    assert.equal(extract.resultStatus(offline, 0, TIMELINE), "on-timeline", offline.title);
+  }
+  const lateFee = { title: "Late fee of $25 if unpaid", date: "2026-12-25", category: "money", amount: 25 };
+  assert.equal(extract.resultStatus(lateFee, 0, TIMELINE), "add");
+});
+
+test("a 1040-NR result on April 15 matches the timeline's 'Form 8843 + 1040-NR' entry by form number", () => {
+  const live = { title: "File Form 1040-NR (W-2 wages from on-campus job)", date: "2027-04-15", category: "tax", severity: "high", ruleId: "1040nr" };
+  assert.equal(extract.resultStatus(live, 0, TIMELINE), "on-timeline");
+  const offline = run(sample("tax")).find((i) => i.ruleId === "1040nr");
+  assert.equal(extract.resultStatus(offline, 0, TIMELINE), "on-timeline");
+});
+
+test("same date and category alone is not a duplicate: amounts, forms and titles must also agree", () => {
+  const at = (title, extra = {}) => ({ title, date: "2026-12-15", category: "money", ...extra });
+  const entry = at("Private student loan payment (cosigned)", { amount: 412 });
+  assert.ok(!extract.sameDeadline(at("Rent due", { amount: 1800 }), entry), "different amount");
+  assert.ok(!extract.sameDeadline(at("Phone bill"), entry), "no shared words");
+  assert.ok(!extract.sameDeadline(at("Loan payment", { amount: 412, category: "tax" }), entry), "different category");
+  assert.ok(extract.sameDeadline(at("Student loan payment"), entry), "title overlap");
+  const tax = (title) => ({ title, date: "2027-04-15", category: "tax" });
+  assert.ok(!extract.sameDeadline(tax("File Form 1042-S copy"), tax("Form 8843 + 1040-NR (tax year 2026)")), "different form");
+  // Scholarship sample: the Feb 1 interview is not the Feb 1 travel grant already on the timeline.
+  const interview = run(sample("scholarship")).find((i) => /interview/i.test(i.title));
+  assert.equal(extract.resultStatus(interview, 0, TIMELINE), "add");
+});
+
+test("trace text names rules by title, not by internal id", () => {
+  const line = "Ground: Address → sevis-address; travel signature → i20-travel; OPT workshop and I-765 dates → opt-window.";
+  const out = extract.readableRuleIds(line);
+  assert.ok(!/sevis-address|i20-travel|opt-window/.test(out), out);
+  assert.match(out, /Report a new address within 10 days/);
+  assert.match(out, /I-20 travel signature/);
+  assert.match(out, /Post-completion OPT filing window/);
+  assert.equal(extract.readableRuleIds("Form 1040-NR and form-8843 apply."), "Form 1040-NR and Form 8843 apply.");
+});
+
+test("engine check sentences leave the why text; corrections stay", () => {
+  const a = extract.engineNotes("You must report it. Date matches the rule engine's reading of this email.");
+  assert.deepEqual(a, { why: "You must report it.", checked: true });
+  const b = extract.engineNotes("Pay it. Date matches the rule engine's date for your profile.");
+  assert.deepEqual(b, { why: "Pay it.", checked: true });
+  const c = extract.engineNotes("File it. Rule engine set the date to 2027-03-03 (model said 2027-04-15).");
+  assert.deepEqual(c, { why: "File it. Rule engine set the date to 2027-03-03 (model said 2027-04-15).", checked: false });
+  assert.deepEqual(extract.engineNotes("Plain.", { dateChecked: true }), { why: "Plain.", checked: true });
+});

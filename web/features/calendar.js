@@ -31,6 +31,8 @@ const level = (ctx, it) => (ctx.h.risk ? ctx.h.risk(it) : null) || it.severity |
 const tone = (lvl) => (lvl === "overdue" || lvl === "critical" ? "red" : lvl === "high" ? "amber" : "accent");
 const humanDates = (ctx, s) => String(s ?? "").replace(/\b\d{4}-\d{2}-\d{2}\b/g, (m) => (ctx.h.isISO(m) ? ctx.h.shortDate(m) : m));
 const dayLabel = (iso) => `${MONTHS_SHORT[Number(iso.slice(5, 7)) - 1]} ${Number(iso.slice(8))}`;
+// Narrow calendar cells break "I-20" after the hyphen; a non-breaking hyphen (U+2011) keeps form names whole.
+const nbHyphen = (s) => String(s ?? "").replace(/(\w)-(\w)/g, "$1\u2011$2");
 const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 const sameDayIn = (ym, iso) => {
   const [y, m] = ym.split("-").map(Number);
@@ -60,7 +62,7 @@ function cellHTML(ctx, cell, list) {
     ? `<span class="cal-evs" aria-hidden="true">${shown
         .map(
           (it) =>
-            `<span class="cal-ev t-${tone(level(ctx, it))}${it.done ? " is-done" : ""}"><i class="cal-dot"></i><span class="cal-ev-t">${esc(it.title)}</span></span>`,
+            `<span class="cal-ev t-${tone(level(ctx, it))}${it.done ? " is-done" : ""}"><i class="cal-dot"></i><span class="cal-ev-t">${esc(nbHyphen(it.title))}</span></span>`,
         )
         .join("")}${more > 0 ? `<span class="cal-more">+${more} more</span>` : ""}</span>
       <span class="cal-dots" aria-hidden="true">${list

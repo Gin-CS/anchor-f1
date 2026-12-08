@@ -2514,3 +2514,31 @@ html.sheet-open {
     font-size: 11px;
   }
 }
+
+/* Inbox: the engine label again next to "Results · N", so it is on screen after the page scrolls to the results. */
+.results-title {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.engine.engine-sm {
+  height: 24px;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.item-foot .src {
+  flex-shrink: 0;
+}
+.src-checked {
+  color: var(--accent-text);
+  border-color: rgb(var(--accent-rgb) / 0.25);
+}
+/* Watcher: "Morning brief" title with its sun icon, spaced like other icon labels. */
+.brief .card-head h2 {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}

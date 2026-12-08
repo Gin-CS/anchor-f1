@@ -112,7 +112,7 @@ export function deriveDeadlines(p, today = todayISO()) {
       title: "I-20 travel signature expires",
       date: expires,
       why: `Your DSO signed your I-20 on ${p.i20TravelSigned}; it is valid ${months} months for re-entry.`,
-      steps: ["Request a new signature 2 weeks before any trip"],
+      steps: ["Request a new signature at least 10 business days before any trip"],
     });
     if (p.plannedTrip && p.plannedTrip < expires) {
       const returnBy = p.plannedReturn || addDays(p.plannedTrip, 21);
@@ -122,7 +122,7 @@ export function deriveDeadlines(p, today = todayISO()) {
         // Ask about two weeks before the flight (DSOs take 5-10 business days); if that has passed, today.
         const ask = addDays(p.plannedTrip, -14);
         item.date = ask > today ? ask : today;
-        if (ask <= today) item.why += ` The usual two-week lead time ended ${ask}, so ask your DSO today.`;
+        if (ask <= today) item.why += ` DSOs take 5-10 business days, and that lead time ended ${ask}, so ask your DSO today.`;
         item.title = "Get a new I-20 travel signature before your trip";
       }
     }

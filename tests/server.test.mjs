@@ -275,6 +275,60 @@ Berkeley International Office`;
   assert.ok(!/rejected/i.test(r.trace.join(" ")));
 });
 
+const TAX_EMAIL = `Subject: Tax season reminder for F-1 students
+
+Every F-1 student must file Form 8843, even with little or no U.S. income.
+If you received W-2 wages, file Form 1040-NR by April 15, 2027.
+Free access to nonresident tax software opens February 10, 2027.
+Join our tax workshop on March 3, 2027 to walk through both forms.
+
+Berkeley International Office`;
+
+test("server: the tax email keeps Form 8843 on April 15, not the workshop date, and says the dates were checked", async () => {
+  const items = [
+    { title: "File Form 8843 (F-1 tax substantiation)", date: "2027-04-15", category: "tax", severity: "high", ruleId: "form-8843", why: "Every F-1 student files it." },
+    { title: "File Form 1040-NR (W-2 wages)", date: "2027-04-15", category: "tax", severity: "high", ruleId: "1040nr", why: "You had wages." },
+  ];
+  reply({ items, trace: [] });
+  const r = await (await post("/api/agent", { text: TAX_EMAIL, today: "2026-12-08" })).json();
+  assert.equal(r.engine, "qoder");
+  const shown = JSON.stringify(r.items.map((i) => [i.ruleId, i.date, i.why]));
+  assert.deepEqual(r.items.map((i) => i.date), ["2027-04-15", "2027-04-15"], shown);
+  assert.ok(!r.items.some((i) => /Rule engine set the date/.test(i.why)), shown);
+  // The check result is a flag the card turns into a badge, not a sentence in the explanation.
+  assert.ok(!r.items.some((i) => /Date matches/.test(i.why)), shown);
+  assert.ok(r.items.every((i) => i.dateChecked === true), shown);
+});
+
+test("server: a rule item on a date the email states is never moved to another date in the same email", async () => {
+  reply({
+    items: [{ title: "Attach Form 8843 to your 1040-NR", date: "2027-04-15", category: "tax", severity: "high", ruleId: "form-8843" }],
+    trace: [],
+  });
+  const text = "If you had no U.S. income, mail Form 8843 by June 15, 2027. If you had wages, file Form 1040-NR by April 15, 2027.";
+  const r = await (await post("/api/agent", { text, today: "2026-12-08" })).json();
+  assert.equal(r.engine, "qoder");
+  assert.equal(r.items[0]?.date, "2027-04-15", JSON.stringify(r.items));
+  assert.ok(!/Rule engine set the date/.test(r.items[0].why));
+});
+
+test("server: the agent prompt asks the model to write to the student as you", async () => {
+  reply({ items: [], trace: [] });
+  await post("/api/agent", { text: "Spring registration opens January 12, 2027.", today: "2026-12-08", fresh: true });
+  const prompt = readFileSync(path.join(DIR, "prompt"), "utf8");
+  assert.match(prompt, /address the student as "you"/i);
+  assert.ok(!/what you will tell the student/i.test(prompt));
+});
+
+test("server: fresh=true makes the agent call the model again instead of its cache", async () => {
+  reply({ items: [{ title: "Spring registration opens", date: "2027-01-12", category: "academic", severity: "medium" }], trace: [] });
+  const body = { text: "Spring registration opens January 12, 2027. Fresh check.", today: "2026-12-08" };
+  await post("/api/agent", body);
+  const n = calls();
+  await post("/api/agent", { ...body, fresh: true });
+  assert.equal(calls(), n + 1, "fresh skipped the cache");
+});
+
 // Runs last: a real CLI failure keeps the server offline until the next health probe (5 minutes).
 test("server: a real CLI failure does switch to offline", async () => {
   writeFileSync(path.join(DIR, "exit"), "3");
