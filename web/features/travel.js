@@ -164,7 +164,7 @@ export function view(ctx) {
     <header class="page-head">
       <div>
         <p class="eyebrow">Travel check</p>
-        <h1>Can I leave and come back?</h1>
+        <h1>Travel check</h1>
         <p class="sub">Enter a trip. Anchor checks your documents against the official re-entry rules, then tells you what to fix and by when.</p>
       </div>
     </header>
@@ -339,6 +339,12 @@ export function mount(root, ctx) {
     else if (act === "copy") copyEmail();
     else if (act === "add-plan") addPlan();
   });
+
+  // Opened from Today's "Email your DSO": show the drafted email right away.
+  if (sessionStorage.getItem("anchor.openDsoEmail")) {
+    sessionStorage.removeItem("anchor.openDsoEmail");
+    if (el.querySelector('[data-tc="email"]')) openEmail();
+  }
 }
 
 export function items() {

@@ -93,7 +93,7 @@ function engineBadge(ctx) {
   const engine = engineOf(ctx);
   if (engine === "qoder") return `<span class="engine live"><span class="dot"></span>Qoder · live</span>`;
   if (engine === "checking") return `<span class="engine"><span class="spinner" style="width:10px;height:10px"></span>Checking engine</span>`;
-  return `<span class="engine" title="Answers come from the built-in retrieval engine"><span class="dot"></span>Offline engine</span>`;
+  return `<span class="engine" title="Answers come from the built-in retrieval engine"><span class="dot"></span>Runs in your browser</span>`;
 }
 
 function emptyHTML(ctx) {
@@ -139,7 +139,7 @@ function answerHTML(msg, ctx) {
       : `<span class="pill plain ask-conf ask-conf-check">${icon("info", 12)}Check with your DSO</span>`;
   const engine = live
     ? `<span class="ask-engine ask-engine-live">${icon("spark", 12)}Qoder · live${seconds ? ` · ${seconds}s` : ""}</span>`
-    : `<span class="ask-engine">${icon("cpu", 12)}Offline engine</span>`;
+    : `<span class="ask-engine">${icon("cpu", 12)}Runs in your browser</span>`;
   const fallback =
     !live && msg.expectedLive && result.reason
       ? `<p class="ask-fallback">${icon("offline", 13)}<span>Live AI is unavailable right now, so the offline rule engine answered. Same rules, same sources.</span></p>`
@@ -188,8 +188,8 @@ export function view(ctx) {
   <header class="page-head">
     <div>
       <p class="eyebrow">Ask Anchor</p>
-      <h1>Ask in plain words.</h1>
-      <p class="sub">Short answers grounded only in Anchor's official rule library and your own deadlines. Every answer shows its source.</p>
+      <h1>Ask Anchor</h1>
+      <p class="sub">Short answers based only on Anchor's official rule library and your own deadlines. Every answer shows its source.</p>
     </div>
     <div class="ask-head"><span data-ask-engine>${engineBadge(ctx)}</span><button class="btn btn-ghost btn-sm" type="button" data-ask-clear ${convo.length && !pending ? "" : "hidden"}>Clear</button></div>
   </header>

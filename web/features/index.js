@@ -7,5 +7,6 @@
 import * as docs from "./docs.js";
 import * as travel from "./travel.js";
 import * as ask from "./ask.js";
+import * as calendar from "./calendar.js";
 
-export const FEATURES = { docs, travel, ask };
+export const FEATURES = { docs, travel, ask, calendar };

@@ -96,6 +96,20 @@ export const RULE_TEXT = new Set(RULES.flatMap((r) => [r.title, r.summary]).filt
 
 /* ---------- everything else ---------- */
 const UI = {
+  "Add deadlines from an email": "从邮件中添加截止日期",
+  "Try different dates": "试试不同的日期",
+  "Rule changes that affect you": "影响你的规则变化",
+  "How Anchor works and how it was built": "Anchor 的工作方式与构建过程",
+  "Ask a question": "提个问题",
+  "Add to calendar": "添加到日历",
+  "Add from an email": "从邮件添加",
+  "Money at stake in 30 days": "30 天内涉及的金额",
+  "What the agent does": "智能体做了什么",
+  "The same steps run live on Qoder or offline": "同样的步骤可在 Qoder 上实时运行，也可离线运行",
+  "match for you": "与你的匹配度",
+  "Email your DSO": "给 DSO 发邮件",
+  "Calendar": "日历",
+  "Every deadline on one month view": "所有截止日期一览于月历",
   "Check the details and fill in anything in [brackets] before you send it.": "发送前请核对内容，并填写所有 [方括号] 里的信息。",
   "Every step is already on your timeline.": "所有步骤都已在你的时间线上。",
   "Live AI is unavailable right now, so the offline rule engine answered. Same rules, same sources.": "实时 AI 暂时不可用，由离线规则引擎作答。规则和来源完全相同。",
@@ -217,6 +231,20 @@ const UI = {
   "Checking engine": "正在检查引擎",
   "Qoder agent: live": "Qoder 智能体：在线",
   "Offline agent": "离线智能体",
+  "Runs in your browser": "在你的浏览器中运行",
+  "In-browser agent": "浏览器内智能体",
+  "Other open deadlines": "其他未完成的截止事项",
+  "Open scholarships": "未结奖学金",
+  "Deadlines from your plan": "根据你的计划得出的截止日期",
+  "Match each deadline to an official rule": "将每个截止日期对应到一条官方规则",
+  "Work out the dates and the risk": "算出日期和风险",
+  "Reset to the demo plan": "恢复演示计划",
+  "Reset to the demo plan.": "已恢复演示计划。",
+  "No changes": "没有变化",
+  "Expires soon": "即将到期",
+  "Needs action": "需要处理",
+  "Add all to Google Calendar": "全部添加到 Google 日历",
+  "Downloads one file. In Google Calendar, choose Settings, then Import.": "下载一个文件。在 Google 日历中选择“设置”，再选择“导入”。",
   "Paste anything. Get a plan.": "粘贴任何内容，得到一份计划。",
   "The agent extracts every dated obligation, grounds it in official F-1 rules, and turns it into steps on your timeline.":
     "智能体会找出每一项有日期的义务，对照官方 F-1 规则，并变成你时间线上的具体步骤。",
@@ -291,6 +319,7 @@ const UI = {
   "On-campus work may not exceed 20 hours a week while school is in session. Ask your supervisor to cap shifts today.":
     "学期期间校内工作每周不得超过 20 小时。今天就请主管为你限制排班。",
   "Same as Mei's plan": "与 Mei 的计划相同",
+  "Same as the demo plan": "与演示计划相同",
   "No program end date": "无项目结束日期",
   "What changed": "变化",
   New: "新增",
@@ -638,7 +667,7 @@ const UI = {
 
   // Ask Anchor
   "Ask in plain words.": "用大白话提问。",
-  "Short answers grounded only in Anchor's official rule library and your own deadlines. Every answer shows its source.":
+  "Short answers based only on Anchor's official rule library and your own deadlines. Every answer shows its source.":
     "简短回答，只依据 Anchor 的官方规则库和你自己的期限。每个回答都会标明来源。",
   "Ask Anchor chat": "问 Anchor 对话",
   "Conversation with Anchor": "与 Anchor 的对话",
@@ -747,6 +776,33 @@ const UI = {
   "OPT unemployment limit reached": "已达 OPT 失业天数上限",
   "Report any new job in the SEVP Portal within 10 days of starting": "任何新工作在入职后 10 天内在 SEVP Portal 报告",
   "Tell your DSO if you are getting close to the limit": "快到上限时告诉你的 DSO",
+  // Calendar (#calendar)
+  "Every deadline in one place. Pick a day to see what to do.": "所有截止日期集中在一处。选一天，看看要做什么。",
+  "Critical or overdue": "紧急或已逾期",
+  "Medium or low": "中或低",
+  "Low": "低",
+  "Downloads a calendar file. In Google Calendar, open Settings, then Import, and choose the file.": "下载一个日历文件。在 Google 日历中打开“设置”，再选“导入”，然后选择这个文件。",
+  "Add to Google Calendar": "添加到 Google 日历",
+  "(opens in a new tab)": "（在新标签页打开）",
+  "Open in Today": "在“今天”中查看",
+  "Sun": "周日",
+  "Mon": "周一",
+  "Tue": "周二",
+  "Wed": "周三",
+  "Thu": "周四",
+  "Fri": "周五",
+  "Sat": "周六",
+  "Nothing is due this day.": "这一天没有截止事项。",
+  "Next deadline:": "下一个截止日期：",
+  "No later deadlines on your timeline.": "你的时间线上之后没有截止日期。",
+  "Upcoming": "即将到来",
+  "This week": "本周",
+  "Next week": "下周",
+  "Dot colors": "圆点颜色",
+  "Previous month": "上个月",
+  "Next month": "下个月",
+  "Tomorrow": "明天",
+  "Yesterday": "昨天",
 };
 
 /* ---------- strings with dates, numbers or countries ---------- */
@@ -780,8 +836,8 @@ const TEMPLATES = {
   "{d} – {d}": "{d} – {d}",
 
   // Today
-  "{n} status-critical deadline need you soon. Everything else is on track.": "{n} 个影响身份的截止事项需要你尽快处理，其他一切正常。",
-  "{n} status-critical deadlines need you soon. Everything else is on track.": "{n} 个影响身份的截止事项需要你尽快处理，其他一切正常。",
+  "{n} deadline could affect your visa status soon. Everything else is on track.": "{n} 个截止事项可能很快影响你的签证身份，其他一切正常。",
+  "{n} deadlines could affect your visa status soon. Everything else is on track.": "{n} 个截止事项可能很快影响你的签证身份，其他一切正常。",
   "Status Shield score {n} out of {n}": "身份护盾得分 {n} / {n}",
   "Exported {n} open deadlines to your calendar file.": "已将 {n} 个未完成截止事项导出到日历文件。",
 
@@ -793,6 +849,7 @@ const TEMPLATES = {
 
   // What-if
   "{n} vs. Mei's plan": "与 Mei 的计划相比有 {n} 处变化",
+  "{n} vs. the demo plan": "与演示计划相比有 {n} 处变化",
   "{n} deadline changed": "{n} 个期限有变化",
   "{n} deadlines changed": "{n} 个期限有变化",
   "{n} deadline moved": "{n} 个期限已变动",
@@ -1017,6 +1074,23 @@ const TEMPLATES = {
     "你的签证 {d} 到期，但前往{c}的 {n1} 天行程不足 {n2} 天，可凭有效的 I-20 和未过期的 I-94 用它返美。出发前请与 DSO 确认。",
   "Automatic revalidation only covers trips under {n} days.": "签证自动重新生效只适用于 {n} 天以内的行程。",
   "Automatic revalidation only covers trips under {n} days; this one is {n}.": "签证自动重新生效只适用于 {n1} 天以内的行程，而这次是 {n2} 天。",
+  // Calendar (#calendar)
+  "In {n} days": "{n} 天后",
+  "{n} deadline": "{n} 个截止日期",
+  "{n} deadlines": "{n} 个截止日期",
+  "Next {n} days, through {d}": "未来 {n} 天，至 {d}",
+  "Nothing is due in the next {n} days.": "未来 {n} 天内没有截止事项。",
+  "Week of {d}": "{d} 这一周",
+  "{d}, no deadlines": "{d}，没有截止日期",
+  "{d}, {n} deadline": "{d}，{n} 个截止日期",
+  "{d}, {n} deadlines": "{d}，{n} 个截止日期",
+  "{d}, {n} deadline, {n} done": "{d}，{n1} 个截止日期，{n2} 个已完成",
+  "{d}, {n} deadlines, {n} done": "{d}，{n1} 个截止日期，{n2} 个已完成",
+  "{d}, today, no deadlines": "{d}，今天，没有截止日期",
+  "{d}, today, {n} deadline": "{d}，今天，{n} 个截止日期",
+  "{d}, today, {n} deadlines": "{d}，今天，{n} 个截止日期",
+  "{d}, today, {n} deadline, {n} done": "{d}，今天，{n1} 个截止日期，{n2} 个已完成",
+  "{d}, today, {n} deadlines, {n} done": "{d}，今天，{n1} 个截止日期，{n2} 个已完成",
 };
 
 for (const k of Object.keys(TEMPLATES)) if (!TEMPLATES[k]) delete TEMPLATES[k];
@@ -1025,7 +1099,7 @@ export const DICT = { ...COUNTRY_ZH, ...RULE_ZH, ...UI, ...TEMPLATES };
 
 /* ---------- regex patterns: names, recursive pieces, odd shapes ---------- */
 const GREETING = { morning: "早上好", afternoon: "下午好", evening: "晚上好" };
-const STATUS_WORD = { Ready: "就绪", "Needs attention": "需要关注", "Action needed": "需要处理", "Not needed yet": "暂不需要" };
+const STATUS_WORD = { Ready: "就绪", "Needs attention": "需要关注", "Action needed": "需要处理", "Expires soon": "即将到期", "Needs action": "需要处理", "Not needed yet": "暂不需要" };
 
 export const PATTERNS = [
   [/^Good (morning|afternoon|evening), (.+)$/, (m) => `${GREETING[m[1]]}，${m[2]}`],

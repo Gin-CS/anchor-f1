@@ -23,7 +23,7 @@
 
 /* Chinese: system CJK faces after Inter (Inter has no CJK glyphs); small caps-style labels lose their tracking. */
 html:lang(zh-Hans) {
-  --font: "Inter", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", ui-sans-serif, system-ui, sans-serif;
+  --font: "Public Sans", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", ui-sans-serif, system-ui, sans-serif;
 }
 html:lang(zh-Hans) body {
   font-family: var(--font);

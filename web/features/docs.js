@@ -10,8 +10,8 @@ const NOUN = { passport: "Passport", visa: "Visa stamp", i20: "I-20", i94: "I-94
 const EDIT = { passport: "Edit passport", visa: "Edit visa stamp", i20: "Edit I-20", i94: "Edit I-94 record", ead: "Edit OPT card" };
 const STATUS = {
   ok: { pill: "doc-pill-ok", label: "Ready", icon: "check" },
-  warn: { pill: "risk-high", label: "Needs attention", icon: "alert" },
-  bad: { pill: "risk-critical", label: "Action needed", icon: "alert" },
+  warn: { pill: "risk-high", label: "Expires soon", icon: "alert" },
+  bad: { pill: "risk-critical", label: "Needs action", icon: "alert" },
   none: { pill: "cat", label: "Not needed yet", icon: "info" },
 };
 const COUNTRIES = [
@@ -113,8 +113,8 @@ function summary(statuses, docs, ctx) {
       }${notNeeded ? ` ${esc(notNeeded)} not needed yet.` : ""}</p>
     </div>
     <div class="doc-sum-cell">
-      <h2 class="doc-sum-label">${expired.length ? "Needs attention" : "Next expiry"}</h2>
-      ${expired.map((s) => `<p class="doc-sum-value doc-sum-expired"><strong>${icon("alert", 16)}${esc(NOUN[s.key])} ${esc(countdown(s.expires, ctx.today).text)}</strong></p>`).join("")}
+      <h2 class="doc-sum-label">${expired.length ? "Needs action" : "Next expiry"}</h2>
+      ${expired.map((s) => `<p class="doc-sum-value doc-sum-expired"><strong>${icon("alert", 16)} ${esc(NOUN[s.key])} ${esc(countdown(s.expires, ctx.today).text)}</strong></p>`).join("")}
       ${expired.length && r.nextExpiry ? `<p class="doc-sum-note">Next expiry: ${esc(SHORT[r.nextExpiry.key])}, ${esc(longDate(r.nextExpiry.date))} · ${esc(relDays(r.nextExpiry.date))}</p>` : next}
     </div>
     <div class="doc-sum-cell">
