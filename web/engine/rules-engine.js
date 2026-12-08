@@ -119,7 +119,9 @@ export function deriveDeadlines(p, today = todayISO()) {
       if (returnBy > expires) {
         item.severity = "critical";
         item.why += ` You return around ${returnBy}, after it expires, so get a new signature before your ${p.plannedTrip} flight.`;
-        item.date = addDays(p.plannedTrip, -3);
+        // Ask about two weeks before the flight (DSOs take 5-10 business days); if that has passed, today.
+        const ask = addDays(p.plannedTrip, -14);
+        item.date = ask > today ? ask : today;
         item.title = "Get a new I-20 travel signature before your trip";
       }
     }
@@ -182,6 +184,8 @@ export function deriveDeadlines(p, today = todayISO()) {
 }
 
 /** Status Shield: 100 minus penalties for open critical/high items that are close or overdue. */
+// Risks compound instead of simply adding up: each open risk removes its share of what is left,
+// so four urgent items read as "at risk" (about 40), not as zero.
 export function statusShield(items, today = todayISO()) {
   let score = 100;
   const reasons = [];
@@ -195,8 +199,9 @@ export function statusShield(items, today = todayISO()) {
     else if (d <= 21) pen = 8;
     else if (d <= 60) pen = 3;
     pen *= weight;
-    if (pen >= 4) reasons.push({ id: it.id, title: it.title, penalty: Math.round(pen) });
-    score -= pen;
+    const before = score;
+    score *= 1 - pen / 100;
+    if (pen >= 4) reasons.push({ id: it.id, title: it.title, penalty: Math.round(before - score) });
   }
   reasons.sort((a, b) => b.penalty - a.penalty);
   return { score: Math.max(0, Math.round(score)), reasons: reasons.slice(0, 4) };

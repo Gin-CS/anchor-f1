@@ -20,7 +20,12 @@ export function longDate(iso) {
   return `${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}, ${d.getUTCFullYear()}`;
 }
 
-export const isSixMonthExempt = (country) => SIX_MONTH_EXEMPT.has(String(country || "").trim());
+const EXEMPT_LOWER = new Set([...SIX_MONTH_EXEMPT].map((c) => c.toLowerCase()));
+const COUNTRY_ALIASES = { "south korea": "korea", "republic of korea": "korea", uk: "united kingdom", "great britain": "united kingdom", uae: "united arab emirates" };
+export const isSixMonthExempt = (country) => {
+  const c = String(country || "").trim().toLowerCase().replace(/\s+/g, " ");
+  return EXEMPT_LOWER.has(COUNTRY_ALIASES[c] || c);
+};
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
@@ -402,7 +407,9 @@ export function documentItems(docs, today) {
   const p = d.passport;
   if (isValidISO(p?.expires) && p.expires <= addMonths(today, 24)) {
     const country = String(p.country || "").trim();
-    const renewBy = addMonths(p.expires, -6);
+    // Six months ahead is the target; if that already passed, give a realistic date a month out instead of an overdue item.
+    const sixAhead = addMonths(p.expires, -6);
+    const renewBy = sixAhead > today ? sixAhead : addDays(today, 30) < p.expires ? addDays(today, 30) : today;
     out.push(
       item("passport-validity", {
         id: "doc-passport-renew",
@@ -424,7 +431,7 @@ export function documentItems(docs, today) {
 
   if (visa.status === "bad" && trip) {
     const post = String(d.visa.issuedAt || "").trim();
-    const bookBy = addDays(trip.depart, -30);
+    const bookBy = addDays(trip.depart, -7);
     out.push(
       item("visa-stamp", {
         id: "doc-visa-appointment",

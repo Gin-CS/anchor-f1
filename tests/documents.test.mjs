@@ -30,7 +30,7 @@ test("documentStatus always returns the five documents in order with the full sh
 test("demo documents: passport ok, visa blocks the Taiwan trip, I-20 needs a signature, I-94 ok, no EAD", () => {
   const byKey = Object.fromEntries(documentStatus(DOCUMENTS, TODAY).map((s) => [s.key, s]));
   assert.equal(byKey.passport.status, "ok");
-  assert.equal(byKey.passport.daysLeft, 462);
+  assert.equal(byKey.passport.daysLeft, 163);
   assert.equal(byKey.visa.status, "bad");
   assert.equal(byKey.visa.daysLeft, -8);
   assert.equal(byKey.visa.pctLeft, 0);
@@ -189,13 +189,13 @@ test("documentItems for the demo documents: passport renewal and visa appointmen
 
   const [passport, visa] = items;
   assert.equal(passport.title, "Renew passport");
-  assert.equal(passport.date, "2027-09-14");
+  assert.equal(passport.date, "2027-01-07", "six months ahead already passed, so a month out");
   assert.equal(passport.severity, "high");
   assert.equal(passport.ruleId, "passport-validity");
 
   assert.equal(visa.title, "Book a visa appointment before your trip");
-  // 30 days before the Dec 19 departure has already passed, so it is due today.
-  assert.equal(visa.date, TODAY);
+  // A week before the Dec 19 departure, the same due date Travel check uses.
+  assert.equal(visa.date, "2026-12-12");
   assert.equal(visa.severity, "critical");
   assert.equal(visa.ruleId, "visa-stamp");
   assert.ok(visa.steps.some((s) => s.includes("AIT Taipei")));
@@ -210,10 +210,10 @@ test("documentItems for the demo documents: passport renewal and visa appointmen
   assert.equal(items.some((i) => /signature/i.test(i.title)), false, "I-20 signature item belongs to the rules engine");
 });
 
-test("documentItems: visa appointment is 30 days before departure when that is still ahead", () => {
+test("documentItems: visa appointment is a week before departure", () => {
   const trip = { destination: "Taiwan", depart: "2027-03-20", return: "2027-04-02" };
   const visa = documentItems(docsWith({ trip }), TODAY).find((i) => i.id === "doc-visa-appointment");
-  assert.equal(visa.date, "2027-02-18");
+  assert.equal(visa.date, "2027-03-13");
 });
 
 test("documentItems: passport renewal only appears within 2 years of expiry", () => {

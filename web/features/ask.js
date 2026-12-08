@@ -1,5 +1,25 @@
 // Ask Anchor: a chat grounded only in the official rule library and the student's own deadlines.
 import { answerOffline, buildProfile } from "../engine/ask-offline.js";
+import { travelCheck } from "../engine/travel.js";
+
+const TRAVEL_RULES = new Set(["visa-stamp", "i20-travel", "passport-validity", "avr", "five-month-absence"]);
+const TRAVEL_WORDS = /\b(travel|trip|fly|flight|home|abroad|leave|re-?enter|come back|winter break)\b|回国|回家|旅行|出国|机票/i;
+
+// For a travel question with a trip on file, lead with the same verdict Travel check shows.
+function tripLead(question, result, ctx) {
+  const trip = ctx.documents?.trip;
+  if (!trip || !TRAVEL_WORDS.test(question) || !(result.citations || []).some((id) => TRAVEL_RULES.has(id))) return "";
+  try {
+    const r = travelCheck({ documents: ctx.documents, trip, today: ctx.today, programEnd: ctx.documents?.i20?.programEnd || ctx.persona?.programEnd });
+    const fails = r.checks.filter((c) => c.status === "fail").map((c) => c.label);
+    const where = trip.destination ? ` to ${trip.destination}` : "";
+    if (r.verdict === "go") return `Yes: your trip${where} passes every re-entry check.`;
+    if (!fails.length) return `Probably, with care: your trip${where} has items to double-check in Travel check.`;
+    return `Not yet: your trip${where} fails ${fails.length} re-entry ${fails.length === 1 ? "check" : "checks"} (${fails.join(", ")}). Travel check has the fix plan.`;
+  } catch {
+    return "";
+  }
+}
 
 export const meta = { id: "ask", label: "Ask Anchor" };
 
@@ -29,7 +49,7 @@ let probing = null;
 
 // ctx is a snapshot taken at render time; opened directly on #ask it can still say "checking" with no agent.
 const engineOf = (ctx) => {
-  if (engineSeen === "qoder") return "qoder";
+  if (engineSeen) return engineSeen;
   return ctx.engine === "checking" || !ctx.engine ? engineSeen || "checking" : ctx.engine;
 };
 const askFn = (ctx) => ctx.agent?.askAnchor || agentMod?.askAnchor || null;
@@ -42,6 +62,7 @@ function setEngine(engine) {
 
 // The shared status check gives up after 4 s, but the server's own CLI probe can take longer. Ask once more, patiently.
 function recheckEngine() {
+  if (agentMod?.NO_SERVER) return;
   fetch("api/health", { cache: "no-store", signal: AbortSignal.timeout(25_000) })
     .then((response) => (response.ok ? response.json() : null))
     .then((data) => data?.engine === "qoder" && setEngine("qoder"))
@@ -118,13 +139,22 @@ function answerHTML(msg, ctx) {
       : `<span class="pill plain ask-conf ask-conf-check">${icon("info", 12)}Check with your DSO</span>`;
   const engine = live
     ? `<span class="ask-engine ask-engine-live">${icon("spark", 12)}Qoder · live${seconds ? ` · ${seconds}s` : ""}</span>`
-    : `<span class="ask-engine"${result.reason ? ` title="${esc(result.reason)}"` : ""}>${icon("cpu", 12)}Offline engine</span>`;
+    : `<span class="ask-engine">${icon("cpu", 12)}Offline engine</span>`;
   const fallback =
     !live && msg.expectedLive && result.reason
-      ? `<p class="ask-fallback">${icon("offline", 13)}<span>Live answer unavailable (${esc(result.reason)}). The offline engine answered instead.</span></p>`
+      ? `<p class="ask-fallback">${icon("offline", 13)}<span>Live AI is unavailable right now, so the offline rule engine answered. Same rules, same sources.</span></p>`
       : "";
 
-  return `<p class="ask-text"><span class="sr-only">Anchor answered: </span>${esc(result.answer)}</p>${cites}${related}<div class="ask-meta">${confidence}${engine}</div>${fallback}`;
+  // Lead with the first sentence in bold so the verdict reads at a glance, then the detail.
+  const text = String(result.answer || "");
+  const cut = text.search(/[.!?](\s|$)/);
+  let lead = cut > 0 && cut < text.length - 2 ? text.slice(0, cut + 1) : text;
+  let rest = lead === text ? "" : text.slice(cut + 1).trim();
+  if (result.lead) {
+    lead = result.lead;
+    rest = text;
+  }
+  return `<p class="ask-text"><span class="sr-only">Anchor answered: </span><strong class="ask-lead">${esc(lead)}</strong>${rest ? ` ${esc(rest)}` : ""}</p>${cites}${related}<div class="ask-meta">${confidence}${engine}</div>${fallback}`;
 }
 
 function msgHTML(msg, index, ctx) {
@@ -167,7 +197,7 @@ export function view(ctx) {
     <div class="ask-thread" id="askThread" role="log" aria-live="polite" aria-relevant="additions" aria-label="Conversation with Anchor">${threadHTML(ctx)}</div>
     <form class="ask-composer" data-ask-form>
       <label class="sr-only" for="askInput">Your question for Anchor</label>
-      <textarea id="askInput" rows="1" maxlength="${MAX_QUESTION}" placeholder="Ask about work, travel, OPT, taxes…" enterkeyhint="send" ${busy}>${esc(draft)}</textarea>
+      <textarea id="askInput" rows="1" maxlength="${MAX_QUESTION}" placeholder="Ask about work, travel, OPT…" enterkeyhint="send" ${busy}>${esc(draft)}</textarea>
       <button class="btn btn-primary ask-send" type="submit" aria-label="Send question" ${busy}>${icon("arrow", 16)}</button>
     </form>
     <p class="ask-foot"><span>${FOOTER}</span><span class="ask-hint" aria-hidden="true"><span class="kbd">Enter</span> to send · <span class="kbd">Shift</span> <span class="kbd">Enter</span> for a new line</span></p>
@@ -285,10 +315,16 @@ async function ask(raw) {
     .map((id) => list.find((item) => item.id === id))
     .filter(Boolean)
     .map(({ id, title, date }) => ({ id, title, date }));
-  convo.push({ role: "anchor", result: { ms: Date.now() - pending.startedAt, ...result }, related, expectedLive: live });
+  const lead = tripLead(question, result, ctx);
+  convo.push({ role: "anchor", result: { ms: Date.now() - pending.startedAt, ...result, lead }, related, expectedLive: live });
   pending = null;
   stopTicker();
   if (result.engine === "qoder") setEngine("qoder");
+  else if (live) {
+    // Live mode failed: say so honestly from now on instead of showing a "live" badge.
+    if (result.reason) console.info("[anchor] live answer unavailable:", result.reason);
+    setEngine("offline");
+  }
   if (!paint({ scroll: true, focus: true })) latestCtx?.toast?.("Anchor answered. Open Ask Anchor to read it.");
 }
 
@@ -310,7 +346,10 @@ export function mount(root, ctx) {
     "click",
     (e) => {
       const chip = e.target.closest("[data-ask-q]");
-      if (chip) ask(chip.dataset.askQ);
+      if (chip) {
+        ask(chip.dataset.askQ);
+        root.querySelector("#askInput")?.focus({ preventScroll: true });
+      }
       else if (e.target.closest("[data-ask-clear]")) clearConversation();
     },
     opts,

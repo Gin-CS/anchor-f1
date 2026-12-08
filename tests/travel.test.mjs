@@ -219,3 +219,17 @@ test("the DSO email uses a real SEVIS ID and asks for confirmation when nothing 
   assert.doesNotMatch(body, /I also wanted to mention/);
   assert.doesNotMatch(subject, /signature request/);
 });
+
+test("automatic revalidation needs an unexpired I-94 and excludes state-sponsor nationals", () => {
+  const mexico = { destination: "Mexico", depart: "2026-12-19", return: "2026-12-29" };
+  const base = structuredClone(DOCUMENTS);
+  base.i20.travelSigned = "2026-12-01";
+  const check = (docs) => travelCheck({ documents: docs, trip: mexico, today: "2026-12-08", programEnd: "2027-05-14" }).checks.find((c) => c.id === "visa");
+  assert.equal(check(base).status, "pass", "AVR covers a 10-day Mexico trip");
+  const syria = structuredClone(base);
+  syria.passport.country = "Syria";
+  assert.equal(check(syria).status, "fail", "AVR is not available to Syrian nationals");
+  const oldI94 = structuredClone(base);
+  oldI94.i94.admitUntil = "2026-12-01";
+  assert.equal(check(oldI94).status, "fail", "AVR needs an unexpired I-94");
+});

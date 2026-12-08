@@ -208,7 +208,7 @@ export function view(ctx) {
           <textarea id="tcMailBody" data-tc-body rows="14" spellcheck="true"></textarea>
         </div>
         <div class="tc-dialog-foot">
-          <span class="tc-copy-status" role="status" data-tc-copy-status></span>
+          <span class="tc-copy-status" role="status" data-tc-copy-status>Check the details and fill in anything in [brackets] before you send it.</span>
           <button class="btn" type="button" data-tc="close">Close</button>
           <button class="btn btn-primary" type="button" data-tc="copy">${ic(ctx, "copy")}<span data-tc-copy-label>Copy</span></button>
         </div>
@@ -278,7 +278,7 @@ export function mount(root, ctx) {
     if (draftCache.key !== key) draftCache = { key, ...draftDsoEmail({ persona: ctx.persona, documents, trip, checks: r.checks }) };
     subject.value = draftCache.subject;
     body.value = draftCache.body;
-    copyStatus.textContent = "";
+    copyStatus.textContent = "Check the details and fill in anything in [brackets] before you send it.";
     copyLabel.textContent = "Copy";
     if (typeof dialog.showModal === "function") dialog.showModal();
     else dialog.setAttribute("open", "");
@@ -298,7 +298,7 @@ export function mount(root, ctx) {
       ctx.toast("Email copied. Anchor did not send anything.");
       copyTimer = setTimeout(() => {
         copyLabel.textContent = "Copy";
-        copyStatus.textContent = "";
+        copyStatus.textContent = "Check the details and fill in anything in [brackets] before you send it.";
       }, 2400);
     } else {
       body.focus();
@@ -310,8 +310,16 @@ export function mount(root, ctx) {
   function addPlan() {
     const r = runCheck(ctx, documents, trip);
     if (!r.fixPlan.length) return;
-    ctx.addItems(r.fixPlan);
-    ctx.toast(`Added ${r.fixPlan.length} ${r.fixPlan.length === 1 ? "step" : "steps"} to your timeline.`);
+    // A step whose rule already has an open item on the timeline (from the rule engine or My Documents) is not added twice.
+    const covered = new Set((ctx.allItems?.() || []).filter((i) => !i.done && i.ruleId).map((i) => i.ruleId));
+    const fresh = r.fixPlan.filter((step) => !step.ruleId || !covered.has(step.ruleId));
+    ctx.addItems(fresh);
+    const skipped = r.fixPlan.length - fresh.length;
+    ctx.toast(
+      fresh.length
+        ? `Added ${fresh.length} ${fresh.length === 1 ? "step" : "steps"} to your timeline${skipped ? ` (${skipped} already there)` : ""}.`
+        : "Every step is already on your timeline.",
+    );
     ctx.rerender();
     root.querySelector("[data-tc-focus]")?.focus();
   }

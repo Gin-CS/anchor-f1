@@ -151,6 +151,13 @@ function startProbe() {
   return probeInFlight;
 }
 
+// A failed live call means the CLI can't answer right now (for example no credits): report offline until the next probe.
+function markOffline() {
+  if (engine !== "offline") log("agent engine: offline (live call failed)");
+  engine = "offline";
+  lastProbeAt = Date.now();
+}
+
 async function ensureProbe() {
   if (probeInFlight) return probeInFlight;
   if (lastProbeAt && Date.now() - lastProbeAt < PROBE_TTL) return engine === "qoder";
@@ -680,6 +687,7 @@ async function handleAgent(req, res) {
   try {
     const rules = await loadRules();
     const rulesById = Object.fromEntries(rules.map((rule) => [rule.id, rule]));
+    if (!(await ensureProbe())) throw new Error("Qoder CLI is not available");
     const prompt = buildPrompt(rules, text.slice(0, MAX_TEXT), today);
     const { code, out, err, timedOut } = await runCli(
       ["qodercli", "-p", prompt, "--tools", "", "-o", "json", "--no-session-persistence"],
@@ -710,7 +718,9 @@ async function handleAgent(req, res) {
   } catch (error) {
     const message = cleanMessage(error && error.message) || "Agent failed";
     log(`agent error: ${message}`);
-    sendJson(res, 502, { error: message });
+    markOffline();
+    // Details stay in the server log; the browser only needs to know it should fall back.
+    sendJson(res, 502, { error: "Live agent unavailable" });
   }
 }
 
@@ -817,10 +827,8 @@ async function handleAsk(req, res) {
   let rules = [];
   try {
     rules = await loadRules();
-    // A fresh failed health probe means the CLI is unavailable: answer offline at once instead of waiting on it.
-    if (lastProbeAt && Date.now() - lastProbeAt < PROBE_TTL && engine !== "qoder" && !probeInFlight) {
-      throw new Error("Qoder CLI is not available");
-    }
+    // Check (or reuse) the health probe first, so an unavailable CLI answers offline at once instead of after a failed call.
+    if (!(await ensureProbe())) throw new Error("Qoder CLI is not available");
 
     const { code, out, err, timedOut } = await runCli(
       ["qodercli", "-p", buildAskPrompt(rules, input), "--tools", "", "-o", "json", "--no-session-persistence"],
@@ -850,8 +858,9 @@ async function handleAsk(req, res) {
     log(`ask: ${clean.citations.length} citation(s) in ${ms} ms`);
     sendJson(res, 200, { ...clean, engine: "qoder", ms });
   } catch (error) {
-    const reason = cleanMessage(error && error.message).slice(0, 160) || "Live answer failed";
-    log(`ask fallback: ${reason}`);
+    log(`ask fallback: ${cleanMessage(error && error.message).slice(0, 300) || "Live answer failed"}`);
+    markOffline();
+    const reason = "Live AI unavailable";
     const offline = answerOffline(input.question, { rules, items: input.items, profile: input.profile, today: input.today });
     sendJson(res, 200, { ...offline, engine: "offline", reason, ms: Date.now() - started });
   }

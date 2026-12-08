@@ -39,7 +39,11 @@ function todayLocal() {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
+// The public demo is static hosting with no API server: skip the calls instead of logging failed requests.
+export const NO_SERVER = typeof location !== "undefined" && /\.github\.io$/i.test(location.hostname);
+
 async function getJson(resource, init = {}, timeoutMs = 8000) {
+  if (NO_SERVER && String(resource).startsWith("api/")) throw new Error("No API server on static hosting");
   const response = await fetch(resource, {
     ...init,
     cache: "no-store",
@@ -226,7 +230,7 @@ export async function askAnchor(question, context = {}) {
     const result = answerOffline(text, { rules, items, documents: context.documents, profile: context.profile, today });
     return { ...result, ms: Date.now() - started, ...(reason ? { reason } : {}) };
   };
-  if (!text || askEndpointMissing) return offline("");
+  if (!text || askEndpointMissing || NO_SERVER) return offline("");
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), ASK_TIMEOUT_MS);

@@ -128,7 +128,10 @@ const STEP_HINTS = [
 
 const state = {
   done: new Set(store.get("done", [])),
-  added: store.get("added", []),
+  added: (() => {
+    const a = store.get("added", []);
+    return Array.isArray(a) ? a : [];
+  })(),
   filter: "all",
   agent: null,
   agentLoaded: false,
@@ -154,7 +157,20 @@ const state = {
 };
 let lastRoute = null;
 
-const baseProfile = () => ({ ...PERSONA, moveDate: "2026-12-02", plannedReturn: "2027-01-12" });
+// The rule engine reads the saved documents, so editing My Documents moves the timeline too.
+const baseProfile = () => {
+  const d = loadDocuments() || {};
+  const iso = (v, fallback) => (isISO(v) ? v : fallback);
+  return {
+    ...PERSONA,
+    moveDate: "2026-12-02",
+    programEnd: iso(d.i20?.programEnd, PERSONA.programEnd),
+    i20TravelSigned: iso(d.i20?.travelSigned, PERSONA.i20TravelSigned),
+    plannedTrip: d.trip ? iso(d.trip.depart, undefined) : undefined,
+    plannedReturn: d.trip ? iso(d.trip.return, undefined) : undefined,
+    onOPT: Boolean(d.ead),
+  };
+};
 
 /* ---------- feature modules (web/features/*.js) ---------- */
 function loadDocuments() {
@@ -175,6 +191,7 @@ function featureCtx() {
       } catch {}
     },
     baseItems: () => baseItems(),
+    allItems: () => allItems(),
     engine: state.engine || "offline",
     agent: state.agent,
     rules: RULE_BY_ID,

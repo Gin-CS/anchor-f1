@@ -113,9 +113,9 @@ function summary(statuses, docs, ctx) {
       }${notNeeded ? ` ${esc(notNeeded)} not needed yet.` : ""}</p>
     </div>
     <div class="doc-sum-cell">
-      <h2 class="doc-sum-label">Next expiry</h2>
-      ${next}
-      ${expired.map((s) => `<p class="doc-sum-note doc-sum-expired">${icon("alert", 13)}${esc(NOUN[s.key])} ${esc(countdown(s.expires, ctx.today).text)}</p>`).join("")}
+      <h2 class="doc-sum-label">${expired.length ? "Needs attention" : "Next expiry"}</h2>
+      ${expired.map((s) => `<p class="doc-sum-value doc-sum-expired"><strong>${icon("alert", 16)}${esc(NOUN[s.key])} ${esc(countdown(s.expires, ctx.today).text)}</strong></p>`).join("")}
+      ${expired.length && r.nextExpiry ? `<p class="doc-sum-note">Next expiry: ${esc(SHORT[r.nextExpiry.key])}, ${esc(longDate(r.nextExpiry.date))} · ${esc(relDays(r.nextExpiry.date))}</p>` : next}
     </div>
     <div class="doc-sum-cell">
       <h2 class="doc-sum-label">Trip on file</h2>
