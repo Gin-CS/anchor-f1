@@ -196,7 +196,7 @@ function ruleBlock(s, ctx) {
       const rule = c.ruleId ? ctx.rules[c.ruleId] : null;
       const title = c.title || rule?.title || "Rule";
       const quote = c.quote ?? rule?.quote;
-      return `<li><strong>${esc(title)}</strong>${rule?.summary ? `<p>${esc(rule.summary)}</p>` : ""}${quote ? `<blockquote>${esc(quote)}</blockquote>` : ""}
+      return `<li><strong>${esc(title)}</strong>${rule?.summary ? `<p>${esc(rule.summary)}</p>` : ""}${quote ? (c.note ? `<p class="doc-rule-note">${esc(quote)}</p>` : `<blockquote>${esc(quote)}</blockquote>`) : ""}
         <div class="doc-rule-src">${sourceChip(c.source)}<span>${esc(c.source?.label || "")}</span></div></li>`;
     })
     .join("");

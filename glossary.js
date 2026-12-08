@@ -77,6 +77,8 @@ function show(e) {
   tip.style.top = `${top}px`;
 }
 function hide(e) {
+  // On touch screens pointerout fires right after the tap; let focusout or scrolling close the tip instead.
+  if (e.pointerType === "touch") return;
   if (tip && e.target.closest?.("abbr.term")) tip.hidden = true;
 }
 if (typeof document !== "undefined") {

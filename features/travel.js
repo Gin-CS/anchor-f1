@@ -340,10 +340,20 @@ export function mount(root, ctx) {
     else if (act === "add-plan") addPlan();
   });
 
-  // Opened from Today's "Email your DSO": show the drafted email right away.
+  // Opened from Today's "Email your DSO": show the drafted email right away, and go back to Today when it closes.
   if (sessionStorage.getItem("anchor.openDsoEmail")) {
     sessionStorage.removeItem("anchor.openDsoEmail");
-    if (el.querySelector('[data-tc="email"]')) openEmail();
+    if (el.querySelector('[data-tc="email"]')) {
+      dialog.addEventListener(
+        "close",
+        () => {
+          location.hash = "#today";
+          setTimeout(() => document.querySelector('[data-act="dso-email"]')?.focus(), 400);
+        },
+        { once: true },
+      );
+      openEmail();
+    }
   }
 }
 

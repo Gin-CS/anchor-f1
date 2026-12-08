@@ -4,7 +4,7 @@ export const PERSONA = {
   name: "Mei Lin",
   initials: "ML",
   school: "UC Berkeley",
-  program: "B.A. Data Science, junior",
+  program: "B.A. Data Science, senior",
   country: "Taiwan",
   visa: "F-1",
   programEnd: "2027-05-14",
@@ -23,7 +23,7 @@ export const DOCUMENTS = {
   visa: { type: "F-1", issuedAt: "AIT Taipei", issued: "2023-08-01", expires: "2026-11-30", entries: "M" },
   i20: { sevisId: "N00•••• 7730", school: "UC Berkeley", programStart: "2023-08-23", programEnd: "2027-05-14", travelSigned: "2026-01-08" },
   i94: { classOfAdmission: "F-1", admitUntil: "D/S", lastEntry: "2026-08-12" },
-  ead: null, // no OPT card yet: she is a junior
+  ead: null, // no OPT card yet: she graduates in May 2027
   trip: { destination: "Taiwan", depart: "2026-12-19", return: "2027-01-12" },
 };
 

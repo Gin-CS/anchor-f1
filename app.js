@@ -51,8 +51,16 @@ function relDays(iso) {
 }
 const when = (iso) => (isISO(iso) ? `${shortDate(iso)} · ${relDays(iso)}` : "No date");
 // Engine and agent text embeds ISO dates ("You moved on 2026-12-02"); show them the way the rest of the UI does.
+// Dates inside sentences carry the year when it differs from today's, so "signed Jan 8" and "expires Jan 8, 2027"
+// never read like a contradiction.
 const humanDates = (s) =>
-  String(s ?? "").replace(/\b\d{4}-\d{2}-\d{2}\b/g, (m) => (Number.isNaN(parseDate(m).getTime()) ? m : shortDate(m)));
+  // Only free-standing dates: not inside file names like morning-brief-2026-12-04.md.
+  String(s ?? "").replace(/(?<![\w/-])\d{4}-\d{2}-\d{2}(?![\w-]|\.\w)/g, (m) => {
+    const d = parseDate(m);
+    if (Number.isNaN(d.getTime())) return m;
+    const y = d.getUTCFullYear();
+    return y !== parseDate(TODAY).getUTCFullYear() ? `${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}, ${y}` : shortDate(m);
+  });
 const txt = (s) => esc(humanDates(s));
 const LIVE_CLOCK = new URLSearchParams(location.search).get("clock") === "live";
 const utcDate = (iso, opts) => parseDate(iso).toLocaleDateString("en-US", { ...opts, timeZone: "UTC" });
@@ -339,7 +347,7 @@ function viewToday() {
       <p class="sub">${crit.length ? `${crit.length} deadline${crit.length > 1 ? "s" : ""} could affect your visa status soon. Everything else is on track.` : "Nothing status-critical in the next two weeks."}</p>
     </div>
     <div class="chips">
-      <button class="btn" type="button" data-act="ics">${icon("calendar")}Add to Google Calendar</button>
+      <button class="btn" type="button" data-act="ics" title="Downloads a calendar file you can import into Google Calendar">${icon("calendar")}Add to Google Calendar</button>
       <a class="btn btn-primary" href="#inbox">${icon("inbox")}Add from an email</a>
     </div>
   </header>
@@ -360,11 +368,16 @@ function viewToday() {
           <div class="shield-state" style="color:${ringC}">${stateTxt}</div>
           <div class="shield-note">${shield.reasons.length ? "What is pulling your score down:" : "No open critical items in the next 60 days."}</div>
           <ul class="reasons">${shield.reasons
-            .map((r) => `<li><span>${txt(r.title)}</span><span class="pen">−${r.penalty}</span></li>`)
+            .map((r, i, all) => {
+              // Small risks are not listed one by one, so their total gets its own row. A gap of one point is only
+              // rounding, which goes into the last row so the list always adds up to the score.
+              const gap = 100 - score - all.reduce((n, x) => n + x.penalty, 0);
+              const pen = i === all.length - 1 && Math.abs(gap) <= 1 ? r.penalty + gap : r.penalty;
+              return `<li><span>${txt(r.title)}</span><span class="pen">−${pen}</span></li>`;
+            })
             .join("")}${(() => {
-            // Small risks are not listed one by one; show their total so the list adds up to the score.
             const rest = 100 - score - shield.reasons.reduce((n, r) => n + r.penalty, 0);
-            return rest > 0 ? `<li class="reasons-rest"><span>Other open deadlines</span><span class="pen">−${rest}</span></li>` : "";
+            return rest > 1 ? `<li class="reasons-rest"><span>Other open deadlines</span><span class="pen">−${rest}</span></li>` : "";
           })()}</ul>
         </div>
       </div>
@@ -539,12 +552,20 @@ function traceRow(t, i) {
 }
 
 // An agent result and a timeline item are the same deadline when the date matches and so does the title or the rule.
-const timelineMatch = (it, timeline) =>
-  isISO(it.date) ? timeline.find((e) => e.date === it.date && (e.title === it.title || (it.ruleId && e.ruleId === it.ruleId))) : undefined;
+// The same deadline: same date and title, or the same rule within three weeks (the agent may estimate the date
+// differently from the rule engine, e.g. "before the Dec 19 trip" vs "today").
+const sameDeadline = (a, b) =>
+  isISO(a.date) &&
+  isISO(b.date) &&
+  ((a.date === b.date && a.title === b.title) || (a.ruleId && a.ruleId === b.ruleId && Math.abs(daysBetween(a.date, b.date)) <= 21));
+const timelineMatch = (it, timeline) => (isISO(it.date) ? timeline.find((e) => sameDeadline(it, e)) : undefined);
 
-function resultCard(it, idx, timeline) {
+function resultCard(found, idx, timeline) {
+  const match = timelineMatch(found, timeline);
+  // Once matched, show the timeline's own title and date so Inbox and Today never disagree.
+  const it = match ? { ...found, title: match.title, date: match.date } : found;
   const valid = isISO(it.date);
-  const onTimeline = timelineMatch(it, timeline);
+  const onTimeline = match;
   const added = state.resultAdded.has(idx);
   // Once a deadline is on the timeline, show the timeline's risk so the two screens never disagree.
   const r = onTimeline ? risk(onTimeline) : valid ? risk(it) : it.severity || "medium";
@@ -963,16 +984,14 @@ function exportICS() {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-  toast(`Exported ${open.length} open deadlines to your calendar file.`);
+  toast(`Downloaded ${open.length} open deadlines. In Google Calendar, choose Settings, then Import.`);
 }
 
 function addResult(idx, quiet = false) {
   const it = state.results[idx];
   if (!it || state.resultAdded.has(idx) || !isISO(it.date)) return false;
   const existing = allItems();
-  const sameDeadline = (e) =>
-    e.date === it.date && (e.title === it.title || (it.ruleId && e.ruleId === it.ruleId));
-  if (existing.some(sameDeadline)) {
+  if (existing.some((e) => sameDeadline(it, e))) {
     state.resultAdded.add(idx);
     if (!quiet) toast("Already on your timeline.");
     return false;
