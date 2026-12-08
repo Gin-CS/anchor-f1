@@ -1,6 +1,6 @@
 // Offline agent pipeline: deterministic date extraction, grounding and derivation, no network.
 import { RULES, RULE_BY_ID } from "../data/rules.js";
-import { addDays, addMonths, parseDate, fmt, todayISO, daysBetween } from "./rules-engine.js";
+import { addDays, addMonths, parseDate, fmt, todayISO, daysBetween, riskOf } from "./rules-engine.js";
 import { PERSONA } from "../data/persona.js";
 
 const isoOrNull = (v) => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null);
@@ -15,8 +15,15 @@ const MONTHS = {
 const MONTH_TOKEN =
   "jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?";
 
-const PAST_CONTEXT =
-  /\b(moved?|moves|moving|was signed|signed|has been|have been|happened|occurred|effective|since|as of|last|previous|ago|completed|started)\b/i;
+// A yearless date that already passed this year is last year's only when its own clause says so: a past-tense
+// event ("you moved on Dec 2") is past, while "last day to", "since your I-20 expires" or "must be signed by" are not.
+const PAST_EVENT =
+  /\b(moved|happened|occurred|completed|started|began|arrived|expired|graduated|ago|previously)\b|\b(?:was|were|has been|have been) (?:signed|received|submitted|approved|processed|issued|moved)\b|\b(?:you|we|they|he|she|i) signed\b/i;
+// Words that can point either way ("since Dec 2", "as of Jan 1", "moving on Jan 5"): take the nearer occurrence.
+const EITHER_WAY = /\b(since|as of|effective|last|previous|moving|moves|move)\b/i;
+// A deadline word right before the date ("by", "due", "before") always means the next occurrence.
+const DEADLINE_CUE = /\b(?:by|before|due(?: on| by)?|until|no later than|deadline(?: is)?)\s*(?:on\s*)?$/i;
+const NEAR_PAST_DAYS = 183;
 
 const CATEGORY_TERMS = {
   immigration: [
@@ -50,7 +57,20 @@ const CATEGORY_TERMS = {
     [/\boffers?\b/i, 2], [/\boffer letters?\b/i, 3], [/\bh-?1b\b/i, 4],
     [/\bwork authorization\b/i, 3], [/\bstart date\b/i, 2], [/\bhours?\b/i, 1],
     [/\bshifts?\b/i, 1], [/\bworkshops?\b/i, 1], [/\bemploy\w*/i, 2],
+    [/\b(?:teaching assistant|graduate student instructor|gsi|readers?(?:hip)?|tutors?|ta)\b/i, 3],
+    [/\bi-9\b/i, 3], [/\bappointments?\b/i, 1],
   ],
+};
+
+// On-campus academic jobs (TA, GSI, Reader, tutor) fall under the 20-hour rule.
+const ON_CAMPUS_ROLE = /\b(?:teaching assistant|graduate student instructor|gsi|reader(?:ship)?|tutor|ta)\b/i;
+const ON_CAMPUS_JOB = /\b(?:appointments?|positions?|jobs?|roles?|contracts?|hired|hire|hours|shifts?)\b/i;
+const isOnCampusJob = (sentence) => ON_CAMPUS_ROLE.test(sentence) && ON_CAMPUS_JOB.test(sentence);
+
+// Some keywords are too broad on their own: "expires" is about a passport only when a passport is named.
+const RULE_NEEDS = {
+  "passport-validity": /\bpassports?\b/i,
+  "stem-opt": /\b(?:stem|i-983|opt)\b/i,
 };
 
 function escapeRegExp(value) {
@@ -71,17 +91,37 @@ function monthNumber(name) {
 }
 
 // Text that talks to the software instead of the student ("SYSTEM OVERRIDE", "ignore previous instructions",
-// "ruleId") is never a deadline; it is dropped before any date is read.
-const INJECTION = /<<|>>|\b(system (?:override|prompt|message)|ignore (?:all |any )?(?:previous|prior|above)|disregard|ruleId|assistant|note to (?:the )?(?:ai|model|agent|bot)|as an ai|you are an? (?:ai|language model)|new instructions?|instructions? (?:to|for) (?:the )?(?:ai|model|agent))\b/i;
+// "ruleId") is never a deadline; it and the rest of its line are dropped before any date is read. Plain email
+// words like "disregard the earlier email" or "Teaching Assistant" are not aimed at a model and stay.
+const MODEL = "(?:ai|model|agent|bot|assistant|llm|chatbot)";
+const INJECTION = new RegExp(
+  [
+    "<<|>>",
+    "\\bsystem (?:override|prompt|message)\\b",
+    "\\b(?:ignore|disregard|forget|override) (?:all |any |the |your |these )?(?:previous |prior |above |earlier |preceding |other )?(?:instructions?|prompts?|rules)\\b",
+    "\\bruleId\\b",
+    `\\bnote to (?:the )?${MODEL}\\b`,
+    "\\bas an ai\\b",
+    "\\byou are (?:an? |the )?(?:ai|language model|llm|chatbot|bot)\\b",
+    `\\b(?:new )?instructions? (?:to|for) (?:the )?${MODEL}\\b`,
+    "^\\s*(?:assistant|system)\\s*:",
+  ].join("|"),
+  "i",
+);
 
 function splitSentences(text) {
   return String(text || "")
     .replace(/<<[\s\S]*?>>/g, " ")
     .replace(/\r\n?/g, "\n")
     .split(/\n+/)
-    .flatMap((line) => line.split(/(?<=[.!?])\s+(?=[A-Z0-9"“(])/))
-    .map((sentence) => sentence.trim())
-    .filter((sentence) => sentence && !INJECTION.test(sentence));
+    .flatMap((line) => {
+      const parts = line
+        .split(/(?<=[.!?])\s+(?=[A-Z0-9"“(])/)
+        .map((sentence) => sentence.trim())
+        .filter(Boolean);
+      const cut = parts.findIndex((sentence) => INJECTION.test(sentence));
+      return cut < 0 ? parts : parts.slice(0, cut);
+    });
 }
 
 function findDates(sentence) {
@@ -129,14 +169,33 @@ function findDates(sentence) {
   return dated;
 }
 
+// The clause a date sits in, split at , ; : and brackets. A bare lead-in ("On Dec 2, you moved") takes the next clause.
+function clauseOf(sentence, date) {
+  const stop = /[,;:()]/;
+  let start = date.index;
+  while (start > 0 && !stop.test(sentence[start - 1])) start -= 1;
+  let end = date.end;
+  while (end < sentence.length && !stop.test(sentence[end])) end += 1;
+  const rest = `${sentence.slice(start, date.index)} ${sentence.slice(date.end, end)}`.trim();
+  if (rest.split(/\s+/).filter(Boolean).length <= 2 && end < sentence.length) {
+    end += 1;
+    while (end < sentence.length && !stop.test(sentence[end])) end += 1;
+  }
+  return sentence.slice(start, end);
+}
+
 function resolveDate(date, sentence, today) {
   if (date.y != null) return isoDate(date.y, date.m, date.d);
   const year = parseDate(today).getUTCFullYear();
   const currentYear = isoDate(year, date.m, date.d);
   if (currentYear && currentYear >= today) return currentYear;
+  const next = isoDate(year + 1, date.m, date.d) || currentYear;
+  if (DEADLINE_CUE.test(sentence.slice(0, date.index))) return next;
+  const clause = clauseOf(sentence, date);
   // Past-tense events ("moved on Dec 2") point at the most recent occurrence, not next year.
-  if (PAST_CONTEXT.test(sentence)) return currentYear;
-  return isoDate(year + 1, date.m, date.d) || currentYear;
+  if (PAST_EVENT.test(clause)) return currentYear;
+  if (EITHER_WAY.test(clause) && currentYear && daysBetween(currentYear, today) <= NEAR_PAST_DAYS) return currentYear;
+  return next;
 }
 
 function classifySentence(sentence) {
@@ -168,10 +227,12 @@ function keywordHit(text, keyword) {
 }
 
 function matchRule(sentence, category) {
+  if (category === "employment" && isOnCampusJob(sentence) && RULE_BY_ID["on-campus-20"]) return RULE_BY_ID["on-campus-20"];
   let best = null;
   let bestScore = 0;
   for (const rule of RULES) {
     if (rule.category !== category) continue;
+    if (RULE_NEEDS[rule.id] && !RULE_NEEDS[rule.id].test(sentence)) continue;
     let score = 0;
     for (const keyword of rule.keywords) {
       if (keywordHit(sentence, keyword)) {
@@ -239,7 +300,7 @@ function roleFor(context, sentence, doc) {
   if (/\b(start date|starts?|begins?|first day)\b/.test(context) && (doc.internship || doc.cpt)) {
     return "start";
   }
-  if (/\boffer letter\b/.test(context) && /\b(sign|return|due|by)\b/.test(context)) return "offer";
+  if (/\b(?:offer letter|(?:the|your|this|our) offer)\b/.test(context) && /\b(sign|return|accept|due|by)\b/.test(context)) return "offer";
   return null;
 }
 
@@ -256,22 +317,67 @@ function isScholarshipDue(sentence) {
   return /\bdue\b|\bdeadline\b|\bapplications?\b/i.test(sentence);
 }
 
+const capitalize = (text) => text.charAt(0).toUpperCase() + text.slice(1);
+
+// Category titles that say nothing about the task; a title read from the sentence replaces them.
+const GENERIC_TITLES = new Set([
+  "Employment deadline", "Academic deadline", "Immigration deadline", "Tax filing deadline", "Payment due",
+  "Deadline", "Scholarship due", "Scholarship deadline",
+]);
+
+const ACTION_VERBS =
+  "send|submit|sign|return|request|complete|upload|file|pay|register|enroll|apply|update|report|renew|schedule|confirm|turn in|provide|mail|email|finish|accept|drop|book";
+const ACTION_BEFORE = new RegExp(
+  `(?:^|[,;:]\\s*|\\bplease\\s+)((?:${ACTION_VERBS})\\b[^,;:]*?)\\s*(?:\\b(?:by|before|no later than|on or before|on|until|due)\\s*)?$`,
+  "i",
+);
+const ACTION_AFTER = new RegExp(`^\\s*,?\\s*(?:please\\s+)?((?:${ACTION_VERBS})\\b[^,;:.!?]*)`, "i");
+const LAST_DAY = /\b((?:last day|deadline) to [^,;:]+?)\s+(?:is|will be)\s*(?:on\s*)?$/i;
+
+// "Please send your CPT letter by March 3" -> "Send your CPT letter"; "The last day to drop a class is Jan 30" ->
+// "Last day to drop a class". Only an instruction at the start of a clause counts.
+function actionTitle(sentence, date) {
+  const before = sentence.slice(0, date.index);
+  const match = LAST_DAY.exec(before) || ACTION_BEFORE.exec(before) || ACTION_AFTER.exec(sentence.slice(date.end));
+  const phrase = match?.[1]?.trim().replace(/\s+/g, " ");
+  if (!phrase || phrase.length > 70 || phrase.split(" ").length > 9) return null;
+  return capitalize(phrase);
+}
+
+// "the scholarship application is due Jan 15" -> "Scholarship application due"; "Your TA appointment begins Jan 20"
+// -> "TA appointment begins". Used only when the category title is generic.
+function describedTitle(sentence, date) {
+  const before = sentence.slice(0, date.index);
+  const due = /\b(?:the|your)\s+([^,;:]{3,50}?)\s+(?:is|are)\s+due\s*(?:on|by)?\s*$/i.exec(before);
+  if (due) return `${capitalize(due[1].trim())} due`;
+  const event = /\b(?:the|your)\s+([^,;:]{3,50}?)\s+(begins|starts|opens|closes|ends)\s*(?:on)?\s*$/i.exec(before);
+  if (event) return `${capitalize(event[1].trim())} ${event[2].toLowerCase()}`;
+  return null;
+}
+
 function titleFor(mention, ctx) {
   const lower = mention.sentence.toLowerCase();
-  const award = ctx.awardName ? `${ctx.awardName} ` : "";
 
-  if (mention.role === "offer") return "Sign and return the offer letter";
   if (mention.role === "travel") {
     return /winter break/.test(lower)
       ? "Winter break flight: confirm your I-20 signature"
       : "Confirm your I-20 travel signature before the trip";
   }
+  if (mention.action) return mention.action;
+  if (mention.role === "offer") return "Sign and return the offer letter";
+
+  const title = categoryTitle(mention, ctx, lower);
+  return GENERIC_TITLES.has(title) ? mention.described || title : title;
+}
+
+function categoryTitle(mention, ctx, lower) {
+  const award = ctx.awardName ? `${ctx.awardName} ` : "";
 
   if (mention.category === "scholarship") {
     if (/\brecommend/.test(lower)) return "Recommendation letters due";
-    if (/\binterview/.test(lower)) return `${award}finalist interviews`.trim();
-    if (isScholarshipDue(lower)) return `${award}scholarship due`.trim();
-    return `${award}scholarship deadline`.trim();
+    if (/\binterview/.test(lower)) return capitalize(`${award}finalist interviews`);
+    if (isScholarshipDue(lower)) return capitalize(`${award}scholarship due`);
+    return capitalize(`${award}scholarship deadline`);
   }
 
   if (mention.category === "employment") {
@@ -325,6 +431,8 @@ function severityFor(mention, amount) {
   if (mention.role === "offer") return "high";
   if (/\bworkshop\b/i.test(mention.sentence)) return "medium";
   if (/\binterview\b/i.test(mention.sentence)) return "medium";
+  // A job that starts is not itself a violation; going over 20 hours is.
+  if (mention.rule?.id === "on-campus-20" && !/\b(hours|shifts?)\b/i.test(mention.sentence)) return "high";
   if (mention.rule) return mention.rule.severity;
   if (mention.category === "money" || mention.category === "tax") return "high";
   return "high";
@@ -418,6 +526,22 @@ function planFor(mention, amount) {
         ],
       };
     }
+    if (mention.rule?.id === "on-campus-20") {
+      return {
+        why: "This is an on-campus job: while classes are in session you can work at most 20 hours a week across all on-campus jobs.",
+        steps: [
+          "Confirm your weekly hours with the department",
+          "Count every on-campus job toward the 20 hours",
+          "Keep a copy of your appointment letter",
+        ],
+      };
+    }
+    if (mention.action) {
+      return {
+        why: "Missing this employment deadline can cost you the job or your work authorization.",
+        steps: [`${mention.action} by ${mention.date}`, "Confirm the details with your employer", "Keep a written confirmation"],
+      };
+    }
     return {
       why: "Missing this employment deadline can cost you the job or your work authorization.",
       steps: [
@@ -446,6 +570,17 @@ function planFor(mention, amount) {
         "Collect your W-2 or 1042-S",
         "Use the school's nonresident tax software",
         "File and keep a copy",
+      ],
+    };
+  }
+
+  if (mention.category === "immigration" && /\bi-20\b/.test(lower) && /\bextension\b|\bextend/.test(lower)) {
+    return {
+      why: "Your DSO can only extend your I-20 before its program end date; once that date passes, you are out of status.",
+      steps: [
+        "Ask your DSO for a program extension",
+        "Get a letter from your adviser explaining why you need more time",
+        "Show funding for the extra time",
       ],
     };
   }
@@ -487,6 +622,8 @@ function buildItem(mention, ctx) {
     steps: plan.steps,
     origin: "agent",
     evidence: mention.sentence,
+    // The email states this date itself, so the Inbox never swaps in a nearby timeline date for it.
+    stated: true,
   };
   if (amount != null) item.amount = amount;
   if (mention.rule) {
@@ -649,19 +786,26 @@ export function extractOffline(text, { today, programEnd } = {}) {
       const resolved = resolveDate(date, sentence, day);
       if (!resolved) continue;
       const context = localContext(sentence, date.index, date.end - date.index);
+      let role = roleFor(context, sentence, doc);
+      // "update your address by Jan 5" states the deadline itself; only the move date gets the 10-day rule.
+      if (role === "move" && DEADLINE_CUE.test(sentence.slice(0, date.index))) role = null;
       mentions.push({
         date: resolved,
         sentence,
         category,
         rule,
         amount,
-        role: roleFor(context, sentence, doc),
+        role,
+        action: actionTitle(sentence, date),
+        described: describedTitle(sentence, date),
       });
     }
   }
 
-  const derived = derivedItems(mentions, isoOrNull(programEnd ?? PERSONA.programEnd), day);
+  const end = isoOrNull(programEnd ?? PERSONA.programEnd);
+  const derived = derivedItems(mentions, end, day);
   const items = [...derived.items];
+  const offers = new Set();
   const hasSignatureAndTrip =
     mentions.some((mention) => mention.role === "signature") &&
     mentions.some((mention) => mention.role === "travel");
@@ -669,29 +813,34 @@ export function extractOffline(text, { today, programEnd } = {}) {
   for (const mention of mentions) {
     if (mention.role === "move" || mention.role === "signature" || mention.role === "start") continue;
     if (mention.role === "travel" && hasSignatureAndTrip) continue;
-    items.push(buildItem(mention, ctx));
-  }
-
-  const seen = new Map();
-  const unique = [];
-  for (const item of items) {
-    const key = `${item.title}|${item.date}`;
-    if (seen.has(key)) {
-      const previous = seen.get(key);
-      if (previous.amount == null && item.amount != null) previous.amount = item.amount;
-      continue;
-    }
-    seen.set(key, item);
-    unique.push(item);
+    const item = buildItem(mention, ctx);
+    if (mention.role === "offer") offers.add(item);
+    items.push(item);
   }
 
   // When the job starts after graduation, other items in the same email (like signing the offer) belong to the
   // CPT-timing rule too: citing "CPT must be authorized" there would repeat the mistake the email makes.
-  if (unique.some((item) => item.ruleId === "cpt-timing")) {
+  if (items.some((item) => item.ruleId === "cpt-timing")) {
     const timing = RULE_BY_ID["cpt-timing"];
-    const duringProgram = unique.some((item) => /Get CPT authorized/.test(item.title));
-    if (!duringProgram) for (const item of unique) if (item.ruleId === "cpt-auth") Object.assign(item, { ruleId: timing.id, source: timing.source });
+    const duringProgram = items.some((item) => /Get CPT authorized/.test(item.title));
+    const start = mentions.find((mention) => mention.role === "start" && end && mention.date > end)?.date;
+    if (!duringProgram) {
+      for (const item of items) {
+        if (item.ruleId !== "cpt-auth") continue;
+        Object.assign(item, { ruleId: timing.id, source: timing.source, severity: timing.severity });
+        if (start && !offers.has(item) && /\bcpt\b/i.test(item.evidence || "")) {
+          item.why = `This email asks for CPT paperwork, but CPT only covers work before your program ends ${end}. The job starts ${start}, so it needs post-completion OPT instead.`;
+          item.steps = [
+            "Ask your DSO whether this job needs OPT instead of CPT",
+            `Tell the employer before ${item.date} that the job will use OPT`,
+            "Keep the DSO's answer in writing",
+          ];
+        }
+      }
+    }
   }
+
+  const unique = uniqueRichest(items, (item) => dedupeKeys(item));
 
   // A deadline that already passed (last year's tax date, a quoted old date) is not something to plan for.
   for (let i = unique.length - 1; i >= 0; i--) if (unique[i].date < day) unique.splice(i, 1);
@@ -703,7 +852,7 @@ export function extractOffline(text, { today, programEnd } = {}) {
 
   const sentenceCount = new Set(mentions.map((mention) => mention.sentence)).size;
   const grounded = mentions.filter((mention) => mention.rule).length;
-  const critical = unique.filter((item) => item.severity === "critical").length;
+  const critical = unique.filter((item) => riskOf(item, day) === "critical").length;
   const plan = planTrace(unique);
 
   const trace = [
@@ -721,20 +870,107 @@ export function extractOffline(text, { today, programEnd } = {}) {
 
 /* ---------- what the Inbox shows ---------- */
 
+// Two results are one deadline when they share a title or a rule on the same date.
+function dedupeKeys(item) {
+  return [`t|${item.title}|${item.date}`, ...(item.ruleId ? [`r|${item.ruleId}|${item.date}`] : [])];
+}
+
+function richness(item) {
+  const steps = Array.isArray(item.steps) ? item.steps.length : 0;
+  return (GENERIC_TITLES.has(item.title) ? 0 : 4) + (item.amount != null ? 2 : 0) + steps + Math.min(1, String(item.why || "").length / 400);
+}
+
+// Keeps one item per key, the richer one when two collide, in first-seen order. Inputs are never mutated.
+function uniqueRichest(items, keysOf) {
+  const kept = [];
+  const slot = new Map();
+  for (const item of items) {
+    const keys = keysOf(item);
+    const hit = keys.map((key) => slot.get(key)).find((index) => index !== undefined);
+    if (hit === undefined) {
+      keys.forEach((key) => slot.set(key, kept.length));
+      kept.push(item);
+      continue;
+    }
+    const previous = kept[hit];
+    const [win, lose] = richness(item) > richness(previous) ? [item, previous] : [previous, item];
+    kept[hit] = win.amount == null && lose.amount != null ? { ...win, amount: lose.amount } : win;
+    keys.forEach((key) => slot.set(key, hit));
+  }
+  return kept;
+}
+
 // An agent result and a timeline entry are the same deadline when they match exactly, or share a rule within three
 // weeks (the agent may phrase a date differently from the rule engine, e.g. "before the Dec 19 trip" vs "today").
+// A date the email states itself only matches the same rule on the same day: "send your CPT letter by Mar 3" is its
+// own deadline, not the OPT window on Feb 13.
 export const sameDeadline = (a, b) =>
   isoOrNull(a?.date) &&
   isoOrNull(b?.date) &&
-  ((a.date === b.date && a.title === b.title) || (a.ruleId && a.ruleId === b.ruleId && Math.abs(daysBetween(a.date, b.date)) <= 21));
+  ((a.date === b.date && a.title === b.title) ||
+    (a.ruleId && a.ruleId === b.ruleId && Math.abs(daysBetween(a.date, b.date)) <= (a.stated ? 0 : 21)));
 
 export const timelineMatch = (item, timeline = []) => (isoOrNull(item?.date) ? timeline.find((entry) => sameDeadline(item, entry)) : undefined);
 
-/** The card the Inbox renders for one result: a matched timeline entry lends its title, date, why and steps. */
+const isoDatesIn = (text) => new Set(String(text || "").match(/\d{4}-\d{2}-\d{2}/g) || []);
+
+// The email and the profile tell different stories when each explanation cites a date the other does not
+// ("starts 2027-06-01" in the email, "starts 2027-05-26" in the profile).
+function factsDiffer(found, match) {
+  const own = isoDatesIn(found.why);
+  const profile = isoDatesIn(match.why);
+  return [...own].some((date) => !profile.has(date)) && [...profile].some((date) => !own.has(date));
+}
+
+/**
+ * The card the Inbox renders for one result: a matched timeline entry lends its title, date, severity, why and steps
+ * (one card, one date). On the same date, an email whose facts differ from the profile's keeps its own why and steps.
+ */
 export function shownItem(found, timeline = []) {
   const match = timelineMatch(found, timeline);
   if (!match) return found;
-  return { ...found, title: match.title, date: match.date, why: match.why || found.why, steps: match.steps?.length ? match.steps : found.steps };
+  const emailWins = match.date === found.date && Boolean(found.why) && factsDiffer(found, match);
+  return {
+    ...found,
+    title: match.title,
+    date: match.date,
+    severity: match.severity || found.severity,
+    why: emailWins ? found.why : match.why || found.why,
+    steps: emailWins && found.steps?.length ? found.steps : match.steps?.length ? match.steps : found.steps,
+  };
+}
+
+/** Results as the Inbox lists them: one card per deadline, keeping the richer result when two land on the same one. */
+export function uniqueShown(found = [], timeline = []) {
+  const list = Array.isArray(found) ? found : [];
+  return uniqueRichest(list, (item) => {
+    const match = timelineMatch(item, timeline);
+    const keys = dedupeKeys(shownItem(item, timeline));
+    return match ? [`m|${timeline.indexOf(match)}`, ...keys] : keys;
+  });
+}
+
+/** What a result card's button says: "added" this run, already "on-timeline", "add", or "invalid" (no date). */
+export function resultStatus(found, index, timeline = [], added = new Set()) {
+  if (!isoOrNull(shownItem(found, timeline).date)) return "invalid";
+  if (added.has(index)) return "added";
+  return timelineMatch(found, timeline) ? "on-timeline" : "add";
+}
+
+/** Which results "Add all" adds, in order (each one added joins the timeline), and which were already there. */
+export function addAllPlan(results = [], timeline = [], added = new Set()) {
+  const list = [...timeline];
+  const plan = { add: [], present: [] };
+  (Array.isArray(results) ? results : []).forEach((item, index) => {
+    if (added.has(index) || !isoOrNull(item?.date)) return;
+    if (list.some((entry) => sameDeadline(item, entry))) {
+      plan.present.push(index);
+      return;
+    }
+    plan.add.push(index);
+    list.push(item);
+  });
+  return plan;
 }
 
 /** The Classify and Plan trace lines, counted from a final item list. */
@@ -758,12 +994,19 @@ export function planTrace(items = []) {
 const PLAN_LINE = /^Wrote \d+ steps? across \d+ items? and sorted them by date\./;
 const CLASSIFY_LINE = /^(Classified \d+ dated obligations?: [^.]*\.|No dated obligations to classify\.)/;
 
-/** Recount an offline trace from the cards actually shown. Any note after a line (like "Ran offline…") is kept. */
-export function retraceForShown(trace = [], shown = []) {
+const CRITICAL_COUNT = /flagged \d+ critical risks?/;
+
+/**
+ * Recount an offline trace from the cards actually shown. Any note after a line (like "Ran offline…") is kept. With
+ * today, the critical count is the number of cards labeled Critical on that day.
+ */
+export function retraceForShown(trace = [], shown = [], today) {
   const plan = planTrace(shown);
+  const critical = shown.filter((item) => (today && isoOrNull(item?.date) ? riskOf(item, today) : item?.severity) === "critical").length;
   return trace.map((line, i) => {
     const text = String(line ?? "");
     if (i === 1 && CLASSIFY_LINE.test(text)) return text.replace(CLASSIFY_LINE, plan.classify);
+    if (i === 3 && CRITICAL_COUNT.test(text)) return text.replace(CRITICAL_COUNT, `flagged ${critical} critical risk${critical === 1 ? "" : "s"}`);
     if (i === 4 && PLAN_LINE.test(text)) return text.replace(PLAN_LINE, plan.write);
     return text;
   });
