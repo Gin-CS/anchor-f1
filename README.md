@@ -3,7 +3,7 @@
 **A personal AI agent that keeps international students in status.**
 Built at the Berkeley AI Builders Hackathon (Qoder x BCSSA), December 4, 2026. Top-10 finalist.
 
-**Live demo:** https://gin-cs.github.io/anchor-f1/ · **What changed since the hackathon:** [CHANGELOG.md](CHANGELOG.md)
+**Live demo:** https://gin-cs.github.io/anchor-f1/ · **Video (2:51):** https://gin-cs.github.io/anchor-f1/anchor-demo.mp4 · **What changed since the hackathon:** [CHANGELOG.md](CHANGELOG.md)
 
 F-1 students juggle deadlines from five systems that never talk to each other: immigration (OPT window, the 10-day
 SEVIS address rule, I-20 travel signatures, the 90-day unemployment clock), taxes (Form 8843, 1040-NR), money

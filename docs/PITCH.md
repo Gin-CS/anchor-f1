@@ -72,7 +72,7 @@ also the runtime brain." → close line.
 
 ## Finalist round: 3-minute video and live path
 
-The video `demo/anchor-demo-3min.mp4` (2:51) tells the whole story on its own: Mei's story, Today, My Documents,
+The video `web/anchor-demo.mp4` (2:51, also at https://gin-cs.github.io/anchor-f1/anchor-demo.mp4) tells the whole story on its own: Mei's story, Today, My Documents,
 Travel check with the DSO email and the Vietnam flip, the live Qoder run from the hackathon, Ask Anchor, 中文,
 What-if, the Watcher, and the Qoder tasks and automation.
 

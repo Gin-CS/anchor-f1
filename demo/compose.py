@@ -168,7 +168,7 @@ for i, (a, b, c) in enumerate(caps):
     g += f";[c{i}][{i + 2}:v]overlay=x=(W-w)/2:y=H-h-40:enable='between(t,{a:.2f},{b:.2f})'[c{i + 1}]"
 g += f";[c{len(caps)}]fade=t=in:d=0.6,fade=t=out:st={total - 1.2:.2f}:d=1.2[vout]"
 (SEG / "vf.txt").write_text(g)
-out = DEMO / "anchor-demo-3min.mp4"
+out = DEMO.parent / "web" / "anchor-demo.mp4"
 run(["ffmpeg", "-v", "error", "-y", *ins, "-/filter_complex", str(SEG / "vf.txt"),
      "-map", "[vout]", "-map", "1:a", "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv420p",
      "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", "-shortest", str(out)])
