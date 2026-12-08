@@ -7,7 +7,7 @@ import { deriveDeadlines, statusShield, riskOf, daysBetween, addDays, todayISO, 
 import { initI18n, langButton } from "./i18n/index.js";
 import { annotate } from "./glossary.js";
 import { AI_SETTINGS } from "./engine/ai-tasks.js";
-import { sameDeadline, timelineMatch, shownItem, retraceForShown } from "./engine/extract.js";
+import { sameDeadline, timelineMatch, shownItem, retraceForShown, uniqueShown, resultStatus, addAllPlan } from "./engine/extract.js";
 
 /* ---------- helpers ---------- */
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -483,7 +483,7 @@ function viewInbox() {
   const missing = !state.agent;
   const live = state.engine === "qoder";
   const timeline = allItems();
-  const pending = state.results.some((it, i) => isISO(it.date) && !state.resultAdded.has(i) && !timelineMatch(it, timeline));
+  const pending = addAllPlan(state.results, timeline, state.resultAdded).add.length > 0;
   const badge =
     state.engine === "checking"
       ? `<span class="engine"><span class="spinner" style="width:10px;height:10px"></span>Checking engine</span>`
@@ -580,7 +580,7 @@ function resultCard(found, idx, timeline) {
   const it = shownItem(found, timeline);
   const valid = isISO(it.date);
   const onTimeline = match;
-  const added = state.resultAdded.has(idx);
+  const status = resultStatus(found, idx, timeline, state.resultAdded);
   // Once a deadline is on the timeline, show the timeline's risk so the two screens never disagree.
   const r = onTimeline ? risk(onTimeline) : valid ? risk(it) : it.severity || "medium";
   return `
@@ -596,8 +596,8 @@ function resultCard(found, idx, timeline) {
     </div>
     <div class="item-side">
       ${it.amount ? `<span class="amount">${money(it.amount)}</span>` : valid ? countdown(it.date) : "<span></span>"}
-      <button class="btn btn-sm" type="button" data-add="${idx}" ${added || onTimeline || !valid ? "disabled" : ""}>${
-        added ? `${icon("check", 14)}Added` : onTimeline ? `${icon("check", 14)}On timeline` : `${icon("plus", 14)}Add to timeline`
+      <button class="btn btn-sm" type="button" data-add="${idx}" ${status !== "add" ? "disabled" : ""}>${
+        status === "added" ? `${icon("check", 14)}Added` : status === "on-timeline" ? `${icon("check", 14)}On timeline` : `${icon("plus", 14)}Add to timeline`
       }</button>
     </div>
   </article>`;
@@ -1236,8 +1236,8 @@ function addResult(idx, quiet = false) {
   const it = state.results[idx];
   if (!it || state.resultAdded.has(idx) || !isISO(it.date)) return false;
   const existing = allItems();
+  // Not marked as added: the card keeps saying it was already on the timeline.
   if (existing.some((e) => sameDeadline(it, e))) {
-    state.resultAdded.add(idx);
     if (!quiet) toast("Already on your timeline.");
     return false;
   }
@@ -1309,7 +1309,8 @@ async function runAgent() {
       },
     });
     state.engine = res?.engine || state.engine;
-    state.results = Array.isArray(res?.items) ? res.items : [];
+    // One card per deadline: two results that land on the same rule and date, or the same timeline entry, merge.
+    state.results = Array.isArray(res?.items) ? uniqueShown(res.items, allItems()) : [];
     state.trace = state.trace.map((t) => ({ ...t, status: "done" }));
     // Count the offline trace from the cards as rendered (after the timeline merge), so its numbers match the screen.
     if (res?.engine !== "qoder") {
@@ -1317,6 +1318,7 @@ async function runAgent() {
       const details = retraceForShown(
         state.trace.map((t) => t.detail),
         state.results.map((it) => shownItem(it, timeline)),
+        TODAY,
       );
       state.trace = state.trace.map((t, i) => ({ ...t, detail: details[i] }));
     }
@@ -1597,7 +1599,7 @@ document.addEventListener("click", (e) => {
     }
   } else if (act === "addall") {
     let n = 0;
-    state.results.forEach((_, i) => (n += addResult(i, true) ? 1 : 0));
+    for (const i of addAllPlan(state.results, allItems(), state.resultAdded).add) n += addResult(i, true) ? 1 : 0;
     if (n) toast(`Added ${n} item${n > 1 ? "s" : ""} to your timeline.`, "ok", VIEW_FRESH);
     else toast("Everything is already on your timeline.");
     render();
