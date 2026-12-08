@@ -11,6 +11,9 @@ const ALIASES = { "south korea": "korea", "republic of korea": "korea", uk: "uni
 const canon = (s) => ALIASES[norm(s)] || norm(s);
 const EXEMPT = new Set([...SIX_MONTH_EXEMPT].map(norm));
 const AVR = new Set(AVR_DESTINATIONS.map(norm));
+// Automatic revalidation is not available to nationals of designated state sponsors of terrorism (22 CFR 41.112(d)).
+const AVR_EXCLUDED = new Set(["cuba", "iran", "north korea", "syria"]);
+export { canon as canonCountry };
 
 export function longDate(iso) {
   const d = parseDate(iso);
@@ -157,7 +160,9 @@ export function travelCheck({ documents, trip, today, programEnd } = {}) {
 
   /* Visa stamp, or automatic visa revalidation */
   const visa = docs.visa || {};
-  const avrDest = AVR.has(canon(dest));
+  const i94Until = docs.i94?.admitUntil;
+  const i94Valid = !i94Until || /^d\/s$/i.test(String(i94Until).trim()) || (isISO(i94Until) && i94Until >= ret);
+  const avrDest = AVR.has(canon(dest)) && i94Valid && !AVR_EXCLUDED.has(canon(country));
   const shortTrip = tripDays < 30;
   if (!isISO(visa.expires)) {
     checks.push(makeCheck("visa", "F-1 visa stamp", "warn", "No visa expiry date on file. Add it in My Documents to check this.", "visa-stamp"));
