@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { SEED_ITEMS } from "../web/data/persona.js";
-import { moneyItems, reviewOffline, sanitizeMoneyResult, buildMoneyPrompt } from "../web/engine/money-review.js";
+import { moneyItems, reviewOffline, sanitizeMoneyResult, buildMoneyPrompt, moneySplit } from "../web/engine/money-review.js";
 
 const TODAY = "2026-12-08";
 
@@ -110,4 +110,36 @@ test("money check: 'do nothing' about an autopay-off loan is caught, 'autopay is
   const good = sanitizeMoneyResult({ summary: "", actions: [{ itemId: loan.id, action: "Make sure the $412 gets paid by Dec 15.", why: "Autopay is not on." }] }, items, TODAY);
   assert.equal(good.actions[0]?.action, "Make sure the $412 gets paid by Dec 15.", "kept");
   assert.equal(good.corrections, 0);
+});
+
+test("moneySplit keeps what you owe apart from scholarships you could win", () => {
+  const split = moneySplit(SEED_ITEMS, TODAY);
+  // Loan $412 (Dec 15) and tuition $7,650 (Jan 2) are due within 30 days; scholarships never count as owed.
+  assert.equal(split.owe.total, 412 + 7650);
+  assert.deepEqual(split.owe.items.map((i) => i.id), ["seed-loan", "seed-tuition"]);
+  // Every open scholarship that has not closed yet: $5,000 + $2,500 + $1,200.
+  assert.equal(split.win.total, 5000 + 2500 + 1200);
+  assert.ok(split.win.items.every((i) => i.category === "scholarship"));
+  assert.equal(split.win.soon, 5000, "the Golden Bear essay closes within 30 days");
+});
+
+test("moneySplit skips done, paid, past, far-off and non-money items", () => {
+  const items = [
+    { id: "a", category: "money", amount: 100, date: "2026-12-10" },
+    { id: "b", category: "money", amount: 200, date: "2026-12-10", done: true },
+    { id: "c", category: "money", amount: 300, date: "2026-12-10", status: "Paid in full" },
+    { id: "d", category: "money", amount: 400, date: "2026-12-01" },
+    { id: "e", category: "money", amount: 500, date: "2027-01-08" },
+    { id: "f", category: "money", amount: 600, date: "2027-01-07" },
+    { id: "g", category: "employment", amount: 2000, date: "2026-12-18" },
+    { id: "h", category: "scholarship", amount: 900, date: "2026-12-01" },
+    { id: "i", category: "scholarship", amount: 700, date: "2027-03-01", status: "Awarded" },
+    { id: "j", category: "scholarship", date: "2027-03-01" },
+  ];
+  const split = moneySplit(items, TODAY);
+  assert.deepEqual(split.owe.items.map((i) => i.id), ["a", "f"]);
+  assert.equal(split.owe.total, 700);
+  assert.deepEqual(split.win.items.map((i) => i.id), ["j"]);
+  assert.equal(split.win.total, 0);
+  assert.deepEqual(moneySplit(null, TODAY), { owe: { total: 0, items: [] }, win: { total: 0, items: [], soon: 0 } });
 });

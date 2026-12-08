@@ -47,11 +47,11 @@ function fromRule(ruleId, extra) {
   };
 }
 
-// Tax year for which the next April 15 return is due.
-function nextApril15(today) {
+// The next time a yearly "MM-DD" filing date comes around, today included.
+function nextYearly(today, monthDay) {
   const y = parseDate(today).getUTCFullYear();
-  const thisYear = `${y}-04-15`;
-  return today <= thisYear ? thisYear : `${y + 1}-04-15`;
+  const thisYear = `${y}-${monthDay}`;
+  return today <= thisYear ? thisYear : `${y + 1}-${monthDay}`;
 }
 
 /**
@@ -182,16 +182,24 @@ export function deriveDeadlines(p, today = todayISO()) {
     );
   }
 
-  const april = nextApril15(today);
+  // With U.S. wages, Form 8843 rides along with the 1040-NR due April 15. With none, it is filed alone by June 15.
+  // Unknown wages keep the earlier April date.
+  const noWages = p.hasUSWages === false;
+  const due = nextYearly(today, noWages ? "06-15" : "04-15");
+  const taxYear = Number(due.slice(0, 4)) - 1;
   out.push(
     fromRule("form-8843", {
       id: "rule-8843",
-      title: "Form 8843 + 1040-NR (tax year " + (Number(april.slice(0, 4)) - 1) + ")",
-      date: april,
+      title: noWages ? `Form 8843 (tax year ${taxYear})` : `Form 8843 + 1040-NR (tax year ${taxYear})`,
+      date: due,
       why: p.hasUSWages
         ? "You had U.S. wages, so file 1040-NR with Form 8843 attached by April 15."
-        : "Every F-1 student files Form 8843, even with no income.",
-      steps: ["Wait for your W-2 / 1042-S (late January)", "Use the school's free nonresident tax software"],
+        : noWages
+          ? "You had no U.S. wages, so you file Form 8843 by itself, due June 15."
+          : "Every F-1 student files Form 8843, even with no income.",
+      steps: noWages
+        ? ["Fill in Form 8843 with your days in the U.S.", "Mail it to the IRS address in the form instructions by June 15"]
+        : ["Wait for your W-2 / 1042-S (late January)", "Use the school's free nonresident tax software"],
     }),
   );
 
@@ -228,4 +236,13 @@ export function riskOf(item, today = todayISO()) {
   if (item.severity === "critical" && d <= 14) return "critical";
   if (d <= 7) return "high";
   return item.severity;
+}
+
+/**
+ * What-if warning: the trip comes back after the program end date. Leaving after the program ends usually ends
+ * F-1 status unless the student re-enters on approved OPT, so the UI tells them to check with their DSO first.
+ */
+export function tripAfterProgramEnd({ programEnd, tripReturn } = {}) {
+  const iso = (s) => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s);
+  return iso(programEnd) && iso(tripReturn) && tripReturn > programEnd;
 }
