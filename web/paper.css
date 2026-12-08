@@ -25,8 +25,7 @@ h1 {
 .tc-verdict {
   background: var(--panel-solid);
   box-shadow: var(--shadow);
-  border-color: var(--border);
-  border-left: 4px solid var(--c);
+  border: 1px solid color-mix(in srgb, var(--c) 45%, var(--border));
 }
 .tc-verdict-icon {
   box-shadow: none;
@@ -208,8 +207,7 @@ abbr.term:focus-visible {
 .doc-sum-cell {
   background: none;
 }
-.tc-verdict,
-.doc-headline {
+.tc-verdict {
   background: var(--panel-solid) !important;
   box-shadow: var(--shadow) !important;
 }
@@ -230,4 +228,38 @@ details > summary::-webkit-details-marker {
   flex: 1 1 0;
   min-width: 0;
   padding: var(--s3);
+}
+
+/* Ask's header lines up with the chat card. */
+.page-head:has(.ask-head) {
+  max-width: 860px;
+}
+
+/* A card in edit mode sizes to its form instead of stretching to the row. */
+.doc-editing {
+  align-self: start;
+}
+
+/* No looping animation for people who ask for less motion. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+
+/* Official rule quotes stay in English in Chinese mode; say so. */
+html:lang(zh-Hans) .doc-rule blockquote::before {
+  content: "官方原文（英文）";
+  display: block;
+  margin-bottom: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.doc-rule-note {
+  margin: var(--s2) 0 0;
+  color: var(--muted);
 }

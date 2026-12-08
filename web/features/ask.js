@@ -136,7 +136,7 @@ function answerHTML(msg, ctx) {
   const confidence =
     result.confidence === "high" && rules.length
       ? `<span class="pill plain ask-conf ask-conf-high">${icon("shield", 12)}Grounded in ${rules.length} official rule${rules.length > 1 ? "s" : ""}</span>`
-      : `<span class="pill plain ask-conf ask-conf-check">${icon("info", 12)}Check with your DSO</span>`;
+      : `<span class="pill plain ask-conf ask-conf-check">${icon("info", 12)}Check with DSO</span>`;
   const engine = live
     ? `<span class="ask-engine ask-engine-live">${icon("spark", 12)}Qoder · live${seconds ? ` · ${seconds}s` : ""}</span>`
     : `<span class="ask-engine">${icon("cpu", 12)}Runs in your browser</span>`;

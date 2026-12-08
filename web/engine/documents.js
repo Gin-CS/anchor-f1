@@ -287,13 +287,14 @@ function i94Status(docs, today) {
           ruleId: null,
           title: DS_RULING?.title || "Duration-of-status rule (appeal watch)",
           quote: DS_RULING?.body || "",
+          note: true,
           source: { label: `${DS_RULING?.sourceLabel || "Federal Register"} (appeal watch)`, url: DS_RULING?.url || "#", status: "check" },
         },
       ],
     });
   }
 
-  const cites = [{ ruleId: null, title: "I-94 admit-until date", quote: "Your I-94 record shows the date your admission ends. Look up your most recent record on the CBP website.", source: I94_SOURCE }];
+  const cites = [{ ruleId: null, title: "I-94 admit-until date", quote: "Your I-94 record shows the date your admission ends. Look up your most recent record on the CBP website.", note: true, source: I94_SOURCE }];
   if (!isValidISO(until)) return missing("i94", "your I-94 admit-until date, or mark it D/S,", cites, { countdownLabel: "Admitted until" });
 
   const daysLeft = daysBetween(today, until);

@@ -4,12 +4,12 @@ import { DICT, PATTERNS, RULE_TEXT, COUNTRY_ZH, zhDate } from "./zh.js";
 
 const KEY = "anchor.lang";
 const ATTRS = ["placeholder", "aria-label", "title"];
-// Model output, official quotes, user text and file names stay exactly as written.
+// Model output, official quotes, user text and file names stay exactly as written (build-log titles and results translate).
 const SKIP = [
   "script", "style", "code", "pre", "kbd", "svg", "blockquote",
   ".ask-text",
   "#results .item-title", "#results .item-why", "#results .steplist", "#results .evidence",
-  "#qlog .log-head h3", "#qlog .log-result", "#qlog .log-files", ".tool-badge",
+  "#qlog .log-files",
   "[data-i18n-skip]",
 ].join(",");
 
