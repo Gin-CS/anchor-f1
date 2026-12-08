@@ -1936,8 +1936,8 @@ input[type="range"].over {
     flex-direction: row;
     padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
     border-right: none;
-    border-top: 1px solid var(--border);
-    background: color-mix(in srgb, var(--bg) 88%, transparent);
+    border-top: 1px solid var(--side-line);
+    background: var(--side-bg);
     overflow: visible;
   }
   .brand,
