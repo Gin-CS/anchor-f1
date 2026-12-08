@@ -16,44 +16,45 @@ export const RECORDED_RUNS = {
       "items": [
         {
           "id": "q-1",
-          "title": "Update address in student portal for SEVIS",
+          "title": "Update SEVIS address in student portal",
           "date": "2026-12-12",
           "category": "immigration",
-          "severity": "critical",
+          "severity": "high",
           "ruleId": "sevis-address",
           "source": {
             "label": "8 CFR 214.2(f)(17)",
             "url": "https://www.ecfr.gov/current/title-8/chapter-I/subchapter-B/part-214/section-214.2",
             "status": "verified"
           },
-          "why": "F-1 students must report address changes to the DSO within 10 days; missing this window is a status violation. Date matches the rule engine's reading of this email.",
+          "why": "You moved on December 2 and F-1 rules require you to report the new address within 10 days; missing this deadline leaves your SEVIS record out of status.",
           "steps": [
-            "Log in to the CalCentral student portal and enter the new residential address",
-            "Email or visit Berkeley International Office within two business days to confirm the SEVIS record was updated",
-            "Save a screenshot or confirmation email showing the date you reported the change"
+            "Log in to the Berkeley student portal today and submit the address-change form.",
+            "Confirm with the International Office that SEVIS reflects the new address within 2 business days.",
+            "Keep a screenshot or confirmation email as proof of the update date."
           ],
           "evidence": "our records show you moved to a new apartment on December 2. Please update your address in the student portal so we can update SEVIS.",
-          "origin": "agent"
+          "origin": "agent",
+          "dateChecked": true
         },
         {
           "id": "q-2",
-          "title": "Get I-20 travel signature before departure",
+          "title": "Bring I-20 to International Office before winter-break trip",
           "date": "2026-12-16",
           "category": "immigration",
-          "severity": "medium",
+          "severity": "high",
           "ruleId": "i20-travel",
           "source": {
             "label": "Study in the States (DHS)",
             "url": "https://studyinthestates.dhs.gov/schools/report/maintaining-accurate-sevis-records",
             "status": "check"
           },
-          "why": "Current signature (Jan 8 2026) is valid until Jan 8 2027 and covers this trip, but the DSO recommends a fresh signature before travel; returning after Jan 8 without a new one would block re-entry. Rule engine set the date to 2026-12-16 (model said 2026-12-19).",
+          "why": "Your current travel signature (January 8, 2026) is technically valid until January 8, 2027 and covers a December 19 departure, but the DSO is asking you to come in; if you travel without a valid signature you cannot re-enter the U.S. Rule engine set the date to 2026-12-16 (model said 2026-12-18).",
           "steps": [
-            "Bring your I-20 to Berkeley International Office no later than December 18",
-            "Check that page 2 of the I-20 shows the new travel signature date",
-            "Confirm your passport is valid at least six months beyond your planned return date"
+            "Bring your I-20 to the International Office before December 18 and ask them to confirm or issue a new travel signature.",
+            "Verify the signature date on the I-20 before you leave for the airport.",
+            "Carry the signed I-20, your passport, and your I-94 when you re-enter on the return flight."
           ],
-          "evidence": "If you plan to travel outside the U.S. over winter break (your flight is on December 19), please bring your I-20 to our office for a travel signature. Signatures are valid 12 months; yours was signed on January 8, 2026.",
+          "evidence": "If you plan to travel outside the U.S. over winter break (your flight is on December 19), please bring your I-20 to our office for a travel signature.",
           "origin": "agent"
         },
         {
@@ -68,14 +69,15 @@ export const RECORDED_RUNS = {
             "url": "https://studyinthestates.dhs.gov/students/work/applying-for-practical-training",
             "status": "verified"
           },
-          "why": "The workshop covers I-765 preparation and timing; missing it raises the risk of a rejected or delayed OPT filing. Date matches the rule engine's reading of this email.",
+          "why": "The workshop covers the OPT filing process and timing; skipping it increases the risk of filing errors that could delay or deny your EAD.",
           "steps": [
-            "Go to Dwinelle 182 at 3:00 PM on January 21, 2027",
-            "Bring your passport, current I-20, and a draft list of questions about the I-765",
-            "Pick up the OPT recommendation request form and the supporting-document checklist"
+            "Mark January 21, 2027 at 3:00 PM in Dwinelle 182 on your calendar now.",
+            "Prepare questions about your May 26 internship start date and OPT unemployment clock.",
+            "Collect the checklist of documents you will need for the I-765 packet."
           ],
           "evidence": "Optional Practical Training workshop: January 21, 2027, 3:00 PM in Dwinelle 182.",
-          "origin": "agent"
+          "origin": "agent",
+          "dateChecked": true
         },
         {
           "id": "q-4",
@@ -89,19 +91,61 @@ export const RECORDED_RUNS = {
             "url": "https://studyinthestates.dhs.gov/students/work/applying-for-practical-training",
             "status": "verified"
           },
-          "why": "USCIS rejects I-765s received more than 90 days before the program end date (May 14); filing on or after this date and early is important because the May 26 internship needs the EAD in hand. Date matches the rule engine's reading of this email.",
+          "why": "USCIS will reject an OPT application received more than 90 days before your program end date (May 14, 2027); filing on or after February 13 keeps you inside the window.",
           "steps": [
-            "Request the DSO's OPT recommendation in SEVIS and wait for the updated I-20 with the recommendation on page 2",
-            "Assemble Form I-765, two passport-style photos, I-20 copies, and the filing fee",
-            "Mail the package so USCIS receives it on or after February 13, 2027",
-            "Make sure USCIS receives it within 30 days of the DSO's SEVIS recommendation date"
+            "Prepare the full I-765 packet (photos, fee, I-20 with OPT recommendation, passport copies) the week of February 8.",
+            "Mail via USPS Priority Express with tracking so you have a delivery receipt.",
+            "Confirm USCIS receipt by checking the tracking number and waiting for the I-797 notice."
+          ],
+          "evidence": "Students graduating in May 2027 can file the I-765 starting February 13, 2027.",
+          "origin": "agent",
+          "dateChecked": true
+        },
+        {
+          "id": "q-5",
+          "title": "File I-765 within 30 days of DSO OPT recommendation",
+          "date": "2027-02-13",
+          "category": "employment",
+          "severity": "critical",
+          "ruleId": "opt-30day-dso",
+          "source": {
+            "label": "Study in the States (DHS)",
+            "url": "https://studyinthestates.dhs.gov/students/work/applying-for-practical-training",
+            "status": "verified"
+          },
+          "why": "Once your DSO enters the OPT recommendation in SEVIS, USCIS must receive your I-765 within 30 days; a late filing is denied even if you are otherwise inside the 90-day window.",
+          "steps": [
+            "Ask your DSO the exact date they enter the OPT recommendation in SEVIS.",
+            "Count 30 days from that date and treat it as your absolute mailing deadline.",
+            "Mail the I-765 early enough that USPS delivery falls well within the 30-day window."
           ],
           "evidence": "Students graduating in May 2027 can file the I-765 starting February 13, 2027.",
           "origin": "agent"
         },
         {
-          "id": "q-5",
-          "title": "Absolute last day USCIS can receive Form I-765",
+          "id": "q-6",
+          "title": "Internship start requires OPT EAD, not CPT",
+          "date": "2027-02-13",
+          "category": "employment",
+          "severity": "critical",
+          "ruleId": "cpt-timing",
+          "source": {
+            "label": "Study in the States (DHS)",
+            "url": "https://studyinthestates.dhs.gov/2019/07/read-these-curricular-practical-training-reminders",
+            "status": "verified"
+          },
+          "why": "Your internship starts after your program end date (May 14), so CPT is unavailable; working on May 26 without an approved OPT EAD is unauthorized employment and violates F-1 status. Rule engine set the date to 2027-02-13 (model said 2027-05-26).",
+          "steps": [
+            "File the I-765 as early as possible (February 13) so the EAD arrives before May 26.",
+            "If the EAD has not arrived by mid-May, ask your DSO about premium processing or contacting your employer to defer the start date.",
+            "Do not begin any work — even one hour — until you have the physical EAD card in hand."
+          ],
+          "evidence": "internship starts 2027-05-26 (after the program ends, so it needs post-completion OPT, not CPT)",
+          "origin": "agent"
+        },
+        {
+          "id": "q-7",
+          "title": "Latest date to file Form I-765 for post-completion OPT",
           "date": "2027-07-13",
           "category": "employment",
           "severity": "critical",
@@ -111,27 +155,28 @@ export const RECORDED_RUNS = {
             "url": "https://studyinthestates.dhs.gov/students/work/applying-for-practical-training",
             "status": "verified"
           },
-          "why": "USCIS must receive the I-765 no later than 60 days after the program end date (May 14 + 60 days); a late filing is denied and the internship on May 26 becomes unauthorized work. Date matches the rule engine's date for your profile.",
+          "why": "USCIS must receive your OPT application no later than 60 days after your program end date (May 14, 2027); missing this deadline means you lose OPT eligibility entirely and cannot start the May 26 internship.",
           "steps": [
-            "Do not wait until this date — file as soon as possible after February 13",
-            "If you have not filed by mid-June, treat it as an emergency and file the same day",
-            "Confirm USCIS receipt by checking for the I-797C receipt notice"
+            "Treat July 13, 2027 as the absolute last day — aim to file by March 2027 instead to allow processing time before the internship start.",
+            "If you have not received your EAD by May 26, contact your DSO and an immigration attorney immediately.",
+            "Track your case status online weekly after filing."
           ],
-          "evidence": "Derived from program end date 2027-05-14 and the opt-window rule (no later than 60 days after program end).",
-          "origin": "agent"
+          "evidence": "Students graduating in May 2027 can file the I-765 starting February 13, 2027.",
+          "origin": "agent",
+          "dateChecked": true
         }
       ],
       "trace": [
-        "Extract: Five dated obligations found — (1) address update, moved Dec 2 → due Dec 12; (2) travel signature needed before Dec 19 flight; (3) OPT workshop Jan 21 2027; (4) earliest I-765 filing Feb 13 2027; (5) latest I-765 filing Jul 13 2027 (derived: May 14 + 60 days).",
-        "Classify: Address and travel signature → immigration; OPT workshop and both I-765 dates → employment.",
-        "Ground: Address → sevis-address; travel signature → i20-travel; OPT workshop and I-765 dates → opt-window. Also noted: cpt-timing confirms the May 26 internship starts after the May 14 program end, so CPT is unavailable and post-completion OPT is required; opt-30day-dso will apply once the DSO enters the OPT recommendation in SEVIS.",
-        "Reason: Moved Dec 2 → 10-day SEVIS address deadline is Dec 12. Current I-20 signature (Jan 8 2026) is valid 12 months → expires Jan 8 2027, so it covers the Dec 19 trip, but a fresh signature is recommended. OPT filing window: Feb 13 (90 days before May 14) through Jul 13 (60 days after May 14). Internship starts May 26, after program end, so CPT is ruled out (cpt-timing); post-completion OPT is the only path. OPT processing takes 3–5 months, so filing on Feb 13 is advisable to have the EAD by May 26. No dollar amounts appear in the message.",
-        "Plan: (1) Update address in student portal immediately — hard deadline Dec 12. (2) Bring I-20 to International Office for a new travel signature before Dec 18. (3) Attend OPT workshop Jan 21. (4) File I-765 as early as possible after Feb 13, well before the Jul 13 absolute deadline, and within 30 days of the DSO's SEVIS recommendation."
+        "Extract: found four explicit dates — December 19 flight, December 2 move, January 21 2027 workshop, February 13 2027 earliest OPT filing — plus the May 26 2027 internship start and the May 14 2027 program end date already on file.",
+        "Classify: address update and travel signature are immigration; OPT filing window, workshop, DSO 30-day rule, and internship authorization are employment; no tax, money, scholarship, or academic items in this message.",
+        "Ground: sevis-address for the 10-day address report, i20-travel for the travel signature, opt-window for the 90-day-before / 60-day-after filing window, opt-30day-dso for the 30-day post-recommendation deadline, cpt-timing because the internship starts after the program end date.",
+        "Reason: December 2 move + 10 days = December 12 address deadline; I-20 signed January 8 2026 + 12 months = January 8 2027 validity (covers December 19 trip, but DSO still asks you to come in); program end May 14 2027 minus 90 days = February 13 2027 earliest filing; May 14 + 60 days = July 13 2027 latest filing; internship May 26 falls after program end so CPT is impossible and OPT EAD is required before day one; filing early (February) is critical because OPT processing can take 2–4 months and the EAD must arrive before May 26.",
+        "Plan: (1) Update address in the student portal today — deadline December 12. (2) Bring I-20 to the International Office by December 18 to confirm or get a new travel signature. (3) Attend the OPT workshop January 21 and prepare the I-765 packet. (4) Mail the I-765 on or shortly after February 13 via tracked express mail, coordinating with the DSO on the SEVIS recommendation date to stay within the 30-day window."
       ]
     },
-    "ms": 63452,
+    "ms": 42901,
     "model": "MiniMax-M4",
-    "recordedAt": "2026-12-08T11:05:22.652Z"
+    "recordedAt": "2026-12-08T11:35:02.048Z"
   },
   "400115086f4d18e4": {
     "path": "api/agent",
@@ -147,15 +192,16 @@ export const RECORDED_RUNS = {
       "items": [
         {
           "id": "q-1",
-          "title": "Sign and return Northwind Analytics offer letter",
+          "title": "Sign and return the Northwind Analytics offer letter",
           "date": "2026-12-18",
           "category": "employment",
           "severity": "high",
-          "why": "Missing the response deadline risks losing the internship offer before work authorization is even arranged.",
+          "why": "If you don't return the signed offer by this date, Northwind Analytics will likely rescind the internship offer and you lose the $48/hour position. Amount removed: the email doesn't state it.",
           "steps": [
-            "Review the offer terms including the $48/hr rate and $2,000 relocation stipend",
-            "Sign and return the letter via the method specified by HR before December 18",
-            "Save a signed copy for your records alongside your immigration documents"
+            "Review the offer letter carefully, especially the start date, pay rate, and relocation stipend terms",
+            "Sign the letter only after clarifying the work authorization type with HR (see next item)",
+            "Return the signed letter by December 18, 2026 via the method specified (email, portal, etc.)",
+            "Keep a copy of the signed offer for your records"
           ],
           "evidence": "Please sign and return the offer letter by December 18, 2026.",
           "origin": "agent"
@@ -172,19 +218,20 @@ export const RECORDED_RUNS = {
             "url": "https://studyinthestates.dhs.gov/2019/07/read-these-curricular-practical-training-reminders",
             "status": "verified"
           },
-          "why": "Your internship starts 2027-05-26, after your program ends 2027-05-14. CPT only covers work while you're enrolled, so this job needs post-completion OPT. File when the window opens on 2027-02-13 so the EAD card can arrive before your start date. Rule engine replaced the model's \"Inform HR that OPT replaces CPT for this position\". Date matches the rule engine's reading of this email.",
+          "why": "Your internship starts 2027-05-26, after your program ends 2027-05-14. CPT only covers work while you're enrolled, so this job needs post-completion OPT. File when the window opens on 2027-02-13 so the EAD card can arrive before your start date. Rule engine replaced the model's \"Clarify with HR that you need OPT, not CPT, for this internship\".",
           "steps": [
             "Ask your DSO to recommend OPT in SEVIS",
             "File Form I-765 within 30 days of the recommendation",
             "Don't start work until the EAD card arrives and its start date has passed"
           ],
           "evidence": "Our HR team will need your work authorization documents (CPT) before your first day.",
-          "origin": "agent"
+          "origin": "agent",
+          "dateChecked": true
         },
         {
-          "id": "q-4",
-          "title": "File Form I-765 for post-completion OPT",
-          "date": "2027-07-13",
+          "id": "q-3",
+          "title": "Request OPT recommendation from your DSO as early as possible",
+          "date": "2027-02-13",
           "category": "employment",
           "severity": "critical",
           "ruleId": "opt-window",
@@ -193,27 +240,51 @@ export const RECORDED_RUNS = {
             "url": "https://studyinthestates.dhs.gov/students/work/applying-for-practical-training",
             "status": "verified"
           },
-          "why": "Feb 13 is the earliest eligible filing date (90 days before program end); filing early maximizes the chance the EAD arrives before the May 26 start date, and filing after Jul 13 forfeits OPT entirely. Rule engine set the date to 2027-07-13 (model said 2027-02-13).",
+          "why": "You can file your OPT application (Form I-765) no earlier than 90 days before your program end date (May 14, 2027), which is February 13, 2027 — and you need your DSO's OPT recommendation on your I-20 before you file.",
           "steps": [
-            "Prepare Form I-765 with the current filing fee, two passport-style photos, and a copy of your I-94",
-            "Include the updated I-20 showing the DSO OPT recommendation",
-            "Mail to the correct USCIS lockbox and keep the I-797C receipt notice to track processing and prove filing"
+            "Contact your DSO in January 2027 to request an OPT recommendation and updated I-20",
+            "Provide your DSO with any required documentation (OPT request form, proof of internship offer, etc.)",
+            "Once your DSO enters the recommendation in SEVIS, they will issue a new I-20 with the OPT recommendation on page 2",
+            "File Form I-765 with USCIS as soon as you receive the recommended I-20 (and no later than 30 days after the DSO recommendation date)"
           ],
-          "evidence": "Derived from program end date 2027-05-14 (90 days before = 2027-02-13) and internship start 2027-05-26.",
+          "evidence": "Your start date is May 26, 2027.",
+          "origin": "agent",
+          "dateChecked": true
+        },
+        {
+          "id": "q-4",
+          "title": "File Form I-765 for post-completion OPT within 30 days of DSO recommendation",
+          "date": "2027-02-13",
+          "category": "employment",
+          "severity": "critical",
+          "ruleId": "opt-30day-dso",
+          "source": {
+            "label": "Study in the States (DHS)",
+            "url": "https://studyinthestates.dhs.gov/students/work/applying-for-practical-training",
+            "status": "verified"
+          },
+          "why": "USCIS must receive your OPT application within 30 days after your DSO enters the recommendation in SEVIS; if you miss this window, your application will be denied and you lose work authorization.",
+          "steps": [
+            "Prepare Form I-765, filing fee, photos, and copies of your I-20, passport, and I-94 in advance",
+            "File as soon as you receive the DSO-recommended I-20 — do not wait",
+            "Use premium processing if available and affordable to speed up EAD issuance",
+            "Track USCIS receipt notice and case status online"
+          ],
+          "evidence": "Our HR team will need your work authorization documents (CPT) before your first day.",
           "origin": "agent"
         }
       ],
       "trace": [
-        "Extract: Found offer-letter deadline (2026-12-18), internship start (2027-05-26), HR demand for CPT documents, program end from profile (2027-05-14), and a 12-day gap between program end and work start. No dollar-amount obligation with a deadline, so amount is omitted.",
-        "Classify: All five items fall under employment. The offer-letter deadline is contractual (high). The CPT-vs-OPT mismatch, DSO recommendation timing, I-765 filing, and unemployment tracking are immigration-status employment obligations (critical or medium).",
-        "Ground: cpt-timing flags that CPT cannot cover a start date after program end; opt-window sets the Feb 13 to Jul 13 filing window; opt-30day-dso constrains when the DSO recommendation must land in SEVIS; opt-unemployment governs the 12-day pre-employment gap; unauthorized-work underpins the EAD-before-day-one requirement.",
-        "Reason: Program ends 2027-05-14. OPT window opens 90 days before (2027-02-13) and closes 60 days after (2027-07-13). DSO recommendation must be entered so the 30-day I-765 clock overlaps Feb 13. Internship starts only 12 days after program end, so the EAD must be approved very quickly — early filing is essential. The 12-day gap counts against the 90-day unemployment cap. HR's assumption of CPT is a direct conflict with the cpt-timing rule. Rule engine rejected 2 items whose date is neither in the email nor computed by the rule engine.",
-        "Plan: Tell Mei to (1) sign and return the offer by Dec 18, (2) immediately email HR that OPT replaces CPT because her program ends before the start date, (3) schedule a DSO appointment by mid-January for the OPT recommendation, (4) file I-765 on Feb 13 the earliest eligible date, and (5) track the 12-day unemployment gap starting May 14 and confirm the start date is firm."
+        "Extract: Found four explicit dates — offer letter deadline December 18, 2026; internship start May 26, 2027; plus the student's program end date May 14, 2027 (from context). The message mentions CPT authorization, but the internship starts 12 days after program completion. Also found $48/hour pay and $2,000 relocation stipend.",
+        "Classify: All obligations fall under 'employment' category. The offer letter deadline is high severity (lose the offer). The work authorization issues are critical severity (could violate F-1 status or lose the job). The OPT filing deadlines are critical (miss them and lose work authorization entirely).",
+        "Ground: Matched cpt-timing because the internship starts after program end, making CPT impossible. Matched opt-window for the 90-day-before filing window. Matched opt-30day-dso for the 30-day filing deadline after DSO recommendation. Matched opt-unemployment for tracking days without employment. No rule fits the company's offer letter deadline.",
+        "Reason: Derived that February 13, 2027 is the earliest OPT filing date (90 days before May 14, 2027 program end). Identified a critical conflict: the offer letter says 'CPT' but the internship starts after graduation, so OPT is required instead. OPT processing typically takes 3-5 months, so even filing on February 13 may not yield an EAD by May 26. This creates a gap where the student cannot start work on the scheduled date. Rule engine rejected 1 item whose date is neither in the email nor computed by the rule engine.",
+        "Plan: Recommend clarifying the work authorization type with HR before signing the offer, contacting the DSO in January 2027 to request OPT recommendation, filing Form I-765 as early as possible (February 13, 2027), and discussing a flexible start date with Northwind Analytics in case the EAD is delayed."
       ]
     },
-    "ms": 68684,
+    "ms": 29533,
     "model": "MiniMax-M4",
-    "recordedAt": "2026-12-08T11:05:45.939Z"
+    "recordedAt": "2026-12-08T11:37:22.137Z"
   },
   "74ff221d54a4dc06": {
     "path": "api/agent",
@@ -234,45 +305,44 @@ export const RECORDED_RUNS = {
           "category": "money",
           "severity": "high",
           "amount": 412,
-          "why": "Missing the due date risks a $25 late fee after Dec 25, a report to the cosigner, and damage to the cosigner's credit.",
+          "why": "Missing this payment hurts your cosigner's credit and triggers a $25 late fee after December 25.",
           "steps": [
-            "Pay the $412 to Northwind on or before December 15, 2026.",
-            "Set a calendar reminder at least three days before the due date so the payment posts on time.",
-            "If you cannot pay by Dec 15, contact Northwind before Dec 25 to ask about a hardship deferral and avoid the late fee.",
-            "Tell your cosigner the payment is on track so they can watch for any reporting errors."
+            "Pay the $412 to Northwind International Student Loan by December 15, 2026.",
+            "Set a calendar reminder for December 14 to confirm the payment is scheduled or processed.",
+            "After paying, save the confirmation email or receipt as proof of payment.",
+            "Tell your cosigner the payment is on time so they know their credit is safe."
           ],
           "evidence": "Your student loan payment of $412 is due December 15, 2026.",
           "origin": "agent"
         },
         {
           "id": "q-2",
-          "title": "Late fee of $25 if unpaid",
+          "title": "Late fee of $25 applies if unpaid",
           "date": "2026-12-25",
           "category": "money",
           "severity": "medium",
           "amount": 25,
-          "why": "After this date the servicer adds a $25 late charge and can report the delinquency to your cosigner.",
+          "why": "If you haven't paid by this date, you owe an extra $25 and the missed payment is reported to your cosigner.",
           "steps": [
-            "Treat Dec 15 as the real deadline so this date never arrives.",
-            "If the Dec 15 payment was missed, pay immediately before Dec 25 to avoid the fee.",
-            "Keep the payment confirmation and check the next statement for any erroneous late charge.",
-            "Notify the cosigner of the account status so they can dispute any incorrect credit reporting."
+            "If you haven't paid yet, make the payment immediately before December 25.",
+            "Contact Northwind's customer service if you need a payment extension or hardship option.",
+            "Check your loan account online to confirm the balance is zero and no late fee was charged."
           ],
           "evidence": "A late fee of $25 applies to the loan payment after December 25, 2026.",
           "origin": "agent"
         }
       ],
       "trace": [
-        "Extract: $412 loan payment due 2026-12-15; $25 late fee triggers after 2026-12-25; account is cosigned and missed payments are reported to the cosigner.",
-        "Classify: Both items are financial obligations from a private student loan — category money. They do not directly affect F-1 status but can create financial and credit harm.",
-        "Ground: No rule in the library covers private loan repayment; ruleId omitted for both items.",
-        "Reason: Two hard dates from the message — Dec 15 (payment) and Dec 25 (late fee). No F-1 derived deadlines apply. No conflicts with Mei Lin's known OPT, travel, or tax obligations.",
-        "Plan: Pay by Dec 15 to avoid the fee, set an early reminder, contact the lender before Dec 25 if payment is at risk, and keep the cosigner informed to protect their credit."
+        "Extract: Found a $412 loan payment due 2026-12-15 and a $25 late fee that applies after 2026-12-25. The account is cosigned and missed payments are reported.",
+        "Classify: Both dates are financial obligations with no direct F-1 status impact, so category is 'money'. Severity is high for the payment (cosigner credit at risk) and medium for the late fee (financial consequence only).",
+        "Ground: No F-1 status rules in the library cover private student loan payments. This is a contractual obligation with a lender, not an immigration, tax, or academic requirement. Omitting ruleId.",
+        "Reason: Today is 2026-12-08. The payment is 7 days away. The late fee date is 17 days away and only matters if you miss the first deadline. No conflicts with other obligations in this message, but the cosigner is affected either way.",
+        "Plan: Pay by December 15 to avoid the late fee and protect your cosigner's credit. Set reminders, confirm payment, and notify your cosigner. If you can't pay on time, contact the lender before December 25 to explore options."
       ]
     },
-    "ms": 15201,
+    "ms": 17125,
     "model": "MiniMax-M4",
-    "recordedAt": "2026-12-08T11:05:59.069Z"
+    "recordedAt": "2026-12-08T11:35:43.785Z"
   },
   "b8bd53ff563fd233": {
     "path": "api/agent",
@@ -288,63 +358,62 @@ export const RECORDED_RUNS = {
       "items": [
         {
           "id": "q-1",
-          "title": "Faculty recommendation letter submitted by recommender",
+          "title": "Faculty recommendation letter must be submitted",
           "date": "2027-01-06",
           "category": "scholarship",
-          "severity": "high",
-          "why": "If the recommender misses this date the application is incomplete and will be rejected, forfeiting $4,000.",
+          "severity": "medium",
+          "why": "If your recommender misses this date your application will be incomplete and disqualified.",
           "steps": [
-            "Identify and contact a faculty member this week with the deadline and submission instructions.",
-            "Send them your résumé, draft essay, and unofficial transcript so they can write a strong letter.",
-            "Set a calendar reminder to follow up by Dec 30 if you have not received confirmation of submission."
+            "Choose a faculty member today and ask them to write your recommendation, giving them nearly four weeks' notice.",
+            "Send them the submission portal link and the Jan 6 deadline in writing.",
+            "Follow up by Dec 30 to confirm they are on track to submit by Jan 6."
           ],
           "evidence": "Recommenders must submit by January 6, 2027.",
           "origin": "agent"
         },
         {
           "id": "q-2",
-          "title": "Scholarship application submitted",
+          "title": "Submit Pacific Rim Future Leaders Scholarship application",
           "date": "2027-01-09",
           "category": "scholarship",
-          "severity": "high",
-          "why": "Missing the 11:59 PM PT deadline eliminates a $4,000 award opportunity for an eligible F-1 student.",
+          "severity": "medium",
+          "amount": 4000,
+          "why": "Missing the Jan 9 deadline forfeits a $4,000 award open to international UC undergraduates.",
           "steps": [
-            "Draft and revise the 600-word essay, aiming to finish by Dec 20 for review time.",
-            "Request an unofficial transcript from CalCentral by Dec 15.",
-            "Confirm your recommender is on track to submit by Jan 6.",
-            "Submit the full application at least one day early to avoid technical issues."
+            "Draft your 600-word essay this week so you have time to revise.",
+            "Download your unofficial transcript from CalCentral before the holidays.",
+            "Submit the full application before 11:59 PM PT on Jan 9 and confirm receipt of every component."
           ],
           "evidence": "Applications are due January 9, 2027 at 11:59 PM PT.",
           "origin": "agent"
         },
         {
           "id": "q-3",
-          "title": "Finalist interview (if selected)",
+          "title": "Finalist interview week",
           "date": "2027-02-01",
           "category": "scholarship",
           "severity": "medium",
-          "why": "Missing or poorly preparing for the interview forfeits the award after advancing to the finalist stage.",
+          "why": "If you are selected as a finalist you must attend the interview that week or lose the award.",
           "steps": [
-            "Prepare answers to common scholarship interview questions in mid-January.",
-            "Research the Pacific Rim Future Leaders program mission and values.",
-            "Schedule a mock interview with a career counselor or mentor.",
-            "Only act on this if notified of finalist selection."
+            "Keep the week of Feb 1 clear on your calendar now.",
+            "Prepare interview answers about your data-science work and goals after graduation.",
+            "Research the Pacific Rim Future Leaders program so you can ask informed questions."
           ],
           "evidence": "Finalist interviews will be held the week of February 1, 2027.",
           "origin": "agent"
         }
       ],
       "trace": [
-        "Extract: Three dated obligations found — recommender submission due Jan 6 2027, application due Jan 9 2027 at 11:59 PM PT, finalist interviews week of Feb 1 2027.",
-        "Classify: All three are scholarship category. Recommender and application deadlines are high severity (direct financial impact). Interview is medium severity (conditional on selection).",
-        "Ground: fafs rule applies — it directs F-1 students to pursue institutional and private scholarships since federal aid is unavailable. This is exactly that type of award.",
-        "Reason: All dates are explicit, no derived deadlines needed. Today is Dec 8 2026, giving 29 days until recommender deadline and 32 days until application deadline. No conflicts with program end date (May 14 2027) or other obligations.",
-        "Plan: Contact faculty recommender immediately with deadline and materials. Draft essay and request transcript by mid-December. Confirm recommender submission by late December. Submit application early. Prepare for interview only if selected as finalist."
+        "Extract: three dated obligations — recommender letter due Jan 6 2027, full application (essay + unofficial transcript) due Jan 9 2027 at 11:59 PM PT, finalist interview week of Feb 1 2027.",
+        "Classify: all three are scholarship category; severity is medium because missing them costs a $4,000 opportunity but does not affect F-1 status.",
+        "Ground: no rule in the library matches private-scholarship application deadlines; fafsa covers federal-aid eligibility, not private-scholarship timelines, so ruleId is omitted.",
+        "Reason: recommender deadline (Jan 6) falls three days before the application deadline (Jan 9), so the faculty letter is the binding constraint; today is Dec 8, giving 29 days for the recommendation and 32 days for the essay and transcript; the interview is conditional on being named a finalist.",
+        "Plan: ask a faculty member today with submission instructions and the Jan 6 deadline; draft the essay and pull the unofficial transcript this week; submit the application before the Jan 9 cutoff; block the week of Feb 1 for the interview."
       ]
     },
-    "ms": 18054,
+    "ms": 18155,
     "model": "MiniMax-M4",
-    "recordedAt": "2026-12-08T11:04:37.255Z"
+    "recordedAt": "2026-12-08T11:34:37.304Z"
   },
   "894d2d31b572547e": {
     "path": "api/agent",
@@ -360,29 +429,60 @@ export const RECORDED_RUNS = {
       "items": [
         {
           "id": "q-1",
-          "title": "File Form 8843 (F-1 tax substantiation)",
+          "title": "Free nonresident tax software becomes available",
+          "date": "2027-02-10",
+          "category": "tax",
+          "severity": "medium",
+          "why": "This is your earliest chance to prepare both forms at no cost; waiting past this date compresses your time before the April 15 deadline.",
+          "steps": [
+            "Mark February 10, 2027 on your calendar.",
+            "Check the Berkeley International Office email for the software link or access code on or after that date.",
+            "Create your account and start a draft return so the workshop on March 3 is more useful."
+          ],
+          "evidence": "Free access to nonresident tax software opens February 10, 2027.",
+          "origin": "agent"
+        },
+        {
+          "id": "q-2",
+          "title": "Attend the Berkeley tax workshop",
           "date": "2027-03-03",
           "category": "tax",
-          "severity": "high",
+          "severity": "medium",
+          "why": "The workshop walks through both forms you owe; skipping it means you figure everything out alone with less time before the April 15 deadline.",
+          "steps": [
+            "Confirm the workshop location or Zoom link from the Berkeley International Office before March 3.",
+            "Bring your W-2 and any 1042-S forms so you can follow along with your own numbers.",
+            "Use the session to confirm your treaty position (if any) and finalize your draft return."
+          ],
+          "evidence": "Join our tax workshop on March 3, 2027 to walk through both forms.",
+          "origin": "agent"
+        },
+        {
+          "id": "q-3",
+          "title": "File Form 8843 with your tax return",
+          "date": "2027-04-15",
+          "category": "tax",
+          "severity": "critical",
           "ruleId": "form-8843",
           "source": {
             "label": "IRS Form 8843",
             "url": "https://www.irs.gov/forms-pubs/about-form-8843",
             "status": "check"
           },
-          "why": "Every F-1 must file Form 8843 even with zero U.S. income; missing it can trigger IRS penalties and complicate future visa or immigration benefits. Rule engine set the date to 2027-03-03 (model said 2027-04-15).",
+          "why": "Every F-1 student must file Form 8843 each year; missing it can jeopardize your F-1 status and your ability to claim treaty benefits.",
           "steps": [
-            "Mark 2027-04-15 as the filing deadline now.",
-            "Open the free nonresident tax software when it becomes available on 2027-02-10.",
-            "Attend the Berkeley tax workshop on 2027-03-03 to walk through the form.",
-            "File Form 8843 attached to Form 1040-NR by 2027-04-15."
+            "Wait for your W-2 from your on-campus job (should arrive by late January 2027).",
+            "Sign up for the free nonresident tax software when access opens February 10, 2027.",
+            "Attend the tax workshop on March 3, 2027 to walk through Form 8843.",
+            "File Form 8843 attached to your 1040-NR by April 15, 2027."
           ],
           "evidence": "Every F-1 student must file Form 8843, even with little or no U.S. income.",
-          "origin": "agent"
+          "origin": "agent",
+          "dateChecked": true
         },
         {
-          "id": "q-2",
-          "title": "File Form 1040-NR (W-2 wages from on-campus job)",
+          "id": "q-4",
+          "title": "File Form 1040-NR for your on-campus wages",
           "date": "2027-04-15",
           "category": "tax",
           "severity": "high",
@@ -392,28 +492,29 @@ export const RECORDED_RUNS = {
             "url": "https://www.irs.gov/instructions/i1040nr",
             "status": "verified"
           },
-          "why": "Mei Lin works 15 h/week on campus and will receive a W-2; failing to file 1040-NR on time incurs IRS penalties and interest and can flag her tax record for future immigration checks. Date matches the rule engine's reading of this email.",
+          "why": "You earned W-2 wages from your 15 h/week on-campus job, so you must file a nonresident return by April 15 or face IRS penalties and possible status issues.",
           "steps": [
-            "Wait for the W-2 from UC Berkeley payroll (usually late January 2027).",
-            "Log into the free nonresident tax software on 2027-02-10.",
-            "Attend the Berkeley tax workshop on 2027-03-03 to review the 1040-NR.",
-            "E-file or mail Form 1040-NR by 2027-04-15."
+            "Collect your W-2 from the university payroll by late January 2027.",
+            "Use the free nonresident tax software (available February 10, 2027) to prepare your return.",
+            "Attend the Berkeley tax workshop on March 3, 2027 for a walkthrough.",
+            "Submit Form 1040-NR by April 15, 2027."
           ],
           "evidence": "If you received W-2 wages, file Form 1040-NR by April 15, 2027.",
-          "origin": "agent"
+          "origin": "agent",
+          "dateChecked": true
         }
       ],
       "trace": [
-        "Extract: Found four dates — Form 8843 due 2027-04-15, Form 1040-NR due 2027-04-15, free tax software opens 2027-02-10, tax workshop 2027-03-03. The latter two are resource milestones, not obligations, so they become steps under the filing items.",
-        "Classify: All items fall under the tax category; no immigration, employment, academic, money, or scholarship obligations are present.",
-        "Ground: Form 8843 maps to rule form-8843; Form 1040-NR maps to rule 1040nr. The workshop and software dates are supporting steps, not standalone obligations.",
-        "Reason: No derived deadlines needed — all dates are explicit. No conflicts with Mei Lin's existing obligations (program ends 2027-05-14, OPT window, internship start 2027-05-26). Tax deadlines sit cleanly before her program end.",
-        "Plan: Tell Mei Lin she has two tax filings due 2027-04-15 — Form 8843 (mandatory, even with zero income) and Form 1040-NR (required because her on-campus job produces a W-2). Recommend she open the free software on 2027-02-10, attend the workshop on 2027-03-03, and file both forms by the shared April 15 deadline."
+        "Extract: found four dated items — Form 8843 obligation (no explicit date), Form 1040-NR due April 15 2027, tax software opens February 10 2027, tax workshop March 3 2027.",
+        "Classify: all four fall under the tax category; the two forms are filing obligations, the software date and workshop are preparation milestones.",
+        "Ground: Form 8843 → form-8843, Form 1040-NR → 1040nr; the software and workshop dates have no matching rule in the library.",
+        "Reason: you work 15 h/week on campus so you have W-2 income, meaning Form 8843 is due April 15 (not the June 15 no-income date); today is December 8 2026, all dates are in the future, no conflicts with your OPT timeline or program end date.",
+        "Plan: collect your W-2 in January, start the free software on February 10, attend the workshop March 3, and file both forms by April 15 2027."
       ]
     },
-    "ms": 21214,
+    "ms": 24612,
     "model": "MiniMax-M4",
-    "recordedAt": "2026-12-08T11:05:43.867Z"
+    "recordedAt": "2026-12-08T11:35:26.660Z"
   },
   "308f21b76ecfb1fd": {
     "path": "api/ai/brief",

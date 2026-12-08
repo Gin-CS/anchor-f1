@@ -33,7 +33,8 @@ function splitDetail(text) {
   if (full.length <= MAX_DETAIL_CHARS) return { detail: full };
   const sentence = full.match(/^[\s\S]*?[.!?](?=\s|$)/);
   let detail = sentence ? sentence[0].trim() : full.trim();
-  if (detail.length > MAX_DETAIL_CHARS) detail = detail.slice(0, MAX_DETAIL_CHARS);
+  // Cut at a word boundary, so no half word (or half rule id like "cpt-timi") reaches the screen.
+  if (detail.length > MAX_DETAIL_CHARS) detail = `${detail.slice(0, MAX_DETAIL_CHARS).replace(/\s+\S*$/, "").replace(/[\s,;:]+$/, "")}…`;
   return { detail, fullDetail: full };
 }
 
@@ -244,11 +245,12 @@ export async function fetchWatch() {
     const snapshot = await getJson(SNAPSHOT_URL, {}, 8000);
     const items = Array.isArray(snapshot) ? snapshot : Array.isArray(snapshot?.items) ? snapshot.items : null;
     if (!items) return [];
-    return items.map((item) =>
-      item && typeof item === "object" && item.tag
-        ? item
-        : { ...(item && typeof item === "object" ? item : {}), tag: "Snapshot" },
-    );
+    // When the snapshot was saved, so the page can say "Snapshot from Dec 4" instead of a scan time it never ran.
+    const snapshotAt = typeof snapshot?.savedAt === "string" ? snapshot.savedAt : undefined;
+    return items.map((item) => {
+      const base = item && typeof item === "object" ? item : {};
+      return { ...base, ...(base.tag ? {} : { tag: "Snapshot" }), ...(snapshotAt ? { snapshotAt } : {}) };
+    });
   } catch {
     return [];
   }
