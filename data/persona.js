@@ -11,7 +11,7 @@ export const PERSONA = {
   i20TravelSigned: "2026-01-08",
   onCampusHours: 15,
   plannedTrip: "2026-12-19",
-  internshipStart: "2027-05-26",
+  // No internship yet: Mei learns about it from the offer email in the Agent Inbox, and so does Anchor.
   cptAuthorized: false,
   hasUSWages: true,
 };

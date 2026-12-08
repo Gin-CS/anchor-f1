@@ -203,6 +203,9 @@ function resolveDate(date, sentence, today) {
   return next;
 }
 
+// "Tuition and enrollment fees must be paid by Jan 10" is a payment, even though enrollment words outscore it.
+const TUITION_PAYMENT = /\btuition\b[^.]*\b(?:pay|paid|payments?|due|fees?|bill(?:ed)?|balance)\b|\b(?:pay|paid|payments?|due|fees?|bill(?:ed)?|balance)\b[^.]*\btuition\b/i;
+
 function classifySentence(sentence) {
   let category = "academic";
   let best = 0;
@@ -216,7 +219,102 @@ function classifySentence(sentence) {
       category = name;
     }
   }
+  if (category === "academic" && TUITION_PAYMENT.test(sentence)) return "money";
   return category;
+}
+
+/* ---------- relative deadlines ("two weeks before you leave", "60 days after your program end date") ---------- */
+
+const ONES = [
+  "zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve",
+  "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen",
+];
+const TENS = { twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 };
+const byLength = (words) => [...words].sort((a, b) => b.length - a.length).join("|");
+const NUMBER =
+  `\\d{1,3}|(?:${byLength(Object.keys(TENS))})(?:[- ](?:${byLength(ONES.slice(1, 10))}))?|${byLength(ONES.slice(1))}|an?`;
+
+function numberValue(token) {
+  const word = token.toLowerCase();
+  if (/^\d+$/.test(word)) return Number(word);
+  if (word === "a" || word === "an") return 1;
+  const [tens, ones] = word.split(/[- ]/);
+  if (TENS[tens] != null) return TENS[tens] + (ones ? ONES.indexOf(ones) : 0);
+  return ONES.indexOf(word);
+}
+
+const TRIP_ANCHOR =
+  "(?:you(?:'ll| will)? (?:leave|depart|travel|fly)|(?:(?:your|the|any) (?:planned |upcoming |next |international |winter break |spring break )?)?(?:departure|trip|flight|travels?)|departing|leaving|travell?ing|flying)";
+const END_ANCHOR =
+  "(?:(?:your|the) )?(?:program(?:me)? (?:ends?(?: date)?|completion(?: date)?)|(?:completion of|completing) (?:your |the )?(?:program(?:me)?|studies|degree)|end of (?:your |the )?program(?:me)?|graduation|graduating|you graduate)";
+const AMOUNT = `(${NUMBER})\\s+(business |working |calendar )?(days?|weeks?|months?)`;
+const BEFORE_ANCHOR = new RegExp(
+  `\\b(?:(at least|no later than|not later than|no less than|a minimum of|up to|about|around|approximately)\\s+)?${AMOUNT}\\s+(?:before|prior to|ahead of)\\s+(?:(${TRIP_ANCHOR})|(${END_ANCHOR}))`,
+  "gi",
+);
+const AFTER_ANCHOR = new RegExp(
+  `\\b(?:(within|no later than|not later than|up to|at most)\\s+)?${AMOUNT}\\s+(after|following|from|of)\\s+(${END_ANCHOR})`,
+  "gi",
+);
+// Words that may sit between the anchor phrase and its date: "before you leave on Mar 23", "your program end date of
+// June 1", "your departure (3/23/2027)".
+const ANCHOR_GAP = /^[\s,(]*(?:(?:on|of|is|which is|scheduled for|planned for|date|date of)\s+)*$/i;
+
+function findRelatives(sentence) {
+  const found = [];
+  let match;
+  BEFORE_ANCHOR.lastIndex = 0;
+  while ((match = BEFORE_ANCHOR.exec(sentence))) {
+    found.push({
+      index: match.index,
+      end: match.index + match[0].length,
+      qualifier: (match[1] || "").toLowerCase(),
+      n: numberValue(match[2]),
+      business: /business|working/i.test(match[3] || ""),
+      unit: match[4].toLowerCase().replace(/s$/, ""),
+      sign: -1,
+      kind: match[5] ? "trip" : "end",
+    });
+  }
+  AFTER_ANCHOR.lastIndex = 0;
+  while ((match = AFTER_ANCHOR.exec(sentence))) {
+    // "60 days of your program end date" only reads as a deadline after "within".
+    if (match[5].toLowerCase() === "of" && (match[1] || "").toLowerCase() !== "within") continue;
+    found.push({
+      index: match.index,
+      end: match.index + match[0].length,
+      qualifier: (match[1] || "").toLowerCase(),
+      n: numberValue(match[2]),
+      business: /business|working/i.test(match[3] || ""),
+      unit: match[4].toLowerCase().replace(/s$/, ""),
+      sign: 1,
+      kind: "end",
+    });
+  }
+  return found.filter((rel) => Number.isInteger(rel.n) && rel.n > 0);
+}
+
+function addBusinessDays(iso, n) {
+  const date = parseDate(iso);
+  const step = n < 0 ? -1 : 1;
+  for (let left = Math.abs(n); left > 0; ) {
+    date.setUTCDate(date.getUTCDate() + step);
+    const weekday = date.getUTCDay();
+    if (weekday !== 0 && weekday !== 6) left -= 1;
+  }
+  return fmt(date);
+}
+
+function shiftDate(anchor, rel) {
+  const n = rel.sign * rel.n;
+  if (rel.unit === "month") return addMonths(anchor, n);
+  if (rel.unit === "week") return addDays(anchor, 7 * n);
+  return rel.business ? addBusinessDays(anchor, n) : addDays(anchor, n);
+}
+
+function relativePhrase(rel) {
+  const unit = `${rel.business ? "business " : ""}${rel.unit}${rel.n === 1 ? "" : "s"}`;
+  return `${rel.n} ${unit} ${rel.sign < 0 ? "before" : "after"}`;
 }
 
 function keywordHit(text, keyword) {
@@ -372,8 +470,26 @@ function titleFor(mention, ctx) {
   if (mention.role === "offer") return "Sign and return the offer letter";
 
   const title = categoryTitle(mention, ctx, lower);
-  return GENERIC_TITLES.has(title) ? mention.described || title : title;
+  if (!GENERIC_TITLES.has(title)) return title;
+  return mention.described || TERM_TITLES.find(([pattern]) => pattern.test(lower))?.[1] || title;
 }
+
+// "Students graduating in May can file the I-765 starting Feb 13" or "apply up to 90 days before your program end
+// date" is when filing opens; "file your I-765 by June 1" is a deadline.
+const OPT_OPENS = /\b(?:starting|opens?|window|as early as|earliest)\b|\bup to \S+ (?:days?|weeks?|months?) before\b/;
+const OPT_APPLY = /\b(?:apply|applying|applications?|file|filing|filed|submit\w*|received|postmarked|ead)\b/;
+const CPT_APPLY = /\b(?:apply|applying|applications?|requests?|forms?|paperwork|documents?|submit\w*|letters?)\b/;
+const I20_SIGNATURE = /\bi-20\b[^.]*\b(?:sign|signed|signatures?)\b|\btravel signatures?\b/;
+
+// Common F-1 terms that name the task when the sentence landed in a category whose title says nothing about it.
+const TERM_TITLES = [
+  [/\bcpt\b|curricular practical training/, "CPT application due"],
+  [/\bi-765\b|\bopt\b|optional practical training/, "OPT application (Form I-765) due"],
+  [I20_SIGNATURE, "Get your I-20 travel signature"],
+  [/\bsevis\b[^.]*\baddress\b|\baddress\b[^.]*\bsevis\b/, "Report new address to DSO"],
+  [/\b8843\b/, "File Form 8843"],
+  [/\btuition\b/, "Tuition payment due"],
+];
 
 function categoryTitle(mention, ctx, lower) {
   const award = ctx.awardName ? `${ctx.awardName} ` : "";
@@ -387,10 +503,14 @@ function categoryTitle(mention, ctx, lower) {
 
   if (mention.category === "employment") {
     if (/\bworkshop\b/.test(lower)) return "OPT workshop";
-    if (/\bi-765\b/.test(lower) && /\b(file|filing|starting|window|apply)\b/.test(lower)) {
-      return "OPT filing window opens";
+    const opt = /\bi-765\b|\bopt\b|optional practical training/.test(lower);
+    if (opt && OPT_OPENS.test(lower)) return "OPT filing window opens";
+    if (opt && /\bstem\b/.test(lower)) return "STEM OPT extension due";
+    if (/\bi-765\b/.test(lower) || (opt && OPT_APPLY.test(lower))) return "OPT application (Form I-765) due";
+    if (opt) return "OPT deadline";
+    if (/\bcpt\b|curricular practical training/.test(lower)) {
+      return CPT_APPLY.test(lower) ? "CPT application due" : "CPT authorization deadline";
     }
-    if (/\bopt\b|optional practical training/.test(lower)) return "OPT deadline";
     if (/\bh-?1b\b/.test(lower) && /\bregister/.test(lower)) return "H-1B registration deadline";
     if (/\b(hours|shift)\b/.test(lower)) return "On-campus hours limit";
     return "Employment deadline";
@@ -422,6 +542,7 @@ function categoryTitle(mention, ctx, lower) {
   if (mention.category === "immigration") {
     if (/\b(address|apartment|moved)\b/.test(lower)) return "Report new address to DSO";
     if (/\btravel\b|\bflight\b|\btrip\b/.test(lower)) return "Confirm I-20 travel signature";
+    if (I20_SIGNATURE.test(lower)) return "Get your I-20 travel signature";
     if (/\bsevis\b/.test(lower)) return "SEVIS report";
     return "Immigration deadline";
   }
@@ -638,6 +759,8 @@ function buildItem(mention, ctx) {
   return item;
 }
 
+const LATE_SIGNATURE_TITLE = "Get a new I-20 travel signature before your trip";
+
 function derivedItems(mentions, programEnd, today) {
   const items = [];
   let count = 0;
@@ -716,7 +839,7 @@ function derivedItems(mentions, programEnd, today) {
     const late = addDays(trip.date, 21) > expiry;
     const date = late ? addDays(trip.date, -3) : expiry;
     items.push({
-      title: late ? "Get a new I-20 travel signature before your trip" : "I-20 travel signature expires",
+      title: late ? LATE_SIGNATURE_TITLE : "I-20 travel signature expires",
       date,
       category: "immigration",
       severity: late ? "critical" : "high",
@@ -765,8 +888,67 @@ function derivedItems(mentions, programEnd, today) {
   return { items, count };
 }
 
-// programEnd lets the extractor tell CPT from OPT; it defaults to the demo student's program end date.
-export function extractOffline(text, { today, programEnd } = {}) {
+// "Two weeks before you leave" counts back from the departure: a date written right after the phrase, else the first
+// trip date in the email, else the profile's trip. "60 days after your program end date" counts from a date written
+// right after the phrase, else the profile's program end. With no anchor there is no item: a date is never guessed.
+// A "before" deadline that already passed while the anchor is still ahead is due today (the OPT window does the same).
+// A relative phrase is a deadline only when its sentence asks for something ("we moved the meeting to 3 days after
+// graduation" does not).
+const TASK_CUE = new RegExp(
+  `\\b(?:${ACTION_VERBS}|must|should|need(?:s|ed)? to|required?|have to|has to|deadline|at least|within|no later than|not later than|get|bring|contact|leave|depart|apply|remember|make sure)\\b`,
+  "i",
+);
+const LEAVE_US = /\b(?:depart|leave|exit)\b[^.]*?\bthe (?:u\.?\s?s|united states|country)|\bgrace period\b/i;
+
+function relativeItems(relatives, mentions, anchors, ctx, today) {
+  const items = [];
+  const usedTrips = new Set();
+  const textTrip = mentions.find((mention) => mention.role === "travel")?.date || null;
+  for (const original of relatives) {
+    if (!TASK_CUE.test(original.sentence)) continue;
+    const { rel } = original;
+    // "Leave the U.S. within 60 days after program completion" is the grace period, whatever else the sentence names.
+    const grace = rel.kind === "end" && rel.sign > 0 && LEAVE_US.test(original.sentence) && RULE_BY_ID["grace-60"];
+    const relative = grace ? { ...original, category: "immigration", rule: grace, action: null, described: null } : original;
+    let anchor = relative.anchorDate;
+    let source = "this email";
+    if (!anchor && rel.kind === "trip" && textTrip) anchor = textTrip;
+    if (!anchor) {
+      anchor = rel.kind === "trip" ? anchors.trip : anchors.programEnd;
+      source = "your profile";
+    }
+    if (!anchor) continue;
+    const counted = shiftDate(anchor, rel);
+    const overdue = rel.sign < 0 && counted < today && anchor >= today;
+    const date = overdue ? today : counted;
+    const label = rel.kind === "trip" ? "departure" : "program end date";
+    const item = buildItem({ ...relative, date }, ctx);
+    delete item.stated;
+    if (grace) {
+      Object.assign(item, {
+        title: "Grace period ends: leave the U.S. or change status",
+        why: "After your program ends you have 60 days to leave the U.S., start OPT, transfer or change status; staying longer breaks F-1 status.",
+        steps: [
+          "Decide whether you will leave, apply for OPT, transfer or change status",
+          "Confirm the plan with your DSO so SEVIS shows it",
+          "Book your departure before this date if you are leaving",
+        ],
+      });
+    } else if (GENERIC_TITLES.has(item.title)) {
+      item.title = `Due ${relativePhrase(rel)} your ${label}`;
+    }
+    item.why = `${item.why} Counted ${relativePhrase(rel)} your ${label} on ${anchor} (from ${source})${
+      overdue ? `, which was ${counted}, so do it as soon as you can` : ""
+    }.`;
+    if (rel.kind === "trip") usedTrips.add(anchor);
+    items.push(item);
+  }
+  return { items, usedTrips };
+}
+
+// programEnd lets the extractor tell CPT from OPT and anchors "N days after your program end date"; plannedTrip
+// anchors "N weeks before you leave". Both default to the demo student's profile.
+export function extractOffline(text, { today, programEnd, plannedTrip } = {}) {
   const input = String(text || "");
   const day = today || todayISO();
   const sentences = splitSentences(input);
@@ -781,12 +963,31 @@ export function extractOffline(text, { today, programEnd } = {}) {
   };
 
   const mentions = [];
+  const relatives = [];
   for (const sentence of sentences) {
     const dates = findDates(sentence);
-    if (!dates.length) continue;
+    const rels = findRelatives(sentence);
+    if (!dates.length && !rels.length) continue;
     const category = classifySentence(sentence);
     const rule = matchRule(sentence, category);
     const amount = extractSentenceAmount(sentence);
+    const anchorDates = new Map();
+    for (const rel of rels) {
+      const date = dates.find((candidate) => candidate.index >= rel.end && ANCHOR_GAP.test(sentence.slice(rel.end, candidate.index)));
+      const anchorDate = date ? resolveDate(date, sentence, day) : null;
+      if (date) anchorDates.set(date, anchorDate);
+      relatives.push({
+        sentence,
+        category,
+        rule,
+        amount,
+        role: null,
+        rel,
+        anchorDate,
+        action: actionTitle(sentence, rel),
+        described: describedTitle(sentence, rel),
+      });
+    }
     for (const date of dates) {
       const resolved = resolveDate(date, sentence, day);
       if (!resolved) continue;
@@ -804,13 +1005,23 @@ export function extractOffline(text, { today, programEnd } = {}) {
         role,
         action: actionTitle(sentence, date),
         described: describedTitle(sentence, date),
+        // The date a relative phrase counts from ("before you leave on Mar 23") is not a deadline itself.
+        anchorOnly: anchorDates.has(date),
       });
     }
   }
 
   const end = isoOrNull(programEnd ?? PERSONA.programEnd);
+  const trip = isoOrNull(plannedTrip ?? PERSONA.plannedTrip);
   const derived = derivedItems(mentions, end, day);
-  const items = [...derived.items];
+  const relative = relativeItems(relatives, mentions, { trip, programEnd: end }, ctx, day);
+  // The email's own "two weeks before your trip" replaces the engine's "a few days before the trip" guess.
+  if (relative.items.some((item) => item.ruleId === "i20-travel")) {
+    derived.items = derived.items.filter((item) => item.title !== LATE_SIGNATURE_TITLE);
+    derived.count = derived.items.length;
+  }
+  derived.count += relative.items.length;
+  const items = [...derived.items, ...relative.items];
   const offers = new Set();
   const hasSignatureAndTrip =
     mentions.some((mention) => mention.role === "signature") &&
@@ -819,6 +1030,7 @@ export function extractOffline(text, { today, programEnd } = {}) {
   for (const mention of mentions) {
     if (mention.role === "move" || mention.role === "signature" || mention.role === "start") continue;
     if (mention.role === "travel" && hasSignatureAndTrip) continue;
+    if (mention.anchorOnly || (mention.role === "travel" && relative.usedTrips.has(mention.date))) continue;
     const item = buildItem(mention, ctx);
     if (mention.role === "offer") offers.add(item);
     items.push(item);

@@ -151,7 +151,7 @@
   },
   {
     "step": "Finalist round: four Qoder agent tasks in parallel",
-    "tool": "Qoder desktop · Cantus High",
+    "tool": "Qoder desktop · Cantus model, high effort",
     "time": "2026-12-07T15:26:00",
     "prompt": "After Anchor was named a top-10 finalist, four Qoder agent tasks were launched at once in the Anchor workspace. Each owned its own files (a plug-in slot per feature) so they could not collide, and each had to write its plan and acceptance criteria to .qoder/specs/ before writing code.",
     "result": "My Documents, Travel check, Ask Anchor and a 21-item polish pass, built in parallel: about 6,250 lines across 29 files, tests up from 13 to 71.",
@@ -165,7 +165,7 @@
   },
   {
     "step": "My Documents",
-    "tool": "Qoder desktop · Cantus High",
+    "tool": "Qoder desktop · Cantus model, high effort",
     "time": "2026-12-07T15:26:00",
     "prompt": "Build the My Documents page: passport, visa stamp, I-20, I-94 and EAD dates become countdowns, plain-English warnings and timeline deadlines, grounded in the ICE travel rules (six-month passport rule and its exemption list, expired visa while in status, travel signature).",
     "result": "Documents engine with per-document status and derived deadlines, ID-card style page with inline editing, 26 tests. About 2,100 lines.",
@@ -179,7 +179,7 @@
   },
   {
     "step": "Travel check",
-    "tool": "Qoder desktop · Cantus High",
+    "tool": "Qoder desktop · Cantus model, high effort",
     "time": "2026-12-07T15:26:00",
     "prompt": "Build Travel check: a trip in, a go / no-go verdict out, with every check tied to an official rule, a dated fix plan, and a drafted email to the DSO.",
     "result": "Travel engine (passport, visa stamp vs automatic revalidation, I-20 signature, five-month absence, program end, I-94), verdict page, fix plan, DSO email dialog, 19 tests. About 1,640 lines.",
@@ -193,7 +193,7 @@
   },
   {
     "step": "Ask Anchor",
-    "tool": "Qoder desktop · Cantus High",
+    "tool": "Qoder desktop · Cantus model, high effort",
     "time": "2026-12-07T15:26:00",
     "prompt": "Build Ask Anchor: questions in plain words, answers only from the rule library and the student's own dates, a citation on every answer. Live answers through the Qoder CLI on a new /api/ask route, with an offline retrieval engine of the same shape for the public site and any failure.",
     "result": "/api/ask on the Qoder CLI with input limits and output sanitizing, offline retrieval engine, chat page with citations and related deadlines, tests. About 1,590 lines.",
@@ -208,7 +208,7 @@
   },
   {
     "step": "Polish pass",
-    "tool": "Qoder desktop · Cantus High",
+    "tool": "Qoder desktop · Cantus model, high effort",
     "time": "2026-12-07T15:26:00",
     "prompt": "Fix the 15 issues from an independent UI review (bars sliding over text, results below the fold, toasts under the command chip, skip link, contrast, tap targets) plus grouped navigation for nine routes, a phone 'More' sheet and a demo-clock line.",
     "result": "All 21 items addressed in the existing screens; Qoder verified every route at desktop and phone sizes in light and dark.",

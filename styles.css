@@ -2550,3 +2550,98 @@ html.sheet-open {
 .dc-cell { display: flex; flex-direction: column; gap: 2px; }
 .dc-num { font-size: 26px; font-weight: 650; line-height: 1.1; color: var(--text); }
 .dc-label { font-size: 12.5px; color: var(--muted); }
+
+/* Today's introduction for first-time visitors: what Anchor is, and one click to the live agent. */
+.intro {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s6);
+  padding: var(--s5) calc(var(--s6) + 20px) var(--s5) var(--s5);
+  margin: 0 0 var(--s5);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--panel);
+}
+.intro-copy {
+  min-width: 0;
+  max-width: 76ch;
+}
+.intro-lead {
+  margin: 0;
+  color: var(--text);
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.35;
+}
+.intro-sub {
+  margin: 6px 0 0;
+  color: var(--text);
+  font-size: 14.5px;
+  line-height: 1.55;
+}
+.intro-demo {
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.intro-actions {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--s2);
+}
+.intro-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+}
+.link-btn {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent-text);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+@media (max-width: 960px) {
+  .intro {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .intro-actions {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+}
+
+/* Inbox: how many results are new, and what the rule engine changed in the model's answer. */
+.res-summary {
+  color: var(--muted);
+  font-size: 13px;
+}
+.engine-act {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 6px;
+  margin: 6px 0 0;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 500;
+}
+.engine-act .icon {
+  flex: none;
+  align-self: center;
+  color: var(--green);
+}
+.engine-was {
+  color: var(--muted);
+  font-weight: 400;
+}

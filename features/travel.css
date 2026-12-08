@@ -498,8 +498,12 @@
   flex-wrap: wrap;
   gap: var(--s3);
 }
+/* The status line and the Qoder badge each take a full row, so the three buttons always stay together on one line. */
+.tc-polish-badge:not(:empty) {
+  flex: 1 1 100%;
+}
 .tc-copy-status {
-  flex: 1 1 160px;
+  flex: 1 1 100%;
   font-size: 13px;
   color: var(--muted);
 }

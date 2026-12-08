@@ -94,7 +94,7 @@ export const RECORDED_TITLE =
   "A real MiniMax-M4 answer, recorded through the Qoder CLI for this exact input and replayed here. Anything you type or edit runs in your browser.";
 
 /** Page-level badge text on the public copy, where there is no live server. */
-export const STATIC_BADGE = "Samples on the demo data replay recorded live runs · Anything you type, add or edit runs in your browser";
+export const STATIC_BADGE = "Samples replay recorded Qoder runs · Your own text runs in your browser";
 export const STATIC_BADGE_TITLE =
   "The built-in samples replay real MiniMax-M4 runs recorded through the Qoder CLI for the demo data as it loads. Once you type, add or edit anything, answers run in your browser.";
 

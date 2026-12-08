@@ -898,7 +898,7 @@ export const RECORDED_RUNS = {
     "model": "MiniMax-M4",
     "recordedAt": "2026-12-08T11:06:28.247Z"
   },
-  "d4b9d44714c4cfa1": {
+  "d0fe98fb79cf4d88": {
     "path": "api/ask",
     "feature": "Ask Anchor",
     "label": "Can I fly home to Taiwan for winter break?",
@@ -918,7 +918,6 @@ export const RECORDED_RUNS = {
         "tripDepart": "2026-12-19",
         "tripReturn": "2027-01-12",
         "onCampusHours": 15,
-        "internshipStart": "2027-05-26",
         "cptAuthorized": false,
         "hasUSWages": true
       },
@@ -978,12 +977,6 @@ export const RECORDED_RUNS = {
           "ruleId": "opt-window"
         },
         {
-          "id": "rule-internship-opt",
-          "title": "Your internship starts after graduation: file for OPT, not CPT",
-          "date": "2027-02-13",
-          "ruleId": "cpt-timing"
-        },
-        {
           "id": "rule-8843",
           "title": "Form 8843 + 1040-NR (tax year 2026)",
           "date": "2027-04-15",
@@ -1004,10 +997,11 @@ export const RECORDED_RUNS = {
       ]
     },
     "response": {
-      "answer": "Get a new I-20 travel signature from your DSO before you leave on Dec 19 — your current one expires Jan 8, 2027, four days before you return. Your F-1 visa stamp expired Nov 30, 2026, and because Taiwan is not Canada, Mexico, or an adjacent island, automatic visa revalidation does not apply. You will need to renew your visa at AIT in Taiwan before you can fly back. Your passport is fine since Taiwan is on the exemption list.",
+      "answer": "Get a new I-20 travel signature before you leave: yours was signed Jan 8, 2026 and is good for 12 months, so it runs out before your Jan 12, 2027 return. Your F-1 visa stamp expired Nov 30, 2026, so you'll need a new visa from the American Institute in Taiwan to come back. Your passport, expiring May 20, 2027, is fine because Taiwan is on the six-month exemption list. Confirm the signature and visa renewal timing with your DSO before you fly on Dec 19, 2026.",
       "citations": [
         "i20-travel",
-        "visa-stamp"
+        "visa-stamp",
+        "passport-validity"
       ],
       "related": [
         "rule-travel-sig"
@@ -1015,13 +1009,13 @@ export const RECORDED_RUNS = {
       "confidence": "check-with-DSO",
       "engine": "qoder",
       "model": "MiniMax-M4",
-      "ms": 16769
+      "ms": 15891
     },
-    "ms": 16769,
+    "ms": 15891,
     "model": "MiniMax-M4",
-    "recordedAt": "2026-12-08T11:04:35.976Z"
+    "recordedAt": "2026-12-08T22:33:29.963Z"
   },
-  "88069452ef1dc738": {
+  "5bc80e16b5ca79ce": {
     "path": "api/ask",
     "feature": "Ask Anchor",
     "label": "Do I have to file taxes with no income?",
@@ -1041,7 +1035,6 @@ export const RECORDED_RUNS = {
         "tripDepart": "2026-12-19",
         "tripReturn": "2027-01-12",
         "onCampusHours": 15,
-        "internshipStart": "2027-05-26",
         "cptAuthorized": false,
         "hasUSWages": true
       },
@@ -1101,12 +1094,6 @@ export const RECORDED_RUNS = {
           "ruleId": "opt-window"
         },
         {
-          "id": "rule-internship-opt",
-          "title": "Your internship starts after graduation: file for OPT, not CPT",
-          "date": "2027-02-13",
-          "ruleId": "cpt-timing"
-        },
-        {
           "id": "rule-8843",
           "title": "Form 8843 + 1040-NR (tax year 2026)",
           "date": "2027-04-15",
@@ -1127,7 +1114,7 @@ export const RECORDED_RUNS = {
       ]
     },
     "response": {
-      "answer": "File Form 8843 even with zero U.S. income. Every F-1 student must submit it. Since you received wages this year, attach Form 8843 to your Form 1040-NR and file both by April 15, 2027. If you ever have a year with no U.S. income at all, check with your DSO, as some schools set a June 15 deadline for Form 8843 alone.",
+      "answer": "File Form 1040-NR with Form 8843 attached by April 15, 2027, the date on your Form 8843 + 1040-NR deadline. You had U.S. wages, so the 1040-NR is required. Even if you had no U.S. income at all, Form 8843 is still required from every F-1 student; with no income, many schools cite a later date than April 15. Because the Form 8843 rule is marked for confirmation, ask your DSO which date applies to you before you file.",
       "citations": [
         "form-8843",
         "1040nr"
@@ -1138,13 +1125,13 @@ export const RECORDED_RUNS = {
       "confidence": "check-with-DSO",
       "engine": "qoder",
       "model": "MiniMax-M4",
-      "ms": 14139
+      "ms": 12378
     },
-    "ms": 14139,
+    "ms": 12378,
     "model": "MiniMax-M4",
-    "recordedAt": "2026-12-08T11:05:25.492Z"
+    "recordedAt": "2026-12-08T22:33:50.407Z"
   },
-  "893cf4d66701acc1": {
+  "0fccb84249f53767": {
     "path": "api/ask",
     "feature": "Ask Anchor",
     "label": "How many hours can I work on campus?",
@@ -1164,7 +1151,6 @@ export const RECORDED_RUNS = {
         "tripDepart": "2026-12-19",
         "tripReturn": "2027-01-12",
         "onCampusHours": 15,
-        "internshipStart": "2027-05-26",
         "cptAuthorized": false,
         "hasUSWages": true
       },
@@ -1224,12 +1210,6 @@ export const RECORDED_RUNS = {
           "ruleId": "opt-window"
         },
         {
-          "id": "rule-internship-opt",
-          "title": "Your internship starts after graduation: file for OPT, not CPT",
-          "date": "2027-02-13",
-          "ruleId": "cpt-timing"
-        },
-        {
           "id": "rule-8843",
           "title": "Form 8843 + 1040-NR (tax year 2026)",
           "date": "2027-04-15",
@@ -1250,7 +1230,7 @@ export const RECORDED_RUNS = {
       ]
     },
     "response": {
-      "answer": "You can work up to 20 hours per week on campus while school is in session. You are currently working 15 hours a week, which is within the limit. During breaks you may work full time.",
+      "answer": "Keep your on-campus job at or under 20 hours a week while school is in session. Your current 15 hours are within that limit. The rule library only gives the limit for when school is in session, so ask your DSO before working more during a break.",
       "citations": [
         "on-campus-20"
       ],
@@ -1258,13 +1238,13 @@ export const RECORDED_RUNS = {
       "confidence": "high",
       "engine": "qoder",
       "model": "MiniMax-M4",
-      "ms": 10554
+      "ms": 10462
     },
-    "ms": 10554,
+    "ms": 10462,
     "model": "MiniMax-M4",
-    "recordedAt": "2026-12-08T11:04:46.534Z"
+    "recordedAt": "2026-12-08T22:33:24.542Z"
   },
-  "3201c95fafbb8a67": {
+  "d456dd2b84cbc9d0": {
     "path": "api/ask",
     "feature": "Ask Anchor",
     "label": "My visa stamp expired. Am I out of status?",
@@ -1284,7 +1264,6 @@ export const RECORDED_RUNS = {
         "tripDepart": "2026-12-19",
         "tripReturn": "2027-01-12",
         "onCampusHours": 15,
-        "internshipStart": "2027-05-26",
         "cptAuthorized": false,
         "hasUSWages": true
       },
@@ -1344,12 +1323,6 @@ export const RECORDED_RUNS = {
           "ruleId": "opt-window"
         },
         {
-          "id": "rule-internship-opt",
-          "title": "Your internship starts after graduation: file for OPT, not CPT",
-          "date": "2027-02-13",
-          "ruleId": "cpt-timing"
-        },
-        {
           "id": "rule-8843",
           "title": "Form 8843 + 1040-NR (tax year 2026)",
           "date": "2027-04-15",
@@ -1370,21 +1343,25 @@ export const RECORDED_RUNS = {
       ]
     },
     "response": {
-      "answer": "Your expired visa stamp doesn't affect your status while you're in the U.S. You can stay on an expired F-1 visa as long as you maintain your student status. For your trip to Taiwan starting Dec 19, 2026, you'll need to get a new visa stamp at the American Institute in Taiwan before returning on Jan 12, 2027.",
+      "answer": "Staying in the U.S. is fine: you can remain on an expired F-1 visa as long as you maintain your student status, so the Nov 30, 2026 expiration alone does not put you out of status. Your Taiwan trip is the issue. You return Jan 12, 2027 and need a valid visa to come back; automatic revalidation only covers trips under 30 days to Canada, Mexico or adjacent islands, not Taiwan, so plan to renew through the American Institute in Taiwan before returning. Also get a new I-20 travel signature before your trip.",
       "citations": [
-        "visa-stamp"
+        "visa-stamp",
+        "avr",
+        "i20-travel"
       ],
-      "related": [],
-      "confidence": "high",
+      "related": [
+        "rule-travel-sig"
+      ],
+      "confidence": "check-with-DSO",
       "engine": "qoder",
       "model": "MiniMax-M4",
-      "ms": 15717
+      "ms": 24235
     },
-    "ms": 15717,
+    "ms": 24235,
     "model": "MiniMax-M4",
-    "recordedAt": "2026-12-08T11:05:11.349Z"
+    "recordedAt": "2026-12-08T22:33:54.201Z"
   },
-  "c014d41f357e9f08": {
+  "556bb9c3f4c242e8": {
     "path": "api/ask",
     "feature": "Ask Anchor",
     "label": "When can I apply for OPT?",
@@ -1404,7 +1381,6 @@ export const RECORDED_RUNS = {
         "tripDepart": "2026-12-19",
         "tripReturn": "2027-01-12",
         "onCampusHours": 15,
-        "internshipStart": "2027-05-26",
         "cptAuthorized": false,
         "hasUSWages": true
       },
@@ -1464,12 +1440,6 @@ export const RECORDED_RUNS = {
           "ruleId": "opt-window"
         },
         {
-          "id": "rule-internship-opt",
-          "title": "Your internship starts after graduation: file for OPT, not CPT",
-          "date": "2027-02-13",
-          "ruleId": "cpt-timing"
-        },
-        {
           "id": "rule-8843",
           "title": "Form 8843 + 1040-NR (tax year 2026)",
           "date": "2027-04-15",
@@ -1490,7 +1460,7 @@ export const RECORDED_RUNS = {
       ]
     },
     "response": {
-      "answer": "You can file your OPT application (Form I-765) as early as Feb 13, 2027, which is 90 days before your program end date of May 14, 2027. The latest you can file is July 13, 2027, which is 60 days after your program ends. You must also submit within 30 days of your DSO entering the OPT recommendation in SEVIS, so talk to your DSO early to get that recommendation before you file.",
+      "answer": "Your OPT filing window opens Feb 13, 2027, and the last day to file is Jul 13, 2027. USCIS must receive your Form I-765 no earlier than 90 days before your program end date of May 14, 2027, and no later than 60 days after you complete your degree. File as early as Feb 13, 2027, since your trip home returning Jan 12, 2027 and your spring enrollment are already behind you by then. One catch: your DSO must enter the OPT recommendation in SEVIS, and USCIS must receive your application within 30 days after that recommendation, so a late recommendation can shrink the time you have left to file.",
       "citations": [
         "opt-window",
         "opt-30day-dso"
@@ -1502,11 +1472,11 @@ export const RECORDED_RUNS = {
       "confidence": "high",
       "engine": "qoder",
       "model": "MiniMax-M4",
-      "ms": 9090
+      "ms": 13479
     },
-    "ms": 9090,
+    "ms": 13479,
     "model": "MiniMax-M4",
-    "recordedAt": "2026-12-08T11:04:55.628Z"
+    "recordedAt": "2026-12-08T22:33:38.025Z"
   },
   "4f5226e028084246": {
     "path": "api/money",
