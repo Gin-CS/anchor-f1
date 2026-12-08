@@ -18,7 +18,7 @@ Anchor reads those paragraphs and turns them into a plan with a source for every
 
 | Score-sheet row | Where to see it |
 | --- | --- |
-| **Functionality & Completion** | All 10 pages work on the [live site](https://gin-cs.github.io/anchor-f1/) with no sign-in. There, the built-in samples replay 17 recorded live MiniMax-M4 runs (labeled with their real time and date), and anything you type runs offline in your browser. 203 automated tests (`npm test`) cover the rule engine, every AI answer check and the server gateway. |
+| **Functionality & Completion** | All 10 pages work on the [live site](https://gin-cs.github.io/anchor-f1/) with no sign-in. There, the built-in samples replay 17 recorded live MiniMax-M4 runs (labeled with their real time and date), and anything you type runs offline in your browser. 215 automated tests (`npm test`) cover the rule engine, every AI answer check and the server gateway. |
 | **Practical Value** | The problem in under a minute: [video 0:00](https://gin-cs.github.io/anchor-f1/anchor-demo.mp4#t=0). Twenty real rules, each linked to DHS, ICE, eCFR, IRS or USCIS. On the site, open **Travel check**: Mei's trip home fails two re-entry checks, with a dated fix plan and a drafted email to her advisor. |
 | **AI / Qoder Integration** | *Built in Qoder:* 10 agent tasks in the Qoder desktop ([screenshot](#how-qoder-built-it)), each finalist feature planned first in `.qoder/specs/`, prompts in `docs/qoder-prompts/`, and a daily Qoder Automation. *Runs on Qoder:* seven features call MiniMax-M4 through the Qoder CLI; three live runs at [video 1:00](https://gin-cs.github.io/anchor-f1/anchor-demo.mp4#t=60). |
 | **Creativity & Innovation** | AI reads, code checks: the rule engine re-dates every deadline the model returns and blocks unsafe advice (CPT for a job that starts after graduation becomes OPT). Plus the Status Shield score, a go / no-go Travel check, a What-if simulator and a Chinese interface that keeps official terms in English. |
@@ -91,7 +91,7 @@ date math, so a model can never miscompute a legal deadline.
 
 ```bash
 npm start            # http://localhost:5173 with the live Qoder agent (needs `npx qodercli` signed in)
-npm test             # 203 tests: rule engine, extractor, money review, AI task validators, server gateway (fake Qoder CLI), documents, travel, ask, calendar, 中文
+npm test             # 215 tests: rule engine, extractor, money review, AI task validators, server gateway (fake Qoder CLI), documents, travel, ask, calendar, 中文
 ```
 
 The static version (recorded live runs for the samples, offline agent for typed text) works from any file server: `python3 -m http.server -d web`.

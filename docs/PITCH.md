@@ -85,7 +85,7 @@ The video `web/anchor-demo.mp4` (1:50, also at https://gin-cs.github.io/anchor-f
 4. **The promised catch, live on Qoder's MiniMax-M4** (1:00): Agent Inbox reads the offer and says "file for OPT,
    not CPT". The wait is sped up and labeled.
 5. **More of what runs on Qoder** (1:08): the Money plan, the Watcher, Ask Anchor, then Calendar, What-if and 中文.
-6. **How Qoder built it** (1:25): the task list, plan-first specs, the Morning Watch automation, 203 tests.
+6. **How Qoder built it** (1:25): the task list, plan-first specs, the Morning Watch automation, 215 tests.
 7. **Close** (1:41).
 
 ### The story in your own words (30 seconds, if you tell it live)
@@ -103,7 +103,7 @@ How it maps to the rubric:
   features) and watches for rule changes every morning (Automation).
 - **Creativity:** "AI for understanding, code for the law": every AI answer is checked against her data before
   it is shown, and the video shows those checks working.
-- **Functionality:** 203 tests, the full flow works live and offline.
+- **Functionality:** 215 tests, the full flow works live and offline.
 - **Presentation:** the story first, then the product, then the proof.
 
 Live path if you demo by hand (about 2 minutes, `http://localhost:5173/#today`):
