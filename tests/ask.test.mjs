@@ -64,7 +64,7 @@ test("offline: accepts the rule library as an id map and works with a flat profi
 });
 
 test("offline: an unknown question gets an honest no-match answer with no citations", () => {
-  for (const question of ["What is the best pizza near campus?", "Can I get a driver's license?", "Can I work off campus?", ""]) {
+  for (const question of ["What is the best pizza near campus?", "Can I get a driver's license?", ""]) {
     const result = ask(question);
     assert.equal(result.answer, NO_MATCH_ANSWER, question);
     assert.deepEqual(result.citations, []);
@@ -124,4 +124,11 @@ test("sanitizeAskResult defaults confidence to check-with-DSO", () => {
     confidence: "check-with-DSO",
     engine: "offline",
   });
+});
+
+test("offline: work and self-employment questions cite the unauthorized-work rule", () => {
+  for (const question of ["Can I work off campus?", "Can I earn money selling my art on Etsy?", "Can I freelance as a web developer?"]) {
+    const result = ask(question);
+    assert.ok(result.citations.includes("unauthorized-work"), question);
+  }
 });

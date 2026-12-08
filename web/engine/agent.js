@@ -208,7 +208,7 @@ export async function fetchWatch() {
   }
 }
 
-const ASK_TIMEOUT_MS = 70_000;
+const ASK_TIMEOUT_MS = 100_000;
 const ASK_MAX_ITEMS = 30;
 // Static hosting has no /api/ask; after the first miss, answer offline without touching the network again.
 let askEndpointMissing = false;
@@ -243,7 +243,7 @@ export async function askAnchor(question, context = {}) {
         question: text.slice(0, 500),
         today,
         profile: context.profile || {},
-        items: items.map(({ id, title, date, ruleId }) => ({ id, title, date, ...(ruleId ? { ruleId } : {}) })),
+        items: items.map(({ id, title, date, ruleId, amount }) => ({ id, title, date, ...(ruleId ? { ruleId } : {}), ...(amount ? { amount } : {}) })),
       }),
       signal: controller.signal,
     });
@@ -266,5 +266,111 @@ export async function askAnchor(question, context = {}) {
     return offline(err && err.name === "AbortError" ? "Live answer timed out" : "Live server unreachable");
   } finally {
     clearTimeout(timer);
+  }
+}
+
+// Longer than the server worst case (a 30 s health probe plus the 60 s call), so the browser never gives up first.
+const MONEY_TIMEOUT_MS = 100_000;
+let moneyEndpointMissing = false;
+
+/**
+ * Money review: live plan from MiniMax-M4 through the Qoder CLI via the local server, offline planner otherwise.
+ * Resolves to { summary, actions, engine, model?, ms, reason? } and never rejects.
+ */
+export async function reviewMoney(items, today = todayLocal(), { fresh = false } = {}) {
+  const { moneyItems, reviewOffline, sanitizeMoneyResult } = await import("./money-review.js");
+  const list = moneyItems(items, today);
+  const started = Date.now();
+  const offline = (reason) => ({ ...reviewOffline(list, today), engine: "offline", ms: Date.now() - started, ...(reason ? { reason } : {}) });
+  if (!list.length || moneyEndpointMissing || NO_SERVER) return offline("");
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), MONEY_TIMEOUT_MS);
+  try {
+    const response = await fetch("api/money", {
+      method: "POST",
+      cache: "no-store",
+      headers: { accept: "application/json", "content-type": "application/json" },
+      body: JSON.stringify({ today, items: list, ...(fresh ? { fresh: true } : {}) }),
+      signal: controller.signal,
+    });
+    if (!response.ok) {
+      if ([404, 405, 501].includes(response.status)) moneyEndpointMissing = true;
+      return offline(moneyEndpointMissing ? "" : `Live review failed (HTTP ${response.status})`);
+    }
+    const data = await response.json();
+    if (data.engine !== "qoder") return { ...offline(typeof data.reason === "string" ? data.reason.slice(0, 160) : "") };
+    const clean = sanitizeMoneyResult(data, list, today);
+    delete clean.corrections;
+    let summarySource = data.summarySource === "rules" ? "rules" : "qoder";
+    if (!clean.summary && clean.actions.length) {
+      clean.summary = reviewOffline(list, today).summary;
+      summarySource = "rules";
+    }
+    if (!clean.summary || !clean.actions.length) return offline("Live review was empty");
+    return { ...clean, summarySource, engine: "qoder", model: typeof data.model === "string" ? data.model.slice(0, 40) : "MiniMax-M4", effort: data.effort, cached: Boolean(data.cached), ms: Number.isFinite(data.ms) ? data.ms : Date.now() - started };
+  } catch (err) {
+    return offline(err && err.name === "AbortError" ? "Live review timed out" : "Live server unreachable");
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+const aiEndpointMissing = new Set();
+
+/**
+ * Runs one registry task (brief, watch-explain, dso-email, whatif) on MiniMax-M4 through the local server, with the
+ * same validator and offline answer the server uses. Resolves to { ...value, engine, model?, effort?, cached?, ms, reason? }.
+ */
+export async function runAiTask(task, body) {
+  const { TASKS } = await import("./ai-tasks.js");
+  const spec = TASKS[task];
+  if (!spec) throw new Error(`Unknown AI task ${task}`);
+  const input = spec.parse(body);
+  const started = Date.now();
+  if (!input) return null;
+  const offline = (reason) => ({ ...spec.offline(input), engine: "offline", ms: Date.now() - started, ...(reason ? { reason } : {}) });
+  if (NO_SERVER || aiEndpointMissing.has(task)) return offline("");
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), spec.timeoutMs + 45_000);
+  try {
+    const response = await fetch(`api/ai/${task}`, {
+      method: "POST",
+      cache: "no-store",
+      headers: { accept: "application/json", "content-type": "application/json" },
+      body: JSON.stringify(body),
+      signal: controller.signal,
+    });
+    if (!response.ok) {
+      if ([404, 405, 501].includes(response.status)) aiEndpointMissing.add(task);
+      return offline(aiEndpointMissing.has(task) ? "" : `Live call failed (HTTP ${response.status})`);
+    }
+    const data = await response.json();
+    if (data.engine !== "qoder") return offline(typeof data.reason === "string" ? data.reason.slice(0, 160) : "");
+    const { value } = spec.sanitize(data, input);
+    if (!value) return offline("The live answer failed Anchor's checks, so the offline answer is shown");
+    return {
+      ...value,
+      engine: "qoder",
+      model: typeof data.model === "string" ? data.model.slice(0, 40) : "MiniMax-M4",
+      effort: spec.effort,
+      cached: Boolean(data.cached),
+      ms: Number.isFinite(data.ms) ? data.ms : Date.now() - started,
+    };
+  } catch (err) {
+    return offline(err && err.name === "AbortError" ? "Live call timed out" : "Live server unreachable");
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** Live gateway numbers for the "How it's built" page; null on the static site. */
+export async function fetchAiStats() {
+  if (NO_SERVER) return null;
+  try {
+    const response = await fetch("api/ai/stats", { cache: "no-store", headers: { accept: "application/json" } });
+    return response.ok ? await response.json() : null;
+  } catch {
+    return null;
   }
 }

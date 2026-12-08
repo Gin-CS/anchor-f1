@@ -12,7 +12,7 @@ flowchart TD
     IN["Input - pasted DSO email, offer letter, loan notice, scholarship page"] --> EX
     EX["Extract - dated obligations, amounts, actors"] --> CL
     CL["Classify - immigration / tax / money / scholarship / academic / employment"] --> GR
-    GR["Ground - rules.js: 18 official rules, each with a primary source"] --> RS
+    GR["Ground - rules.js: 20 official rules, each with a primary source"] --> RS
     RS["Reason - rules-engine.js: federal date math, conflicts, risk"] --> PL
     PL["Plan - 2-3 concrete next steps per item"] --> TL["Timeline + Status Shield + .ics export"]
 
@@ -95,24 +95,30 @@ extractor's real counts (`web/engine/extract.js:676`).
 - On the static site `/api/watch` does not exist, so the watcher is seed-only (`fetchWatch()` returns
   `[]`); the "proactive" scan is server-only.
 
-## 4. Rule library (18 rules)
+## 4. Rule library (20 rules)
 
 | # | Rule id | Category | Severity | Primary source (status) |
 | - | ------- | -------- | -------- | ----------------------- |
-| 1 | `opt-window` | employment | critical | Study in the States — DHS (verified) |
-| 2 | `opt-30day-dso` | employment | critical | Study in the States — DHS (verified) |
-| 3 | `opt-unemployment` | employment | critical | Study in the States — DHS (verified) |
-| 4 | `stem-opt` | employment | critical | Study in the States — DHS (verified) |
-| 5 | `grace-60` | immigration | critical | 8 CFR 214.2(f)(5) (check with DSO) |
-| 6 | `sevis-address` | immigration | critical | Study in the States — DHS (verified) |
-| 7 | `i20-travel` | immigration | high | Study in the States — DHS (check) |
+| 1 | `opt-window` | employment | critical | Study in the States (DHS) (verified) |
+| 2 | `opt-30day-dso` | employment | critical | Study in the States (DHS) (verified) |
+| 3 | `opt-unemployment` | employment | critical | Study in the States (DHS) (verified) |
+| 4 | `stem-opt` | employment | critical | Study in the States (DHS) (verified) |
+| 5 | `grace-60` | immigration | critical | 8 CFR 214.2(f)(5) (check) |
+| 6 | `sevis-address` | immigration | critical | Study in the States (DHS) (verified) |
+| 7 | `i20-travel` | immigration | high | Study in the States (DHS) (check) |
 | 8 | `full-time` | academic | critical | 8 CFR 214.2(f)(6) (verified) |
-| 9 | `cpt-auth` | employment | critical | Study in the States — DHS (verified) |
-| 10 | `on-campus-20` | employment | critical | 8 CFR 214.2(f)(9)(i) (verified) |
-| 11 | `form-8843` | tax | high | IRS Form 8843 (check) |
-| 12 | `1040nr` | tax | high | IRS 1040-NR instructions (verified) |
-| 13 | `fafsa` | money | medium | studentaid.gov (check) |
-| 14 | `h1b` | employment | high | USCIS bulletin (verified) |
+| 9 | `cpt-auth` | employment | critical | Study in the States (DHS) (verified) |
+| 10 | `cpt-timing` | employment | high | Study in the States (DHS) (verified) |
+| 11 | `unauthorized-work` | employment | critical | 8 CFR 214.1(e) (check) |
+| 12 | `on-campus-20` | employment | critical | 8 CFR 214.2(f)(9)(i) (verified) |
+| 13 | `form-8843` | tax | high | IRS Form 8843 (check) |
+| 14 | `1040nr` | tax | high | IRS 1040-NR instructions (verified) |
+| 15 | `fafsa` | money | medium | Federal Student Aid (check) |
+| 16 | `h1b` | employment | high | USCIS bulletin (verified) |
+| 17 | `passport-validity` | immigration | critical | ICE SEVP: Travel (verified) |
+| 18 | `visa-stamp` | immigration | critical | ICE SEVP: Travel (verified) |
+| 19 | `avr` | immigration | high | ICE SEVP: Travel (verified) |
+| 20 | `five-month-absence` | immigration | high | ICE SEVP: Travel (verified) |
 
 `verified` = rule text read on the official page; `check` = widely published, confirm with the DSO.
 `deriveDeadlines()` uses 8 of these directly; the rest are grounded by matching in both engines.
@@ -135,7 +141,7 @@ the wrong tool.
   through the local library (`normalizeItems`, `server/server.mjs:344`) and drops unknown ids; the
   offline `matchRule()` (`web/engine/extract.js:162`) picks from the same array.
 - **Why:** a fabricated citation or an off-by-one legal date is catastrophic and unauditable; code is
-  testable (100 tests), reproducible offline, and identical on the static link, so the demo cannot
+  testable (144 tests), reproducible offline, and identical on the static link, so the demo cannot
   give a different answer because the venue Wi-Fi died.
 - **Honest boundary:** in live mode the model still proposes each item's *date*; the server validates
   that it is a real calendar date but does not run `rules-engine` on it. The hard "code does the
@@ -149,7 +155,7 @@ the wrong tool.
 | `tests/extract.test.mjs` (6) | End-to-end on the five persona samples: DSO → address 2026-12-12; scholarship → 2027-01-09 with $4,000 and "Pacific Rim"; offer → CPT 2027-04-26 and signing 2026-12-18; tax → 2027-04-15 grounded to `1040nr`/`form-8843`; loan → $412 on 12-15 and $25 on 12-25. The shared helper also asserts a 5-line trace, `origin: "agent"`, 2–3 steps per item, and date sorting + dedupe |
 | `tests/index.js` | Re-exports both suites so `node --test tests/` runs everything |
 
-Run: `npm test` — 100 tests total (rule engine, extractor, documents, travel, ask, calendar, 中文).
+Run: `npm test` — 144 tests total (rule engine, extractor, server gateway, documents, travel, ask, calendar, 中文).
 
 ## 7. Demo-readiness review
 

@@ -263,3 +263,230 @@ html:lang(zh-Hans) .doc-rule blockquote::before {
   margin: var(--s2) 0 0;
   color: var(--muted);
 }
+
+/* Money plan: the ranked review on the Money page. */
+.money-plan {
+  margin-bottom: var(--s4);
+}
+.money-plan-tools {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+}
+.money-summary {
+  margin: 0 0 var(--s3);
+  max-width: 72ch;
+}
+.money-actions {
+  margin: 0;
+  padding-left: 1.4em;
+  display: grid;
+  gap: var(--s3);
+}
+.money-actions li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s4);
+  align-items: baseline;
+}
+.money-actions .ma-main {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.money-actions .ma-main .item-why {
+  margin: 0;
+}
+.money-actions .ma-meta {
+  display: flex;
+  gap: var(--s3);
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+/* Live AI badges next to buttons (email polish, brief, explanations). */
+.tc-polish-badge:not(:empty),
+.ai-badge {
+  font-size: 12px;
+  color: var(--accent-text, #3b4fd0);
+  white-space: nowrap;
+}
+.tc-dialog-foot {
+  flex-wrap: wrap;
+}
+
+/* AI results inside cards (brief, explanations, what-if). */
+.ai-text {
+  margin: 0 0 var(--s3);
+  max-width: 72ch;
+  line-height: 1.55;
+}
+.ai-reason {
+  font-size: 12.5px;
+  margin: calc(-1 * var(--s2)) 0 var(--s3);
+}
+.ai-explain {
+  margin: var(--s3) 0 0;
+  padding: var(--s3);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel-2, var(--bg));
+}
+.ai-explain .ai-text {
+  margin: var(--s2) 0 0;
+}
+.ai-explain-head {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  flex-wrap: wrap;
+}
+.watch-item .item-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  flex-wrap: wrap;
+}
+.ai-table-wrap {
+  overflow-x: auto;
+}
+.ai-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+.ai-table th,
+.ai-table td {
+  text-align: left;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+.ai-table thead th {
+  font-weight: 600;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.ai-table tbody th {
+  font-weight: 600;
+}
+
+/* Headers that hold an AI button wrap cleanly instead of squeezing the title. */
+.card-head:has(.money-plan-tools) {
+  flex-wrap: wrap;
+  row-gap: var(--s2);
+}
+.card-head:has(.money-plan-tools) h2,
+.money-plan-tools .hint {
+  white-space: nowrap;
+}
+.money-plan-tools {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+/* Email dialog: the status line gets its own row, the buttons sit together under it. */
+.tc-dialog-foot .tc-copy-status {
+  flex-basis: 100%;
+}
+.tc-dialog-foot .tc-polish-badge {
+  margin-right: auto;
+}
+
+/* One look for every AI answer: a tinted panel with a violet edge and the Qoder badge inside. */
+.ai-answer {
+  margin: var(--s2) 0 var(--s3);
+  padding: var(--s3) var(--s4);
+  border: 1px solid color-mix(in srgb, var(--violet, #6d4bd8) 22%, var(--border));
+  border-left: 3px solid var(--violet, #6d4bd8);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--violet, #6d4bd8) 5%, var(--panel, #fff));
+}
+.ai-answer-head {
+  display: flex;
+  margin-bottom: var(--s2);
+}
+.ai-answer .ai-text {
+  margin: 0;
+}
+.ai-answer .ai-text + .money-actions {
+  margin-top: var(--s3);
+}
+.ai-answer .ai-reason {
+  margin: var(--s2) 0 0;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.ai-impact {
+  margin-right: var(--s2);
+  vertical-align: 1px;
+}
+.watch-item .ai-answer {
+  margin-top: var(--s3);
+}
+/* Ranked money plan keeps visible step numbers. */
+.money-actions {
+  list-style: none;
+  padding-left: 0;
+  counter-reset: step;
+}
+.money-actions li {
+  counter-increment: step;
+  position: relative;
+  padding-left: 34px;
+}
+.money-actions li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--violet, #6d4bd8);
+  background: color-mix(in srgb, var(--violet, #6d4bd8) 12%, transparent);
+}
+/* Busy AI buttons stay focusable but read as busy. */
+.ai-btn[aria-disabled="true"] {
+  opacity: 0.75;
+  cursor: progress;
+}
+.ai-elapsed {
+  color: var(--muted);
+}
+/* Watcher: when the AI brief is shown, the list folds away under it. */
+.brief-list summary {
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--muted);
+  margin: var(--s1, 4px) 0 var(--s2);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.brief-list[open] summary svg {
+  transform: rotate(90deg);
+}
+.card-head h2 .hint {
+  margin-left: var(--s2);
+  font-weight: 400;
+}
+/* The active sidebar icon stays visible on the navy sidebar. */
+.nav a[aria-current="page"] svg,
+.nav-more.active svg {
+  color: currentColor;
+}
+
+/* Timeline: the amount sits beside "Done", so every row's checkbox lines up at the same height. */
+.tl .item-side {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--s3);
+}
+.tl .item-side > span:empty {
+  display: none;
+}

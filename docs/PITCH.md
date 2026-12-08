@@ -26,7 +26,7 @@ If the venue Wi-Fi is bad, use the public link: same app, offline agent, instant
 > Watch the five steps: Extract every dated obligation. Classify it. Ground it in our library of official rules.
 > Reason about the dates. Plan the next steps."
 
-While it runs (about 20 seconds), keep talking:
+While it runs (usually 20 to 60 seconds), keep talking:
 > "Here's the key design decision. The language model reads messy human text, but it never gets the final say on a
 > federal deadline. Our deterministic rule engine recomputes every date the model returns, and it confirms or
 > corrects it. AI for understanding, code for the law."

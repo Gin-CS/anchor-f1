@@ -353,7 +353,7 @@ export function travelCheck({ documents, trip, today, programEnd } = {}) {
 }
 
 /** Draft (never send) an email asking the DSO for a travel signature and flagging anything else the check found. */
-export function draftDsoEmail({ persona, documents, trip, checks } = {}) {
+export function draftDsoEmail({ persona, documents, trip, checks, today } = {}) {
   const docs = documents || {};
   const t = trip || docs.trip || {};
   const list = checks || [];
@@ -396,7 +396,9 @@ export function draftDsoEmail({ persona, documents, trip, checks } = {}) {
   const notes = [];
   const visa = byId("visa");
   if (visa && isISO(docs.visa?.expires) && (visa.status === "fail" || visa.ruleId === "avr")) {
-    const validUntil = `My F-1 visa is only valid until ${longDate(docs.visa.expires)}.`;
+    const validUntil = docs.visa.expires < (today || "")
+      ? `My F-1 visa expired on ${longDate(docs.visa.expires)}.`
+      : `My F-1 visa is only valid until ${longDate(docs.visa.expires)}.`;
     if (visa.status === "pass") notes.push(`${validUntil} I plan to return under automatic visa revalidation and will carry my I-20 and I-94 record.`);
     else if (visa.ruleId === "avr") notes.push(`${validUntil} I understand I need a valid I-20 travel signature to return under automatic visa revalidation.`);
     else {

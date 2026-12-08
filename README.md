@@ -19,9 +19,21 @@ Anchor reads those paragraphs and turns them into a plan with a source for every
 | **Input** | Paste anything: an international-office email, a scholarship page, an internship offer. |
 | **Extract** | The agent finds every dated obligation, amount and actor. |
 | **Classify** | Each item is labeled immigration, tax, money, scholarship, academic or employment. |
-| **Ground** | Items are matched to a library of 18 official rules (DHS Study in the States, ICE SEVP, eCFR, IRS, USCIS), each with its source and a Verified / Check-with-DSO label. |
+| **Ground** | Items are matched to a library of 20 official rules (DHS Study in the States, ICE SEVP, eCFR, IRS, USCIS), each with its source and a Verified / Check-with-DSO label. |
 | **Reason** | A deterministic rule engine does the legal date math (moved Dec 2 → report by Dec 12; trip returns after the travel signature expires → critical). |
 | **Plan** | 2-3 concrete next steps per item, then one click adds it to the timeline and the Status Shield. |
+
+**Live AI on Qoder:** with the local server running, seven features call **MiniMax-M4 through the Qoder CLI** (`QODER_MODEL` overrides the model). All of them go through one gateway in `server/server.mjs` that sets a per-task reasoning effort and output cap, caches checked replies for 15 minutes ("again" buttons skip the cache), runs at most two calls per feature at once, refuses requests from other websites (Origin and Host checks), and counts live calls, cache hits, corrections and fallbacks (shown on the "How it's built" page). Every reply is checked against the student's own data before it is shown: dates and dollar figures must come from the data or the cited rules, the Money plan can't contradict a status, the email polish must keep every date, name, ID and status term, and Agent Inbox items are re-dated by the rule engine (which also swaps CPT for OPT when a job starts after graduation). A reply that fails is replaced by the offline answer for that one request; only a real CLI failure switches live AI off. The public link runs every feature offline in the browser.
+
+| Feature | Where | Effort | Output cap |
+|---|---|---|---|
+| Extract deadlines from an email | Agent Inbox | medium | 6,000 tokens |
+| Grounded answers with citations | Ask Anchor | medium | 900 tokens |
+| Ranked money plan | Money | medium | 900 tokens |
+| Morning brief | Watcher | low | 500 tokens |
+| What a policy update means for you | Watcher | low | 400 tokens |
+| Polish the DSO email (dates and placeholders locked) | Travel check | low | 900 tokens |
+| Explain a what-if | What-if | low | 450 tokens |
 
 **Design choice:** the language model handles messy text (extraction, classification, planning). Code handles federal
 date math, so a model can never miscompute a legal deadline.
@@ -62,7 +74,7 @@ date math, so a model can never miscompute a legal deadline.
 
 ```bash
 npm start            # http://localhost:5173 with the live Qoder agent (needs `npx qodercli` signed in)
-npm test             # 100 tests: rule engine, extractor, documents, travel, ask, calendar, 中文
+npm test             # 144 tests: rule engine, extractor, money review, AI task validators, server gateway (fake Qoder CLI), documents, travel, ask, calendar, 中文
 ```
 
 The static version (offline agent) works from any file server: `python3 -m http.server -d web`.

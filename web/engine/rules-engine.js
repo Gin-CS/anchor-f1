@@ -122,13 +122,28 @@ export function deriveDeadlines(p, today = todayISO()) {
         // Ask about two weeks before the flight (DSOs take 5-10 business days); if that has passed, today.
         const ask = addDays(p.plannedTrip, -14);
         item.date = ask > today ? ask : today;
+        if (ask <= today) item.why += ` The usual two-week lead time ended ${ask}, so ask your DSO today.`;
         item.title = "Get a new I-20 travel signature before your trip";
       }
     }
     out.push(item);
   }
 
-  if (p.internshipStart && !p.cptAuthorized) {
+  if (p.internshipStart && p.programEnd && p.internshipStart > p.programEnd) {
+    // CPT only covers work while the student is still enrolled. A job that starts after the program end date needs
+    // post-completion OPT, so the real deadline is filing for OPT early enough for the EAD card to arrive.
+    const open = addDays(p.programEnd, -90);
+    out.push(
+      fromRule("cpt-timing", {
+        id: "rule-internship-opt",
+        title: "Your internship starts after graduation: file for OPT, not CPT",
+        date: open > today ? open : today,
+        severity: "high",
+        why: `Your internship starts ${p.internshipStart}, after your program ends ${p.programEnd}. CPT only covers work while you're enrolled, so this job needs post-completion OPT. File when the window opens on ${open} so the EAD card can arrive before your start date.`,
+        steps: ["Ask your DSO to recommend OPT in SEVIS", "File Form I-765 within 30 days of the recommendation", "Don't start work until the EAD card arrives and its start date has passed"],
+      }),
+    );
+  } else if (p.internshipStart && !p.cptAuthorized) {
     out.push(
       fromRule("cpt-auth", {
         id: "rule-cpt",

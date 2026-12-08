@@ -229,6 +229,9 @@ function factFor(ruleId, f, ctx) {
     case "grace-60":
       return isISO(f.programEnd) ? `Your program ends ${fmtDate(f.programEnd)}.` : "";
     case "cpt-auth":
+    case "cpt-timing":
+      if (isISO(f.internshipStart) && isISO(f.programEnd) && f.internshipStart > f.programEnd)
+        return `Your internship starts ${fmtDate(f.internshipStart)}, after your program ends ${fmtDate(f.programEnd)}, so CPT can't cover it. It needs post-completion OPT.`;
       return isISO(f.internshipStart)
         ? `Your internship starts ${fmtDate(f.internshipStart)} and CPT is ${f.cptAuthorized ? "authorized" : "not authorized yet"}.`
         : "";

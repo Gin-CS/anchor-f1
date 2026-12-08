@@ -38,7 +38,7 @@ corrects it. The server also validates every item: real dates, allowed categorie
 
 **What if Qoder is slow or down?**
 The server falls back to an offline extractor with the exact same output format, so the user never sees an error.
-The public link always runs offline, so it's instant. A live Qoder run takes about 20 to 40 seconds.
+The public link always runs offline, so it's instant. A live Qoder run usually takes 20 to 60 seconds.
 
 **What does "proactive" mean here?**
 Two things. The Watcher checks the Federal Register for F-1 and OPT changes. It flagged that a federal court vacated
@@ -125,3 +125,9 @@ finished the review fixes and the Chinese interface with other tools. The change
 ## If you don't know an answer
 "I don't know yet, and I wouldn't want to guess on something that affects someone's visa. That's why every rule in
 Anchor links to its official source. It's on my list to check."
+
+**"Which model does the live agent use?"** "MiniMax-M4, served through the Qoder CLI. Seven features call it through one gateway. Every date and dollar figure in a reply must come from the student's data or a cited rule, and the rule engine re-dates every Agent Inbox item it has a rule for. On the public link the same pipeline runs offline, so judges always get an answer."
+
+**"What if the model gets the money advice wrong?"** "Code checks every plan. Each action has to point at a real bill or scholarship, every dollar amount has to exist in the data, and if the model contradicts a status, like treating autopay as on when it's off, the rule-based action replaces it. We caught that exact mistake in testing and added a test for it."
+
+**"How do you keep it fast and cheap?"** "Each feature gets its own reasoning effort and output cap through the Qoder CLI flags: extraction, Ask and the money plan use medium effort, short writing tasks use low. Identical requests are cached for 15 minutes, and the How it's built page shows live calls, average time, cache hits and corrections for every feature."

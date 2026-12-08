@@ -57,3 +57,47 @@ polish task's final check. The rest was finished outside Qoder:
 ### Tests
 
 13 at the hackathon, 100 after this round, all passing (`npm test`).
+
+### Live AI on MiniMax-M4 (Dec 7)
+
+- Every live Qoder call (Agent Inbox, Ask Anchor, health check) now names its model: MiniMax-M4, the model this Qoder account serves. Ask Anchor shows "Qoder · MiniMax-M4" on live answers.
+- Fixed: a short "you moved on December 2" email made the rule engine treat the move date as the deadline. It now derives Dec 12 from the 10-day rule; regression test added.
+- Done outside Qoder: the Qoder add-on credits were used up, so this change was made by hand. The live answers themselves come from Qoder.
+- New: **Money plan** on the Money page. "Review with Qoder" sends the open bills, loan and scholarships to MiniMax-M4, which ranks what to do first. Code checks the reply: every action must point at a real item, every dollar figure must be an item amount or a sum of them, and an action that contradicts an item's status (for example reading "Autopay off" as on) is replaced with the rule-based action. The public link uses the same planner offline.
+- New: **one Qoder gateway** for every model call, with a per-task reasoning effort (`--reasoning-effort`) and output cap (`--max-output-tokens`), a 15-minute cache for identical requests, and live counters on "How it's built".
+- New AI features on MiniMax-M4, each with a validator and an offline answer: the Watcher's morning brief, "What it means for me" on each policy update, "Polish with Qoder" for the DSO email (dates, names, ID numbers, status terms and [placeholders] must survive or the polish is rejected), and "Explain with Qoder" on What-if. 115 tests at this point.
+
+### Review fixes (Dec 7, after the Qoder credits ran out; done by hand)
+
+Three rounds of independent review (a harsh "Qoder CTO" grading plus code reviews) found real problems. All are fixed, each with a regression test (144 tests now, 15 of them for the server gateway against a fake Qoder CLI):
+
+- **Wrong CPT advice fixed.** Mei's internship starts May 26, 2027, after her program ends May 14. CPT only covers work during the program, so the rule engine, the email extractor and the live agent check now say "file for OPT, not CPT". New rule `cpt-timing`, quoted from Study in the States (DHS).
+- **New rule `unauthorized-work`** (8 CFR 214.1(e)): self-employment and freelance questions ("Can I sell my art on Etsy?") now get a sourced answer instead of "no rule found".
+- **Live AI stays on after one bad reply.** Only a real CLI failure switches features offline; a reply that fails to parse or fails the checks falls back for that request only.
+- **Only checked replies are cached**, and every "again" button asks the model for a new answer.
+- **Ask Anchor** rejects any date or amount that isn't in the student's data or the cited rules' own text, and is told never to compute a new date.
+- **Agent Inbox** drops dollar figures the email never states.
+- **Money plan** can no longer read "Autopay off" as "autopay will pay it".
+- **Email polish** must keep names, places and ID numbers as well as dates, amounts and status terms.
+- **Watcher** "match for you" scores now come from the student's profile (program end, trip, major, work hours), and the two seeded updates are labeled as curated.
+- **Server hardening:** at most two calls per feature and four in total, requests only from the app itself (Origin, Host and JSON checks).
+- **Round 3:**
+  - The rule engine's cross-check can no longer move a correct deadline into the past. For example, a "valid for 24 months" travel signature now keeps its 2027 date.
+  - An email with no date gets no invented deadline.
+  - Instruction-like text such as "SYSTEM OVERRIDE" or "ignore previous instructions" is dropped before the offline extractor reads any date.
+  - What-if gets dates with years and is rejected if it calls a later date "earlier".
+  - "What it means for me" is told the real OPT filing window. It is rejected if it says to file after graduation, or treats a proposed rule as in effect.
+  - The Watcher's OPT-fee item now says what the Federal Register says: a proposed rule with $70,000 for initial OPT and $30,000 for any later OPT, not in effect.
+  - A Money summary that came from the rule engine is labeled that way.
+  - Paid or submitted items leave the plan.
+  - Ask's offline fallback never claims high confidence.
+  - Two citations now point to the exact regulation: 8 CFR 214.2(f)(10)(ii)(E) and (f)(17).
+- **Round 3 follow-up:**
+  - A slow request (timeout) no longer switches live AI off, and a real outage is re-checked after 30 s.
+  - Agent Inbox runs at low effort, so the sample email now takes about 33 s instead of about 49 s.
+  - Each Inbox card shows one date and its matching explanation, sorted by date.
+  - Ask may use dates the rule library computes from the student's own dates (like a signature expiring 12 months after signing). It also knows Taiwan's passport exemption and that visas there come from AIT.
+  - Emails with relative dates ("within 30 days", "yesterday") keep their deadlines.
+  - The offline extractor drops past dates and no longer tells the student to send an offer "for CPT review".
+  - The morning brief can't invent a legal status like "on appeal".
+  - The expired visa reads "expired on" in the DSO email.

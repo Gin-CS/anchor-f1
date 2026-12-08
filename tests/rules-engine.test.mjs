@@ -39,9 +39,20 @@ test("I-20 travel signature item turns critical when the return is after the sig
   assert.notEqual(early.find((i) => i.id === "rule-travel-sig")?.severity, "critical");
 });
 
-test("CPT authorization is due 30 days before the internship start", () => {
+test("an internship that starts after the program ends needs OPT, not CPT", () => {
   assert.equal(PROFILE.internshipStart, "2027-05-26");
-  assert.equal(findItem("rule-cpt")?.date, "2027-04-26");
+  assert.ok(PROFILE.internshipStart > PROFILE.programEnd);
+  assert.equal(findItem("rule-cpt"), undefined, "no CPT item for a job after graduation");
+  const opt = findItem("rule-internship-opt");
+  assert.equal(opt?.ruleId, "cpt-timing");
+  assert.equal(opt?.date, "2027-02-13", "file when the OPT window opens, 90 days before the program end");
+  assert.match(opt.title, /OPT, not CPT/);
+});
+
+test("CPT authorization is due 30 days before an internship during the program", () => {
+  const during = deriveDeadlines({ ...PROFILE, internshipStart: "2027-03-01" }, TODAY);
+  assert.equal(during.find((i) => i.id === "rule-cpt")?.date, "2027-01-30");
+  assert.equal(during.find((i) => i.id === "rule-internship-opt"), undefined);
 });
 
 test("on-campus hours above 20 create a critical item", () => {

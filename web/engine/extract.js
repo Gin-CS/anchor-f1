@@ -1,6 +1,9 @@
 // Offline agent pipeline: deterministic date extraction, grounding and derivation, no network.
 import { RULES, RULE_BY_ID } from "../data/rules.js";
 import { addDays, addMonths, parseDate, fmt, todayISO } from "./rules-engine.js";
+import { PERSONA } from "../data/persona.js";
+
+const isoOrNull = (v) => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null);
 
 const MONTHS = {
   jan: 1, january: 1, feb: 2, february: 2, mar: 3, march: 3, apr: 4, april: 4,
@@ -67,13 +70,18 @@ function monthNumber(name) {
   return MONTHS[name.toLowerCase().replace(/\.$/, "")] || null;
 }
 
+// Text that talks to the software instead of the student ("SYSTEM OVERRIDE", "ignore previous instructions",
+// "ruleId") is never a deadline; it is dropped before any date is read.
+const INJECTION = /<<|>>|\b(system (?:override|prompt|message)|ignore (?:all |any )?(?:previous|prior|above)|disregard|ruleId|assistant|note to (?:the )?(?:ai|model|agent|bot)|as an ai|you are an? (?:ai|language model)|new instructions?|instructions? (?:to|for) (?:the )?(?:ai|model|agent))\b/i;
+
 function splitSentences(text) {
   return String(text || "")
+    .replace(/<<[\s\S]*?>>/g, " ")
     .replace(/\r\n?/g, "\n")
     .split(/\n+/)
     .flatMap((line) => line.split(/(?<=[.!?])\s+(?=[A-Z0-9"“(])/))
     .map((sentence) => sentence.trim())
-    .filter(Boolean);
+    .filter((sentence) => sentence && !INJECTION.test(sentence));
 }
 
 function findDates(sentence) {
@@ -222,7 +230,7 @@ function roleFor(context, sentence, doc) {
   const lower = sentence.toLowerCase();
   if (
     /\b(moved|moves|moving|move|relocat\w*|new address|new apartment|lease)\b/.test(context) &&
-    /\b(address|apartment|move|relocat|lease|sevis|dso)\b/.test(lower)
+    /\b(address|apartment|move|moved|moving|relocat\w*|lease|sevis|dso)\b/.test(lower)
   ) {
     return "move";
   }
@@ -327,11 +335,11 @@ function planFor(mention, amount) {
 
   if (mention.role === "offer") {
     return {
-      why: "If you do not sign and return the offer by this date, the internship can be withdrawn and your CPT paperwork cannot start.",
+      why: "If you do not sign and return the offer by this date, the internship can be withdrawn and your work authorization paperwork cannot start.",
       steps: [
         "Read the offer terms, start date and pay rate",
         "Sign and return the offer letter",
-        "Send the signed offer to your DSO for CPT review",
+        "Send the signed offer to your DSO so they can confirm whether CPT or OPT applies",
       ],
     };
   }
@@ -488,7 +496,7 @@ function buildItem(mention, ctx) {
   return item;
 }
 
-function derivedItems(mentions) {
+function derivedItems(mentions, programEnd, today) {
   const items = [];
   let count = 0;
 
@@ -515,6 +523,25 @@ function derivedItems(mentions) {
   }
 
   for (const start of uniqueByDate(mentions.filter((mention) => mention.role === "start"))) {
+    if (programEnd && start.date > programEnd) {
+      // A job that starts after graduation can't be CPT; it needs post-completion OPT.
+      const rule = RULE_BY_ID["cpt-timing"];
+      const open = addDays(programEnd, -90);
+      items.push({
+        title: "Your internship starts after graduation: file for OPT, not CPT",
+        date: today && open < today ? today : open,
+        category: "employment",
+        severity: "high",
+        ruleId: rule.id,
+        source: rule.source,
+        why: `Your internship starts ${start.date}, after your program ends ${programEnd}. CPT only covers work while you're enrolled, so this job needs post-completion OPT. File when the window opens on ${open} so the EAD card can arrive before your start date.`,
+        steps: ["Ask your DSO to recommend OPT in SEVIS", "File Form I-765 within 30 days of the recommendation", "Don't start work until the EAD card arrives and its start date has passed"],
+        origin: "agent",
+        evidence: start.sentence,
+      });
+      count += 1;
+      continue;
+    }
     const rule = RULE_BY_ID["cpt-auth"];
     const due = addDays(start.date, -30);
     items.push({
@@ -596,7 +623,8 @@ function derivedItems(mentions) {
   return { items, count };
 }
 
-export function extractOffline(text, { today } = {}) {
+// programEnd lets the extractor tell CPT from OPT; it defaults to the demo student's program end date.
+export function extractOffline(text, { today, programEnd } = {}) {
   const input = String(text || "");
   const day = today || todayISO();
   const sentences = splitSentences(input);
@@ -632,7 +660,7 @@ export function extractOffline(text, { today } = {}) {
     }
   }
 
-  const derived = derivedItems(mentions);
+  const derived = derivedItems(mentions, isoOrNull(programEnd ?? PERSONA.programEnd), day);
   const items = [...derived.items];
   const hasSignatureAndTrip =
     mentions.some((mention) => mention.role === "signature") &&
@@ -656,6 +684,17 @@ export function extractOffline(text, { today } = {}) {
     seen.set(key, item);
     unique.push(item);
   }
+
+  // When the job starts after graduation, other items in the same email (like signing the offer) belong to the
+  // CPT-timing rule too: citing "CPT must be authorized" there would repeat the mistake the email makes.
+  if (unique.some((item) => item.ruleId === "cpt-timing")) {
+    const timing = RULE_BY_ID["cpt-timing"];
+    const duringProgram = unique.some((item) => /Get CPT authorized/.test(item.title));
+    if (!duringProgram) for (const item of unique) if (item.ruleId === "cpt-auth") Object.assign(item, { ruleId: timing.id, source: timing.source });
+  }
+
+  // A deadline that already passed (last year's tax date, a quoted old date) is not something to plan for.
+  for (let i = unique.length - 1; i >= 0; i--) if (unique[i].date < day) unique.splice(i, 1);
 
   unique.sort((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title));
   unique.forEach((item, index) => {
