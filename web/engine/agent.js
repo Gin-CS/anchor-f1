@@ -1,5 +1,6 @@
 // Browser pipeline for Anchor: live Qoder agent when the local server answers, offline extractor otherwise.
 import { answerOffline, sanitizeAskResult } from "./ask-offline.js";
+import { findRecorded, recordedMeta } from "./replay.js";
 
 const STEP_NAMES = ["Extract", "Classify", "Ground", "Reason", "Plan"];
 
@@ -43,7 +44,30 @@ function todayLocal() {
 }
 
 // The public demo is static hosting with no API server: skip the calls instead of logging failed requests.
-export const NO_SERVER = typeof location !== "undefined" && /\.github\.io$/i.test(location.hostname);
+// `?static` in the URL previews that public build on any host (it never calls the API).
+export const STATIC_PREVIEW = typeof location !== "undefined" && /[?&]static(?:[=&]|$)/.test(location.search || "");
+export const NO_SERVER = (typeof location !== "undefined" && /\.github\.io$/i.test(location.hostname)) || STATIC_PREVIEW;
+
+// Request bodies, built in one place so a recorded run is looked up with exactly the body the live call would send.
+export const agentRequestBody = (text, today) => ({ text, today });
+export function askRequestBody(question, today, profile, items) {
+  return {
+    question: String(question || "").trim().slice(0, 500),
+    today,
+    profile: profile || {},
+    items: (Array.isArray(items) ? items : []).slice(0, ASK_MAX_ITEMS).map(({ id, title, date, ruleId, amount }) => ({ id, title, date, ...(ruleId ? { ruleId } : {}), ...(amount ? { amount } : {}) })),
+  };
+}
+
+// On the static site, only a built-in demo request has a recorded live run; null means "run offline as before".
+async function recordedFor(path, body) {
+  if (!NO_SERVER) return null;
+  try {
+    return await findRecorded(path, body);
+  } catch {
+    return null;
+  }
+}
 
 async function getJson(resource, init = {}, timeoutMs = 8000) {
   if (NO_SERVER && String(resource).startsWith("api/")) throw new Error("No API server on static hosting");
@@ -100,6 +124,9 @@ export async function runAgent(text, options = {}) {
   const input = String(text || "");
   const deadline = Date.now() + TOTAL_BUDGET_MS;
 
+  const recorded = await recordedFor("api/agent", agentRequestBody(input, today));
+  if (recorded) return replayAgent(recorded, step);
+
   const statusBudget = Math.min(10000, Math.max(1000, remainingMs(deadline) - OFFLINE_RESERVE_MS));
   const status = await agentStatus(statusBudget);
   if (status.engine === "qoder" && remainingMs(deadline) > OFFLINE_RESERVE_MS) {
@@ -119,7 +146,7 @@ async function runLive(text, today, step, deadline) {
     {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ text, today }),
+      body: JSON.stringify(agentRequestBody(text, today)),
     },
     timeoutMs,
   );
@@ -143,7 +170,11 @@ async function runLive(text, today, step, deadline) {
   if (!data || !Array.isArray(data.items)) {
     return { result: null, fallbackReason: "Live agent returned no items, used offline extractor" };
   }
+  return { result: await finishLive(data, step), fallbackReason: "" };
+}
 
+// Shows the agent's own trace, one step at a time, and returns the result the way the live path does.
+async function finishLive(data, step) {
   const trace = Array.isArray(data.trace) ? data.trace : [];
   for (let i = 0; i < STEP_NAMES.length; i++) {
     const { detail, fullDetail } = splitDetail(trace[i] || OFFLINE_TRACE[i]);
@@ -152,7 +183,17 @@ async function runLive(text, today, step, deadline) {
     step(update);
     await wait(120);
   }
-  return { result: { engine: "qoder", items: data.items }, fallbackReason: "" };
+  return { engine: "qoder", items: data.items };
+}
+
+// A recorded live run of a built-in sample: same step animation (about 2.5 s), the recorded trace and items.
+async function replayAgent(hit, step) {
+  for (let i = 0; i < STEP_NAMES.length; i++) {
+    step({ index: i, name: STEP_NAMES[i], status: "running" });
+    await wait(350);
+  }
+  const result = await finishLive(hit.response, step);
+  return { ...result, model: hit.model || "MiniMax-M4", recorded: recordedMeta(hit) };
 }
 
 async function runOffline(text, today, step, fallbackReason = "", note = "") {
@@ -235,6 +276,16 @@ export async function askAnchor(question, context = {}) {
     const result = answerOffline(text, { rules, items, documents: context.documents, profile: context.profile, today });
     return { ...result, ms: Date.now() - started, ...(reason ? { reason } : {}) };
   };
+  const body = askRequestBody(text, today, context.profile, items);
+  const finish = (data, ms) => {
+    const clean = sanitizeAskResult(data, rulesById, items.map((item) => item.id));
+    return clean.answer ? { ...clean, ms } : null;
+  };
+  if (text && NO_SERVER) {
+    const hit = await recordedFor("api/ask", body);
+    const replay = hit && finish(hit.response, hit.ms);
+    if (replay) return { ...replay, model: hit.model || "MiniMax-M4", recorded: recordedMeta(hit) };
+  }
   if (!text || askEndpointMissing || NO_SERVER) return offline("");
 
   const controller = new AbortController();
@@ -244,12 +295,7 @@ export async function askAnchor(question, context = {}) {
       method: "POST",
       cache: "no-store",
       headers: { accept: "application/json", "content-type": "application/json" },
-      body: JSON.stringify({
-        question: text.slice(0, 500),
-        today,
-        profile: context.profile || {},
-        items: items.map(({ id, title, date, ruleId, amount }) => ({ id, title, date, ...(ruleId ? { ruleId } : {}), ...(amount ? { amount } : {}) })),
-      }),
+      body: JSON.stringify(body),
       signal: controller.signal,
     });
     if (!response.ok) {
@@ -287,6 +333,23 @@ export async function reviewMoney(items, today = todayLocal(), { fresh = false }
   const list = moneyItems(items, today);
   const started = Date.now();
   const offline = (reason) => ({ ...reviewOffline(list, today), engine: "offline", ms: Date.now() - started, ...(reason ? { reason } : {}) });
+  // Same checks as the server reply gets; null when nothing usable is left.
+  const finish = (data, ms) => {
+    const clean = sanitizeMoneyResult(data, list, today);
+    delete clean.corrections;
+    let summarySource = data.summarySource === "rules" ? "rules" : "qoder";
+    if (!clean.summary && clean.actions.length) {
+      clean.summary = reviewOffline(list, today).summary;
+      summarySource = "rules";
+    }
+    if (!clean.summary || !clean.actions.length) return null;
+    return { ...clean, summarySource, engine: "qoder", model: typeof data.model === "string" ? data.model.slice(0, 40) : "MiniMax-M4", effort: data.effort, cached: Boolean(data.cached), ms };
+  };
+  if (list.length && NO_SERVER) {
+    const hit = await recordedFor("api/money", { today, items: list });
+    const replay = hit && finish(hit.response, hit.ms);
+    if (replay) return { ...replay, cached: false, recorded: recordedMeta(hit) };
+  }
   if (!list.length || moneyEndpointMissing || NO_SERVER) return offline("");
 
   const controller = new AbortController();
@@ -305,15 +368,7 @@ export async function reviewMoney(items, today = todayLocal(), { fresh = false }
     }
     const data = await response.json();
     if (data.engine !== "qoder") return { ...offline(typeof data.reason === "string" ? data.reason.slice(0, 160) : "") };
-    const clean = sanitizeMoneyResult(data, list, today);
-    delete clean.corrections;
-    let summarySource = data.summarySource === "rules" ? "rules" : "qoder";
-    if (!clean.summary && clean.actions.length) {
-      clean.summary = reviewOffline(list, today).summary;
-      summarySource = "rules";
-    }
-    if (!clean.summary || !clean.actions.length) return offline("Live review was empty");
-    return { ...clean, summarySource, engine: "qoder", model: typeof data.model === "string" ? data.model.slice(0, 40) : "MiniMax-M4", effort: data.effort, cached: Boolean(data.cached), ms: Number.isFinite(data.ms) ? data.ms : Date.now() - started };
+    return finish(data, Number.isFinite(data.ms) ? data.ms : Date.now() - started) || offline("Live review was empty");
   } catch (err) {
     return offline(err && err.name === "AbortError" ? "Live review timed out" : "Live server unreachable");
   } finally {
@@ -335,6 +390,14 @@ export async function runAiTask(task, body) {
   const started = Date.now();
   if (!input) return null;
   const offline = (reason) => ({ ...spec.offline(input), engine: "offline", ms: Date.now() - started, ...(reason ? { reason } : {}) });
+  if (NO_SERVER) {
+    const hit = await recordedFor(`api/ai/${task}`, body);
+    const value = hit ? spec.sanitize(hit.response, input).value : null;
+    if (value) {
+      const model = typeof hit.response.model === "string" ? hit.response.model.slice(0, 40) : "MiniMax-M4";
+      return { ...value, engine: "qoder", model, effort: spec.effort, cached: false, ms: hit.ms, recorded: recordedMeta(hit) };
+    }
+  }
   if (NO_SERVER || aiEndpointMissing.has(task)) return offline("");
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), spec.timeoutMs + 45_000);
@@ -366,6 +429,22 @@ export async function runAiTask(task, body) {
     return offline(err && err.name === "AbortError" ? "Live call timed out" : "Live server unreachable");
   } finally {
     clearTimeout(timer);
+  }
+}
+
+/** True on the static site when this exact request has a recorded live run (Travel check shows its polish button then). */
+export async function hasRecorded(path, body) {
+  return Boolean(await recordedFor(path, body));
+}
+
+/** Summary of the recorded live runs for the "How it's built" page on the static site; null with a live server. */
+export async function fetchRecordedSummary() {
+  if (!NO_SERVER) return null;
+  try {
+    const { recordedSummary } = await import("./replay.js");
+    return await recordedSummary();
+  } catch {
+    return null;
   }
 }
 
