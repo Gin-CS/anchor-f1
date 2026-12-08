@@ -72,21 +72,21 @@ also the runtime brain." → close line.
 
 ## Finalist round: video and live path
 
-The video `web/anchor-demo.mp4` (1:50, also at https://gin-cs.github.io/anchor-f1/anchor-demo.mp4) tells the whole story on its own, in this order:
+The video `web/anchor-demo.mp4` (1:46, also at https://gin-cs.github.io/anchor-f1/anchor-demo.mp4) tells the whole story on its own, with no part repeated:
 
 1. **The hook** (0:00): an animated cold open. Fifteen of Mei's real deadlines burst onto the screen, sort into the
-   five systems that never talk to each other (immigration, taxes, scholarships, loans, jobs), and one immigration
-   card turns red: one missed date can cost her F-1 status.
-2. **What Anchor is** (0:08): one sentence over three real moments from the app (Today, the Travel check verdict and
-   the live "file for OPT, not CPT" result), so judges see the product before 0:10.
-3. **Mei's story** (0:15): six thousand miles from home, a 10-day address rule nobody told her about, a flight home
-   with an expired visa stamp.
-4. **The app** (0:37): Today and the Status Shield, Travel check with its ICE sources and fix plan, the DSO email.
-5. **Live on Qoder's MiniMax-M4** (1:01), recorded Dec 7, with the wait sped up and labeled: Agent Inbox reads the
-   internship offer and says "file for OPT, not CPT".
-6. **More of what runs on Qoder** (1:15): the Money plan, the Watcher, Ask Anchor, then the Calendar, What-if and 中文.
-7. **How Qoder built it** (1:30): the task list, plan-first specs, the Morning Watch automation, 151 tests.
-8. **Close** (1:42).
+   five systems that never talk to each other, and one immigration card turns red.
+2. **What Anchor is** (0:08), over the My Documents page, with a promise: "In a minute, you will watch it catch a
+   costly mistake, live on Qoder."
+3. **Mei** (0:15), then three problems, each tagged "Problem 1 of 3" and answered by Anchor ("Handled by Anchor"):
+   - **The address rule** (0:20): a 10-day countdown, then Today and the Status Shield.
+   - **The trip home** (0:35): an expired visa stamp, then Travel check and the drafted DSO email.
+   - **The job offer** (0:52): an animated email and timeline showing why CPT can't cover a job after graduation.
+4. **The promised catch, live on Qoder's MiniMax-M4** (1:00): Agent Inbox reads the offer and says "file for OPT,
+   not CPT". The wait is sped up and labeled.
+5. **More of what runs on Qoder** (1:08): the Money plan, the Watcher, Ask Anchor, then Calendar, What-if and 中文.
+6. **How Qoder built it** (1:23): the task list, plan-first specs, the Morning Watch automation, 151 tests.
+7. **Close** (1:35).
 
 ### The story in your own words (30 seconds, if you tell it live)
 

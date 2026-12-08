@@ -107,6 +107,10 @@ Three rounds of independent review (a harsh "Qoder CTO" grading plus code review
   after graduation. New regression test from the real rejected reply.
 - **New demo video (3:35):** a short problem scene (five systems, why it matters) and three live MiniMax-M4 runs
   recorded Dec 7, with the wait sped up and labeled.
+- **Final cut, no repeats (Dec 8):** the video is now 1:46 and no clip or claim appears twice. After the cold open,
+  one line says what Anchor is and promises the live catch; Mei's story becomes three tagged problems, each followed by
+  Anchor's answer; the job-offer problem is a new animated scene; the live Qoder run pays off the promise. Every
+  section change has a soft whoosh, and the advisor-email shot has a slow push-in so no shot sits still.
 - **Two-minute final cut (Dec 8):** the demo video is now 1:50. It opens with an animated cold open (15 deadlines, 5
   systems, 1 red immigration card), says what Anchor is over real app footage by 0:10, then tells Mei's story and
   walks through the app, the live Qoder runs and how Qoder built it. Sections cross-fade, the "Live on Qoder" labels
