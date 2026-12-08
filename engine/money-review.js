@@ -38,6 +38,32 @@ export function moneyItems(items, today) {
     }));
 }
 
+/**
+ * Money owed and money you could win, kept apart (bills are certain, awards are not).
+ * owe: open money items (bills, loan, tuition) due in the next `days` days, not marked paid.
+ * win: open scholarships whose deadline has not passed and that are not already decided; `soon` is the part due
+ * within `days` days. Items without an amount are listed but add nothing.
+ */
+export function moneySplit(items, today, days = 30) {
+  const list = (Array.isArray(items) ? items : []).filter((it) => it && !it.done && isIso(it.date));
+  const amount = (it) => (Number.isFinite(Number(it.amount)) && Number(it.amount) > 0 ? Number(it.amount) : 0);
+  const byDate = (a, b) => a.date.localeCompare(b.date);
+  const ahead = (it) => daysUntil(it.date, today);
+  const owe = list
+    .filter((it) => it.category === "money" && ahead(it) >= 0 && ahead(it) <= days && amount(it))
+    .filter((it) => !/\bpaid\b/i.test(it.status || ""))
+    .sort(byDate);
+  const win = list
+    .filter((it) => it.category === "scholarship" && ahead(it) >= 0)
+    .filter((it) => !/\b(awarded|received|declined|not selected)\b/i.test(it.status || ""))
+    .sort(byDate);
+  const sum = (xs) => xs.reduce((s, it) => s + amount(it), 0);
+  return {
+    owe: { total: sum(owe), items: owe },
+    win: { total: sum(win), items: win, soon: sum(win.filter((it) => ahead(it) <= days)) },
+  };
+}
+
 function actionFor(it, today) {
   const days = daysUntil(it.date, today);
   const left = days < 0 ? `${-days} day${days === -1 ? "" : "s"} late` : days === 0 ? "due today" : `due in ${days} day${days === 1 ? "" : "s"}`;

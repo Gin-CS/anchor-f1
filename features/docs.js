@@ -1,5 +1,5 @@
 // My Documents (#docs): the student's immigration documents as countdowns, plain-English meanings and cited rules.
-import { documentStatus, documentItems, travelReadiness, activeTrip, countdown, longDate, isValidISO, isSixMonthExempt } from "../engine/documents.js";
+import { documentStatus, documentItems, travelReadiness, activeTrip, countdown, longDate, isValidISO, isSixMonthExempt, passportReminders } from "../engine/documents.js";
 import { DOCUMENTS } from "../data/persona.js";
 
 export const meta = { id: "docs", label: "My Documents" };
@@ -165,6 +165,27 @@ function keyDates(s, docs) {
   }
 }
 
+// Passport renewal reminders 12, 9 and 6 months before expiry (TripIt style). Passed ones say so in words.
+function remindersBlock(s, docs, ctx) {
+  if (s.key !== "passport") return "";
+  const r = passportReminders(docs, ctx.today);
+  if (!r) return "";
+  const { esc, icon, relDays } = ctx.h;
+  const next = r.reminders.find((x) => !x.passed);
+  const rows = r.reminders
+    .map((x) => {
+      const state = x.passed
+        ? `${icon("check", 13)}<span>Passed</span>`
+        : x === next
+          ? `<span>Next · ${esc(relDays(x.date))}</span>`
+          : `<span>Upcoming</span>`;
+      return `<li class="${x.passed ? "is-passed" : x === next ? "is-next" : ""}"><span class="doc-remind-when">${x.months} months before</span><span class="tnum">${esc(longDate(x.date))}</span><span class="doc-remind-state">${state}</span></li>`;
+    })
+    .join("");
+  const note = next ? "" : `<p class="doc-remind-note">All three reminders have passed. Your timeline asks you to renew by ${esc(longDate(r.renewBy))}.</p>`;
+  return `<div class="doc-remind"><p class="doc-remind-title">Renewal reminders</p><ul>${rows}</ul>${note}</div>`;
+}
+
 function countdownBlock(s, ctx) {
   const { esc } = ctx.h;
   const block = (lead, big, tail, sub) =>
@@ -226,6 +247,7 @@ function card(s, i, docs, ctx) {
       <dl class="doc-dates">${keyDates(s, docs)
         .map(([k, v]) => `<div><dt>${esc(k)}</dt><dd class="tnum">${esc(v)}</dd></div>`)
         .join("")}</dl>
+      ${remindersBlock(s, docs, ctx)}
       <div class="doc-meaning">
         <p class="doc-headline">${icon(st.icon, 15)}<span>${esc(s.headline)}</span></p>
         <p class="doc-detail">${esc(detail)}</p>
