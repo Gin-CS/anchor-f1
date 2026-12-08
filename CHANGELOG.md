@@ -217,17 +217,17 @@ section is drawn from the real Qoder sidebar, a real spec file and the real test
 - Rule engine: a model date that equals one of the rule's own dates is kept, filler words no longer decide which rule date a card gets, and a card about a window opening can never take the closing date (the internship card "File Form I-765 … on the earliest day of the window" had been moved from Feb 13 to Jul 13). New server test; the internship sample was re-recorded live on Qoder.
 - Watcher: the in-browser explanation now says whether the update is in effect and what it would change for Mei's own dates, instead of repeating the card's line.
 - Public site: the replay badge says that samples replay recorded live runs on the demo data, and that anything typed, added or edited runs in the browser. The "How it's built" entry now says Chinese mode translates the whole interface (agent answers stay in English).
-- How it's built: "AI reads, code checks: the record" counts what the rule engine did with every deadline in the recorded live Agent Inbox runs (20 returned: 8 matched a rule, 2 corrected, 9 stated in the email, 1 dropped), computed from the recordings so it stays current. The page's stats now also load when it is opened directly.
+- How it's built: "AI reads, code checks: the record" counts what the rule engine did with every deadline in the recorded live Agent Inbox runs (computed from the recordings so it stays current; 18 returned today: 8 matched a rule, 1 corrected, 8 stated in the email, 1 dropped). The page's stats now also load when it is opened directly.
 - Demo video (1:39): the rule-engine, quote and verdict beats now pan across the one OPT card with no zoom-out or page jump; every clip greets Mei at the same time of day; caption changes no longer overlap for a frame.
 
 ### Final review round (Dec 8 afternoon, outside Qoder)
 
 - **The internship catch is now real.** Mei's profile no longer lists her internship, so Anchor learns about it only from the offer email. When the Agent Inbox reads that email, "file for OPT, not CPT" is a new deadline, not one already on her timeline. Mei now has 14 deadlines before any email, down from 15.
-- **"Checked by code" line on each result card:** it says exactly what the rule engine did with the model's answer ("model said May 26, 2027 → rule engine set Feb 13, 2027", or the model's wording next to the official rule title), instead of a note buried in the explanation.
+- **"Checked by code" line on each result card:** it says exactly what the rule engine did with the model's answer ("model said Dec 19 → rule engine set Dec 8", or the model's wording next to the official rule title), instead of a note buried in the explanation.
 - **Result summary** ("2 new · 1 already on your timeline"), new cards listed first, and a clearer source label: "From the email", "Date worked out by the rule engine from", or "Related line in the email".
 - **Intro on Today** for a first-time visitor: one sentence on what Anchor is, a button that runs the agent on the job-offer email, and a link to How it's built. It can be closed.
 - **Offline extractor:** reads relative deadlines ("two weeks before you leave", "within 60 days of your program end") and gives specific titles for CPT, OPT/Form I-765 and tuition emails.
-- **Ask Anchor:** its five sample answers were recorded again live on MiniMax-M4 against the new profile.
+- **Recorded again live on MiniMax-M4 against the new profile:** the five Ask Anchor sample answers and the international office email, so no recording relies on the internship being in the profile.
 - **Demo video re-recorded (1:39):** the live Qoder run now shows the OPT card as a new catch with its "Checked by code" line; the live clip's window shows the local server's address (localhost:5173), since that run used the local Qoder server; the narration no longer gives a deadline count and the test card shows 235.
 - **Docs:** test counts, the effort table, the architecture risks list and a scope comparison with the hackathon build (above) brought up to date.
 
